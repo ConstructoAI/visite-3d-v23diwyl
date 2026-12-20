@@ -18,6 +18,14 @@
   a.carte div { padding: 13px 16px 15px; }
   a.carte b { display: block; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
   a.carte span { font-size: 14px; opacity: .78; line-height: 1.4; }
+  .rang.grande { grid-template-columns: 1fr; }
+  .rang.grande a.carte { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; border-color: rgba(255,255,255,.3); }
+  .rang.grande a.carte img { height: 100%; }
+  .rang.grande a.carte div { padding: 22px 26px; }
+  .rang.grande a.carte b { font-size: 24px; margin-bottom: 8px; }
+  .rang.grande a.carte span { font-size: 15.5px; }
+  .rang.grande a.carte i { display: inline-block; margin-top: 14px; padding: 9px 16px; border-radius: 7px; background: #2f7d4f; font-style: normal; font-weight: 600; font-size: 15px; }
+  @media (max-width: 760px) { .rang.grande a.carte { grid-template-columns: 1fr; } .rang.grande a.carte b { font-size: 20px; } .rang { grid-template-columns: 1fr; } main { padding: 22px 14px 34px; } }
   ul.notes { margin: 30px 0 0; padding: 16px 20px 16px 36px; background: #232323; border-radius: 10px; font-size: 14px; line-height: 1.6; opacity: .88; }
 </style>
 </head>
@@ -46,7 +54,7 @@
 <ul class="notes">
   <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; les boutons en haut à gauche mènent d'une pièce à l'autre.</li>
   <li>Le bouton « Accueil » de chaque page ramène ici.</li>
-  <li>Sur un téléphone : préférer le Wi-Fi, la visite à pied est lourde à charger.</li>
+  <li>Sur un téléphone : la visite à pied s'allège d'elle-même ; préférer tout de même le Wi-Fi.</li>
   <li>Dehors : la rue, les haies, les arbres et les voisins sont une mise en scène ; on ne passe pas encore du dehors au dedans à pied.</li>
   <li>Ce qui n'y est pas encore : l'étage, le sous-sol, les escaliers et le garage.</li>
 </ul>

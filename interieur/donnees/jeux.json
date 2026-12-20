@@ -23,7 +23,8 @@
    "rapport": 2,
    "couleur": "jeux_c00.webp",
    "lumiere": "jeux_l00.exr",
-   "couleur_demi": "jeux_c00_m.webp"
+   "couleur_demi": "jeux_c00_m.webp",
+   "lumiere_legere": "jeux_l00_l.exr"
   },
   {
    "classe": "sol",
@@ -32,7 +33,8 @@
    "rapport": 2,
    "couleur": "jeux_c01.webp",
    "lumiere": "jeux_l01.exr",
-   "couleur_demi": "jeux_c01_m.webp"
+   "couleur_demi": "jeux_c01_m.webp",
+   "lumiere_legere": "jeux_l01_l.exr"
   },
   {
    "classe": "sol",
@@ -41,7 +43,8 @@
    "rapport": 2,
    "couleur": "jeux_c02.webp",
    "lumiere": "jeux_l02.exr",
-   "couleur_demi": "jeux_c02_m.webp"
+   "couleur_demi": "jeux_c02_m.webp",
+   "lumiere_legere": "jeux_l02_l.exr"
   },
   {
    "classe": "sol",
@@ -50,7 +53,8 @@
    "rapport": 2,
    "couleur": "jeux_c03.webp",
    "lumiere": "jeux_l03.exr",
-   "couleur_demi": "jeux_c03_m.webp"
+   "couleur_demi": "jeux_c03_m.webp",
+   "lumiere_legere": "jeux_l03_l.exr"
   },
   {
    "classe": "sol",
@@ -59,7 +63,8 @@
    "rapport": 2,
    "couleur": "jeux_c04.webp",
    "lumiere": "jeux_l04.exr",
-   "couleur_demi": "jeux_c04_m.webp"
+   "couleur_demi": "jeux_c04_m.webp",
+   "lumiere_legere": "jeux_l04_l.exr"
   },
   {
    "classe": "mur",
@@ -68,7 +73,8 @@
    "rapport": 2,
    "couleur": "jeux_c05.webp",
    "lumiere": "jeux_l05.exr",
-   "couleur_demi": "jeux_c05_m.webp"
+   "couleur_demi": "jeux_c05_m.webp",
+   "lumiere_legere": "jeux_l05_l.exr"
   },
   {
    "classe": "mur",
@@ -77,7 +83,8 @@
    "rapport": 2,
    "couleur": "jeux_c06.webp",
    "lumiere": "jeux_l06.exr",
-   "couleur_demi": "jeux_c06_m.webp"
+   "couleur_demi": "jeux_c06_m.webp",
+   "lumiere_legere": "jeux_l06_l.exr"
   },
   {
    "classe": "mur",
@@ -86,7 +93,8 @@
    "rapport": 2,
    "couleur": "jeux_c07.webp",
    "lumiere": "jeux_l07.exr",
-   "couleur_demi": "jeux_c07_m.webp"
+   "couleur_demi": "jeux_c07_m.webp",
+   "lumiere_legere": "jeux_l07_l.exr"
   },
   {
    "classe": "mur",
@@ -95,7 +103,8 @@
    "rapport": 2,
    "couleur": "jeux_c08.webp",
    "lumiere": "jeux_l08.exr",
-   "couleur_demi": "jeux_c08_m.webp"
+   "couleur_demi": "jeux_c08_m.webp",
+   "lumiere_legere": "jeux_l08_l.exr"
   },
   {
    "classe": "meuble",
@@ -104,7 +113,8 @@
    "rapport": 3,
    "couleur": "jeux_c09.webp",
    "lumiere": "jeux_l09.exr",
-   "couleur_demi": "jeux_c09_m.webp"
+   "couleur_demi": "jeux_c09_m.webp",
+   "lumiere_legere": "jeux_l09_l.exr"
   },
   {
    "classe": "meuble",
@@ -113,7 +123,8 @@
    "rapport": 3,
    "couleur": "jeux_c10.webp",
    "lumiere": "jeux_l10.exr",
-   "couleur_demi": "jeux_c10_m.webp"
+   "couleur_demi": "jeux_c10_m.webp",
+   "lumiere_legere": "jeux_l10_l.exr"
   },
   {
    "classe": "dessous",
@@ -122,7 +133,8 @@
    "rapport": 2,
    "couleur": "jeux_c11.webp",
    "lumiere": "jeux_l11.exr",
-   "couleur_demi": "jeux_c11_m.webp"
+   "couleur_demi": "jeux_c11_m.webp",
+   "lumiere_legere": "jeux_l11_l.exr"
   },
   {
    "classe": "boiserie",
@@ -131,7 +143,8 @@
    "rapport": 2,
    "couleur": "jeux_c12.webp",
    "lumiere": "jeux_l12.exr",
-   "couleur_demi": "jeux_c12_m.webp"
+   "couleur_demi": "jeux_c12_m.webp",
+   "lumiere_legere": "jeux_l12_l.exr"
   },
   {
    "classe": "boiserie",
@@ -140,7 +153,8 @@
    "rapport": 2,
    "couleur": "jeux_c13.webp",
    "lumiere": "jeux_l13.exr",
-   "couleur_demi": "jeux_c13_m.webp"
+   "couleur_demi": "jeux_c13_m.webp",
+   "lumiere_legere": "jeux_l13_l.exr"
   },
   {
    "classe": "boiserie",
@@ -149,7 +163,8 @@
    "rapport": 2,
    "couleur": "jeux_c14.webp",
    "lumiere": "jeux_l14.exr",
-   "couleur_demi": "jeux_c14_m.webp"
+   "couleur_demi": "jeux_c14_m.webp",
+   "lumiere_legere": "jeux_l14_l.exr"
   }
  ],
  "matieres": {
@@ -899,6 +914,8 @@
  ],
  "essai": "",
  "annexes": [],
+ "pages_voisines": [],
+ "escaliers": [],
  "boite_reflet": [
   0,
   -436,
@@ -952,6 +969,7 @@
     650,
     -134
    ],
+   "sol": 0.4,
    "lieux": [
     {
      "nom": "Cuisine",
@@ -974,6 +992,7 @@
     800,
     -20
    ],
+   "sol": 0.4,
    "lieux": [
     {
      "nom": "Salle a diner",
@@ -1040,7 +1059,21 @@
   "jeux_c12_m.webp": 58924,
   "jeux_c13_m.webp": 47984,
   "jeux_c14_m.webp": 5226,
-  "": 4096,
+  "jeux_l00_l.exr": 1482266,
+  "jeux_l01_l.exr": 237965,
+  "jeux_l02_l.exr": 148451,
+  "jeux_l03_l.exr": 102995,
+  "jeux_l04_l.exr": 1060967,
+  "jeux_l05_l.exr": 1933914,
+  "jeux_l06_l.exr": 336130,
+  "jeux_l07_l.exr": 1012404,
+  "jeux_l08_l.exr": 185518,
+  "jeux_l09_l.exr": 869355,
+  "jeux_l10_l.exr": 855235,
+  "jeux_l11_l.exr": 77143,
+  "jeux_l12_l.exr": 1181665,
+  "jeux_l13_l.exr": 1558021,
+  "jeux_l14_l.exr": 978919,
   "jeux_l00.exr": 4418901,
   "jeux_l01.exr": 700332,
   "jeux_l02.exr": 445142,

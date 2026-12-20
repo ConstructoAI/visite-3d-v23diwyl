@@ -23,7 +23,8 @@
    "rapport": 2,
    "couleur": "cuisine_dehors_c00.webp",
    "lumiere": "cuisine_dehors_l00.exr",
-   "couleur_legere": "cuisine_dehors_c00_l.webp"
+   "couleur_legere": "cuisine_dehors_c00_l.webp",
+   "lumiere_legere": "cuisine_dehors_l00_l.exr"
   }
  ],
  "matieres": {
@@ -163,6 +164,8 @@
  "parcours": [],
  "essai": "",
  "annexes": [],
+ "pages_voisines": [],
+ "escaliers": [],
  "boite_reflet": [
   412,
   -300,
@@ -200,8 +203,8 @@
   "table_a.bin": 331776,
   "table_b.bin": 331776,
   "cuisine_dehors_c00.webp": 711434,
-  "": 4096,
   "cuisine_dehors_c00_l.webp": 164132,
-  "cuisine_dehors_l00.exr": 2977070
+  "cuisine_dehors_l00.exr": 2977070,
+  "cuisine_dehors_l00_l.exr": 990345
  }
 }

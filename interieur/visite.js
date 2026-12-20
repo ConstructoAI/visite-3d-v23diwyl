@@ -243,7 +243,7 @@ async function demarrer() {
   for (const X of morceaux) {
     X.pGlb = octets(X.glb);
     X.pCoul = X.pages.map((p) => pleine(X, p) ? image(demiDe(p), true) : X.fichiers[p.couleur] ? image(p.couleur, true) : null);
-    X.pLum = X.pages.map((p) => X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, LEGER)) : null);
+    X.pLum = X.pages.map((p) => LEGER && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? octets(p.lumiere_legere).then((b) => exr(b, false)) : X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, LEGER)) : null);          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -360,9 +360,10 @@ async function demarrer() {
   // la pose de depart
   if (Q.has('pos') && Q.has('cible')) viser(nombres(Q.get('pos')), nombres(Q.get('cible')), Q.has('f') ? Number(Q.get('f')) : null);
   else if (Q.get('parcours') && M.depart) viser([M.depart[0], M.depart[1], M.sol + YEUX / PO], [M.parcours[0][1], M.parcours[0][2], M.sol + YEUX / PO], null);
-  else aller(M.lieux[Math.min(Math.max(Number(Q.get('lieu') || 0), 0), M.lieux.length - 1)], false);
+  else aller(lieuDit(Q.get('lieu')), false);
   // l'interface
   for (const l of M.lieux) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => aller(l, true)); $('lieux').appendChild(b); }
+  for (const v of (M.pages_voisines || [])) { if (!v.page) continue; const b = document.createElement('button'); b.type = 'button'; b.textContent = v.nom; b.addEventListener('click', () => sortir(v)); $('lieux').appendChild(b); }
   for (const v of (M.voisins || [])) v.lieux.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => passer(v.espace, i)); $('lieux').appendChild(b); });
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
@@ -398,7 +399,18 @@ const touches = new Set();
 function dansLaZone(p) {          // la limite invisible de l'essai (pouces du plan)
   const m = M.marche, x = p.x / PO, y = -p.z / PO; let hors = false;
   // sorti de la zone de cet espace mais entre dans celle d'un voisin : on y passe (la page charge l'espace voisin, a la meme place, du meme regard)
-  if (x < m[0] || x > m[2] || y < m[1] || y > m[3]) for (const v of (M.voisins || [])) { const w = v.marche; if (x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3]) { passer(v.espace, null); return false; } }
+  // Trois sortes de voisins (mot du relecteur 36, « une seule maison ») :
+  //  - de plain-pied (son plancher a moins de 30 po du notre) : on y passe en sortant de notre zone dans la sienne ;
+  //  - par un escalier (son plancher est plus haut ou plus bas) : on y passe quand les pieds sont plus pres de son plancher que du notre, de 8 po
+  //    au moins (le milieu de l'escalier, avec une marge pour ne pas osciller), si l'on est dans sa zone en plan ;
+  //  - une autre PAGE (le dehors a pied) : on y passe en entrant dans son seuil, un rectangle du plan pose contre la porte.
+  const pieds = p === vue.pos ? (p.y - YEUX) / PO : M.sol, dans = (w) => x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3];
+  if (p === vue.pos) {
+    for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) <= 30) continue;
+      if (dans(v.marche) && Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8) { passer(v.espace, null); return false; } }
+    if (Math.abs(pieds - M.sol) < 12) for (const v of (M.pages_voisines || [])) if (v.seuil && dans(v.seuil)) { sortir(v); return false; }
+  }
+  if (x < m[0] || x > m[2] || y < m[1] || y > m[3]) for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) > 30 || Math.abs(pieds - M.sol) > 30) continue; if (dans(v.marche)) { passer(v.espace, null); return false; } }
   if (x < m[0]) { p.x = m[0] * PO; hors = true; } if (x > m[2]) { p.x = m[2] * PO; hors = true; }
   if (y < m[1]) { p.z = -m[1] * PO; hors = true; } if (y > m[3]) { p.z = -m[3] * PO; hors = true; }
   return hors;
@@ -462,9 +474,13 @@ function lever(e) {
   const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); toile.classList.remove('glisse');
   if (glisse >= 5 || !pret || e.type === 'pointercancel') return;
   const r = toile.getBoundingClientRect(); viseur.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
-  const o = viseur.ray.origin, v = viseur.ray.direction; if (v.y > -0.02) return;
+  const o = viseur.ray.origin, v = viseur.ray.direction; if (Math.abs(v.y) < 0.02) return;
   const t = (solY - o.y) / v.y, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
-  if (h && h.distance < t - 0.08) return;          // le clic tombe sur un meuble ou un mur, pas sur le plancher
+  // le clic tombe sur une surface de la collision : si l'on peut y marcher (elle regarde vers le haut et n'est pas plus haute que la taille : une
+  // marche d'escalier, un palier), on y va ; sinon (un meuble, un mur) on ne bouge pas. La hauteur suit le sol toute seule.
+  if (h && (t < 0 || h.distance < t - 0.08)) { const pd = vue.pos.y - YEUX, haut = h.point.y - pd, nn = h.face ? Math.abs(h.face.normal.y) : 0;
+    if (nn > 0.7 && haut < 0.5 && Math.abs(h.point.y - solY) > 0.03) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
+  if (t < 0) return;
   const p = new THREE.Vector3(o.x + v.x * t, 0, o.z + v.z * t); dansLaZone(p); allerVers(p.x, p.z);
 }
 toile.addEventListener('pointerup', lever); toile.addEventListener('pointercancel', lever);
@@ -486,6 +502,23 @@ function passer(espace, lieu) {
     q.set('pos', [x.toFixed(1), y.toFixed(1), z.toFixed(1)].join(',')); q.set('cible', [(x + 100 * Math.sin(vue.cap) * ch).toFixed(1), (y + 100 * Math.cos(vue.cap) * ch).toFixed(1), (z + 100 * Math.sin(vue.site)).toFixed(1)].join(',')); }
   $('voile').classList.add('noir'); setTimeout(() => location.replace(location.pathname + '?' + q.toString()), 380);
 }
+// Un voisin qui est une autre page (le dehors a pied, dossier frere dans la page publiee) : l'adresse RELATIVE vient du manifeste
+// (pages_voisines : nom, page, espace, lieu, seuil) ; on y arrive a l'espace et au lieu dits. La variante legere suit si elle etait demandee.
+function sortir(v) {
+  if (enPassage || !pret || !v.page) return; enPassage = true; if (but) finir('interrompu');
+  const q = new URLSearchParams(); if (v.espace) q.set('espace', v.espace); if (v.lieu !== undefined && v.lieu !== null) q.set('lieu', String(v.lieu)); if (Q.has('leger')) q.set('leger', Q.get('leger'));
+  const u = new URL(v.page, location.href); const s2 = q.toString();
+  $('voile').classList.add('noir'); setTimeout(() => location.assign(u.pathname + (s2 ? '?' + s2 : '')), 380);
+}
+// « ?lieu= » : un numero du menu, le nom d'un lieu du menu, ou le nom d'une ARRIVEE (cle « arrivees » du manifeste : une porte, par son nom du plan,
+// P105 la porte-patio, P103 la porte d'entree ; on arrive en dedans de la porte, tourne vers la piece). Sans accents ni majuscules ; un nom inconnu
+// mene au premier lieu, sans erreur (mot du relecteur 41).
+const sansAccent = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function lieuDit(q) {
+  if (q === null || q === undefined || q === '') return M.lieux[0];
+  if (/^\d+$/.test(q)) return M.lieux[Math.min(Number(q), M.lieux.length - 1)];
+  const n = sansAccent(q); return (M.arrivees || []).find((a) => sansAccent(a.nom) === n) || M.lieux.find((l) => sansAccent(l.nom) === n) || M.lieux[0];
+}
 function aller(lieu, fondu) {          // un lieu du menu, par un fondu
   const z = M.sol + YEUX / PO, faire = () => { if (but) finir('interrompu'); viser([lieu.pos[0], lieu.pos[1], z], [lieu.cible[0], lieu.cible[1], z], null); };
   if (!fondu) { faire(); return; }
@@ -497,10 +530,10 @@ let vite = Number(Q.get('vite') || 1);
 async function parcourir() {
   let bon = 0;
   for (let i = 0; i < M.parcours.length; i++) {
-    const [nom, x, y, attendu] = M.parcours[i];
+    const [nom, x, y, attendu, hauteur] = M.parcours[i];
     const mot = await new Promise((fin) => allerVers(x * PO, -y * PO, fin));
-    const ok = mot === attendu; bon += ok ? 1 : 0;
-    console.log('parcours ' + (i + 1) + '/' + M.parcours.length + ' : ' + nom + ' : ' + mot + ' (attendu : ' + attendu + ') ' + (ok ? 'OK' : 'ECART') + ' ; position ' + (vue.pos.x / PO).toFixed(0) + ', ' + (-vue.pos.z / PO).toFixed(0));
+    const pd = (vue.pos.y - YEUX) / PO, ok = mot === attendu && (hauteur === undefined || hauteur === null || Math.abs(pd - hauteur) < 3); bon += ok ? 1 : 0;
+    console.log('parcours ' + (i + 1) + '/' + M.parcours.length + ' : ' + nom + ' : ' + mot + ' (attendu : ' + attendu + ') ' + (ok ? 'OK' : 'ECART') + ' ; position ' + (vue.pos.x / PO).toFixed(0) + ', ' + (-vue.pos.z / PO).toFixed(0) + (hauteur === undefined || hauteur === null ? '' : ' ; pieds a ' + pd.toFixed(1) + ' po (attendu : ' + hauteur + ')'));
   }
   console.log('parcours fini : ' + bon + '/' + M.parcours.length); window.__parcours = bon + '/' + M.parcours.length;
 }

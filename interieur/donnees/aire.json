@@ -23,7 +23,8 @@
    "rapport": 2,
    "couleur": "aire_c00.webp",
    "lumiere": "aire_l00.exr",
-   "couleur_demi": "aire_c00_m.webp"
+   "couleur_demi": "aire_c00_m.webp",
+   "lumiere_legere": "aire_l00_l.exr"
   },
   {
    "classe": "mur",
@@ -32,7 +33,8 @@
    "rapport": 2,
    "couleur": "aire_c01.webp",
    "lumiere": "aire_l01.exr",
-   "couleur_demi": "aire_c01_m.webp"
+   "couleur_demi": "aire_c01_m.webp",
+   "lumiere_legere": "aire_l01_l.exr"
   },
   {
    "classe": "mur",
@@ -41,7 +43,8 @@
    "rapport": 2,
    "couleur": "aire_c02.webp",
    "lumiere": "aire_l02.exr",
-   "couleur_demi": "aire_c02_m.webp"
+   "couleur_demi": "aire_c02_m.webp",
+   "lumiere_legere": "aire_l02_l.exr"
   },
   {
    "classe": "meuble",
@@ -50,7 +53,8 @@
    "rapport": 3,
    "couleur": "aire_c03.webp",
    "lumiere": "aire_l03.exr",
-   "couleur_demi": "aire_c03_m.webp"
+   "couleur_demi": "aire_c03_m.webp",
+   "lumiere_legere": "aire_l03_l.exr"
   },
   {
    "classe": "meuble",
@@ -59,7 +63,8 @@
    "rapport": 3,
    "couleur": "aire_c04.webp",
    "lumiere": "aire_l04.exr",
-   "couleur_demi": "aire_c04_m.webp"
+   "couleur_demi": "aire_c04_m.webp",
+   "lumiere_legere": "aire_l04_l.exr"
   },
   {
    "classe": "meuble",
@@ -68,7 +73,8 @@
    "rapport": 3,
    "couleur": "aire_c05.webp",
    "lumiere": "aire_l05.exr",
-   "couleur_demi": "aire_c05_m.webp"
+   "couleur_demi": "aire_c05_m.webp",
+   "lumiere_legere": "aire_l05_l.exr"
   },
   {
    "classe": "loin",
@@ -77,7 +83,8 @@
    "rapport": 2,
    "couleur": "aire_c06.webp",
    "lumiere": "aire_l06.exr",
-   "couleur_demi": "aire_c06_m.webp"
+   "couleur_demi": "aire_c06_m.webp",
+   "lumiere_legere": "aire_l06_l.exr"
   },
   {
    "classe": "proche",
@@ -86,7 +93,8 @@
    "rapport": 3,
    "couleur": "aire_c07.webp",
    "lumiere": "aire_l07.exr",
-   "couleur_demi": "aire_c07_m.webp"
+   "couleur_demi": "aire_c07_m.webp",
+   "lumiere_legere": "aire_l07_l.exr"
   },
   {
    "classe": "dessous",
@@ -95,7 +103,8 @@
    "rapport": 2,
    "couleur": "aire_c08.webp",
    "lumiere": "aire_l08.exr",
-   "couleur_demi": "aire_c08_m.webp"
+   "couleur_demi": "aire_c08_m.webp",
+   "lumiere_legere": "aire_l08_l.exr"
   },
   {
    "classe": "boiserie",
@@ -104,7 +113,8 @@
    "rapport": 2,
    "couleur": "aire_c09.webp",
    "lumiere": "aire_l09.exr",
-   "couleur_demi": "aire_c09_m.webp"
+   "couleur_demi": "aire_c09_m.webp",
+   "lumiere_legere": "aire_l09_l.exr"
   },
   {
    "classe": "boiserie",
@@ -113,7 +123,8 @@
    "rapport": 2,
    "couleur": "aire_c10.webp",
    "lumiere": "aire_l10.exr",
-   "couleur_demi": "aire_c10_m.webp"
+   "couleur_demi": "aire_c10_m.webp",
+   "lumiere_legere": "aire_l10_l.exr"
   },
   {
    "classe": "boiserie",
@@ -122,7 +133,8 @@
    "rapport": 2,
    "couleur": "aire_c11.webp",
    "lumiere": "aire_l11.exr",
-   "couleur_demi": "aire_c11_m.webp"
+   "couleur_demi": "aire_c11_m.webp",
+   "lumiere_legere": "aire_l11_l.exr"
   },
   {
    "classe": "boiserie",
@@ -131,7 +143,8 @@
    "rapport": 2,
    "couleur": "aire_c12.webp",
    "lumiere": "aire_l12.exr",
-   "couleur_demi": "aire_c12_m.webp"
+   "couleur_demi": "aire_c12_m.webp",
+   "lumiere_legere": "aire_l12_l.exr"
   },
   {
    "classe": "boiserie",
@@ -140,7 +153,8 @@
    "rapport": 2,
    "couleur": "aire_c13.webp",
    "lumiere": "aire_l13.exr",
-   "couleur_demi": "aire_c13_m.webp"
+   "couleur_demi": "aire_c13_m.webp",
+   "lumiere_legere": "aire_l13_l.exr"
   }
  ],
  "matieres": {
@@ -1363,6 +1377,34 @@
  "annexes": [
   "aire_dehors"
  ],
+ "pages_voisines": [
+  {
+   "nom": "Dehors : la galerie",
+   "page": null,
+   "espace": "dehors",
+   "lieu": "P105",
+   "seuil": [
+    606,
+    -114,
+    642,
+    -100
+   ]
+  }
+ ],
+ "arrivees": [
+  {
+   "nom": "P105",
+   "pos": [
+    624,
+    -142
+   ],
+   "cible": [
+    720,
+    -190
+   ]
+  }
+ ],
+ "escaliers": [],
  "boite_reflet": [
   606,
   -436,
@@ -1414,6 +1456,7 @@
     650,
     -134
    ],
+   "sol": 0.4,
    "lieux": [
     {
      "nom": "Cuisine",
@@ -1436,6 +1479,7 @@
     330,
     -150
    ],
+   "sol": 86.4,
    "lieux": [
     {
      "nom": "Salle de jeux",
@@ -1489,7 +1533,20 @@
   "aire_c11_m.webp": 24622,
   "aire_c12_m.webp": 7010,
   "aire_c13_m.webp": 246,
-  "": 4096,
+  "aire_l00_l.exr": 2072283,
+  "aire_l01_l.exr": 1120416,
+  "aire_l02_l.exr": 1185548,
+  "aire_l03_l.exr": 961134,
+  "aire_l04_l.exr": 908132,
+  "aire_l05_l.exr": 1001376,
+  "aire_l06_l.exr": 557770,
+  "aire_l07_l.exr": 597927,
+  "aire_l08_l.exr": 111325,
+  "aire_l09_l.exr": 1613263,
+  "aire_l10_l.exr": 605291,
+  "aire_l11_l.exr": 1305302,
+  "aire_l12_l.exr": 1337130,
+  "aire_l13_l.exr": 83210,
   "aire_l00.exr": 6505375,
   "aire_l01.exr": 3465954,
   "aire_l02.exr": 3617332,
