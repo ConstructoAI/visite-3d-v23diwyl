@@ -9,20 +9,23 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1c1c; font-family: "Segoe UI", Arial, sans-serif; }
   canvas#vue { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
   canvas#vue.tire { cursor: grabbing; }
-  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; }
+  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; max-width: 92vw; }
   #aide { bottom: 18px; }
   #attente { top: 45%; font-size: 17px; }
   button { position: fixed; top: 12px; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font-size: 14px; cursor: pointer; }
   #plein { right: 12px; }
   #accueil { position: fixed; top: 52px; right: 12px; background: rgba(30, 30, 30, .7); color: #fff; border-radius: 5px; padding: 8px 13px; font-size: 14px; text-decoration: none; }
   #face { left: 12px; }
+  #casque { left: 12px; top: 52px; background: rgba(20, 90, 60, .85); }
+  #casque[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="vue"></canvas>
 <div id="attente" class="mot">La photo se charge…</div>
-<div id="aide" class="mot">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.<br>Maquette préliminaire, d'après un plan sans sceau. On ne se déplace pas : une photo, un endroit.</div>
+<div id="aide" class="mot"><span id="gestes">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.</span><br>Maquette préliminaire, d'après un plan sans sceau. On ne se déplace pas : une photo, un endroit.</div>
 <button id="face">Face à la maison</button>
+<button id="casque" hidden>Casque (relief)</button>
 <button id="plein">Plein écran</button>
 <a id="accueil" href="../">Accueil</a>
 <script type="module">
@@ -31,35 +34,98 @@ const toile = document.getElementById('vue');
 const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, 0.1, 1100);
+const monde = new THREE.Group(); scene.add(monde);          // tout ce qui se regarde ; tourne d'un quart de tour dans le casque
 const geo = new THREE.SphereGeometry(500, 96, 48); geo.scale(-1, 1, 1);
 const FACE = 180;                      // le milieu de l'image (la maison) est a 180 degres de la couture
-let lon = FACE, lat = 0, champ = 72, a_dessiner = true;
-function cadrer() { const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; }
+let lon = FACE, lat = 0, champ = 72, a_dessiner = true, mono = null, relief = null;
+const tactile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+if (tactile) document.getElementById('gestes').textContent = 'Glissez pour regarder tout autour, en haut et en bas. Deux doigts : approcher ou reculer.';
+function cadrer() { if (rendu.xr.isPresenting) return; const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; }
 function dessiner() {
-  requestAnimationFrame(dessiner); if (!a_dessiner) return; a_dessiner = false;
+  if (rendu.xr.isPresenting) { rendu.render(scene, cam); return; }          // dans le casque : la tete commande, on dessine toujours
+  if (!a_dessiner) return; a_dessiner = false;
   lat = Math.max(-89, Math.min(89, lat)); cam.fov = champ; cam.updateProjectionMatrix();
   const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon);
-  cam.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
+  cam.position.set(0, 0, 0); cam.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
   rendu.render(scene, cam);
 }
 new THREE.TextureLoader().load('devant.jpg', (t) => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
-  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t })));
+  mono = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t })); monde.add(mono);
   document.getElementById('attente').style.display = 'none'; a_dessiner = true;
   window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize];
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__pret = true; }));
 }, undefined, () => { document.getElementById('attente').textContent = 'La photo ne se charge pas. Rechargez la page.'; });
-let tire = null;
-toile.addEventListener('pointerdown', (e) => { tire = { x: e.clientX, y: e.clientY, lon, lat }; toile.setPointerCapture(e.pointerId); toile.classList.add('tire'); });
-toile.addEventListener('pointermove', (e) => { if (!tire) return; const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true; });
-const lacher = () => { tire = null; toile.classList.remove('tire'); };
+
+// Regarder : un doigt ou la souris tourne ; deux doigts ou la molette approchent.
+let tire = null, pince = null; const doigts = new Map();
+const ecart = () => { const p = [...doigts.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; };
+toile.addEventListener('pointerdown', (e) => {
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); toile.setPointerCapture(e.pointerId);
+  if (doigts.size === 2) { pince = { d: ecart(), champ }; tire = null; } else if (doigts.size === 1) { tire = { x: e.clientX, y: e.clientY, lon, lat }; toile.classList.add('tire'); }
+});
+toile.addEventListener('pointermove', (e) => {
+  if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pince && doigts.size === 2) { champ = Math.max(25, Math.min(100, pince.champ * pince.d / ecart())); a_dessiner = true; return; }
+  if (!tire) return; const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true;
+});
+const lacher = (e) => {
+  doigts.delete(e.pointerId); pince = null; tire = null; toile.classList.remove('tire');
+  if (doigts.size === 1) { const p = [...doigts.values()][0]; tire = { x: p.x, y: p.y, lon, lat }; }
+};
 toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher);
 toile.addEventListener('wheel', (e) => { e.preventDefault(); champ = Math.max(25, Math.min(100, champ + e.deltaY * 0.03)); a_dessiner = true; }, { passive: false });
 window.addEventListener('keydown', (e) => { const p = 4; if (e.key === 'ArrowLeft') lon -= p; else if (e.key === 'ArrowRight') lon += p; else if (e.key === 'ArrowUp') lat += p; else if (e.key === 'ArrowDown') lat -= p; else return; a_dessiner = true; });
 document.getElementById('face').addEventListener('click', () => { lon = FACE; lat = 0; champ = 72; a_dessiner = true; });
 document.getElementById('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
-window.addEventListener('resize', cadrer); cadrer(); dessiner();
+
+// Le casque (un telephone dans un casque, ou un casque autonome) : la photo en relief, haut-bas.
+// La moitie du haut de l'image est pour l'oeil gauche, celle du bas pour l'oeil droit.
+const bCasque = document.getElementById('casque'); window.__casque = { etat: 'absent' };
+function demiSphere(haut) {
+  const g = new THREE.SphereGeometry(500, 96, 48); g.scale(-1, 1, 1); const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (haut ? 0.5 : 0));
+  return g;
+}
+function fichierRelief() {          // la pleine taille si l'appareil la porte, sinon la plus legere
+  const grand = rendu.capabilities.maxTextureSize >= 5760 && (navigator.deviceMemory === undefined || navigator.deviceMemory >= 6);
+  return grand ? 'devant_relief_5760.jpg' : 'devant_relief_4096.jpg';
+}
+async function chargerRelief() {
+  if (relief) return relief;
+  const t = await new THREE.TextureLoader().loadAsync(fichierRelief());
+  t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+  const mat = new THREE.MeshBasicMaterial({ map: t });
+  const g = new THREE.Mesh(demiSphere(true), mat), d = new THREE.Mesh(demiSphere(false), mat);
+  g.layers.set(1); d.layers.set(2);          // three.js montre la couche 1 a l'oeil gauche, la couche 2 a l'oeil droit
+  relief = new THREE.Group(); relief.add(g, d); relief.visible = false; monde.add(relief);
+  window.__casque.relief = [t.image.width, t.image.height];
+  return relief;
+}
+async function entrerCasque() {
+  if (rendu.xr.isPresenting) return;
+  let session;
+  try { session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); }          // tout de suite : le navigateur exige le geste
+  catch (e) { bCasque.textContent = 'Casque : refusé par le navigateur'; window.__casque.etat = 'refuse : ' + e; return; }
+  rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local');
+  monde.rotation.y = -Math.PI / 2;          // dans le casque on regarde d'abord vers -Z : la maison y est amenee
+  session.addEventListener('end', () => {
+    rendu.xr.enabled = false; monde.rotation.y = 0; if (relief) relief.visible = false; if (mono) mono.visible = true;
+    bCasque.textContent = 'Casque (relief)'; window.__casque.etat = 'sorti'; cadrer(); a_dessiner = true;
+  });
+  await rendu.xr.setSession(session); window.__casque.etat = 'entre, photo sans relief';
+  try { const r = await chargerRelief(); if (rendu.xr.isPresenting) { r.visible = true; if (mono) mono.visible = false; window.__casque.etat = 'entre, relief'; } }
+  catch (e) { window.__casque.etat = 'entre, relief non charge : ' + e; }          // on reste sur la photo sans relief
+}
+if (navigator.xr && navigator.xr.isSessionSupported) {
+  navigator.xr.isSessionSupported('immersive-vr').then((oui) => {
+    if (!oui) { window.__casque.etat = 'non offert par ce navigateur'; return; }
+    bCasque.hidden = false; window.__casque.etat = 'offert'; bCasque.addEventListener('click', entrerCasque);
+  }).catch(() => { window.__casque.etat = 'non offert par ce navigateur'; });
+}
+window.addEventListener('resize', cadrer); cadrer(); rendu.setAnimationLoop(dessiner);
 window.__regarder = (o, a, c) => { lon = FACE + o; lat = a; if (c) champ = c; a_dessiner = true; };
+window.__casque.sortir = () => { const s = rendu.xr.getSession(); if (s) s.end(); };
 </script>
 </body>
 </html>
