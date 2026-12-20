@@ -719,7 +719,7 @@
  },
  "marche": [
   -900.0,
-  -1490.0,
+  -1642.0,
   1800.0,
   1268.0
  ],
@@ -727,6 +727,62 @@
   [
    [
     -232,
+    -1490
+   ],
+   [
+    24,
+    -1490
+   ],
+   [
+    24,
+    -1530
+   ],
+   [
+    22,
+    -1551
+   ],
+   [
+    0,
+    -1585
+   ],
+   [
+    -27,
+    -1614
+   ],
+   [
+    -63,
+    -1635
+   ],
+   [
+    -96,
+    -1642
+   ],
+   [
+    412,
+    -1642
+   ],
+   [
+    391,
+    -1640
+   ],
+   [
+    352,
+    -1630
+   ],
+   [
+    320,
+    -1607
+   ],
+   [
+    299,
+    -1571
+   ],
+   [
+    292,
+    -1530
+   ],
+   [
+    292,
     -1490
    ],
    [
@@ -804,7 +860,7 @@
   {
    "nom": "La cour",
    "pos": [
-    1050,
+    1010,
     760
    ],
    "cible": [
@@ -863,12 +919,24 @@
   }
  ],
  "depart": [
-  185,
-  -1470
+  158,
+  -1630
  ],
  "parcours": [
   [
-   "du trottoir : l'entree, a l'ouverture de la haie",
+   "du bord de la rue : remonter l'entree d'asphalte",
+   160,
+   -1500,
+   "atteint"
+  ],
+  [
+   "viser la rue : on n'y marche pas",
+   158,
+   -1760,
+   "arrete"
+  ],
+  [
+   "l'entree, plus haut",
    185,
    -1400,
    "atteint"
@@ -911,14 +979,14 @@
   ],
   [
    "tour de la maison : le coin avant droit",
-   1060,
+   1020,
    -640,
    "atteint"
   ],
   [
    "tour : le coin arriere droit",
-   1060,
-   280,
+   1000,
+   270,
    "atteint"
   ],
   [
@@ -941,6 +1009,24 @@
   ],
   [
    "sur la galerie, sous le toit",
+   534,
+   60,
+   "atteint"
+  ],
+  [
+   "devant la porte-patio de la galerie",
+   606,
+   -60,
+   "atteint"
+  ],
+  [
+   "franchir le seuil de la porte-patio (fermee : le seuil mene a la page du dedans)",
+   606,
+   -120,
+   "arrete"
+  ],
+  [
+   "revenir sous le toit de la galerie",
    534,
    60,
    "atteint"
@@ -1007,14 +1093,14 @@
   ],
   [
    "tour : le coin arriere gauche",
-   -120,
-   280,
+   -60,
+   250,
    "atteint"
   ],
   [
-   "le cote gauche, vers la haie",
+   "le cote gauche, a 4 m de la haie",
    -400,
-   280,
+   60,
    "atteint"
   ],
   [
@@ -1043,13 +1129,13 @@
   ],
   [
    "tour : longer le mur de gauche",
-   -120,
+   -58,
    -290,
    "atteint"
   ],
   [
    "tour : le coin avant gauche",
-   -120,
+   -58,
    -640,
    "atteint"
   ],
@@ -1059,6 +1145,42 @@
    -640,
    "atteint"
   ]
+ ],
+ "arrivees": [
+  {
+   "nom": "P103",
+   "cles": [
+    "porte d'entr\u00e9e",
+    "entree"
+   ],
+   "pos": [
+    417.0,
+    -502.0
+   ],
+   "cible": [
+    417.0,
+    -868.0,
+    23.0
+   ],
+   "z": 0
+  },
+  {
+   "nom": "P105",
+   "cles": [
+    "porte-patio",
+    "galerie"
+   ],
+   "pos": [
+    606.0,
+    -62.0
+   ],
+   "cible": [
+    606.0,
+    304.0,
+    23.0
+   ],
+   "z": 0
+  }
  ],
  "essai": "",
  "annexes": [
@@ -1164,7 +1286,12 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": null
+   "noeud": null,
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "vestibule",
+    "lieu": null
+   }
   },
   {
    "nom": "P104",
@@ -1230,7 +1357,12 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": null
+   "noeud": null,
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "aire",
+    "lieu": "P105"
+   }
   },
   {
    "nom": "P201",
@@ -1300,11 +1432,11 @@
   }
  ],
  "fichiers": {
-  "dehors.glb": 8653916,
-  "dehors_collision.glb": 2262428,
-  "dehors_reflet.exr": 2810631,
-  "dehors_pano_a.webp": 274806,
-  "dehors_bande_a.webp": 665906,
+  "dehors.glb": 8650908,
+  "dehors_collision.glb": 2261756,
+  "dehors_reflet.exr": 2797568,
+  "dehors_pano_a.webp": 250850,
+  "dehors_bande_a.webp": 585162,
   "dehors_c00.webp": 1176916,
   "dehors_c01.webp": 18724,
   "dehors_c02.webp": 824058,

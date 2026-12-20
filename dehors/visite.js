@@ -56,8 +56,16 @@ async function imageBC1(nom) {
   const t = new THREE.CompressedTexture(niveaux, niveaux[0].width, niveaux[0].height, THREE.RGB_S3TC_DXT1_Format, THREE.UnsignedByteType);
   t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; t.userData.bc1 = true; return t;
 }
-async function image(nom, srgb) {
-  const b = await octets(nom); const im = await createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+// [dehors] LA VARIANTE LEGERE (le telephone : moins de 250 Mo de textures dans la carte au lieu de 475). Choisie d'elle-meme sur un
+// appareil tactile (un pointeur grossier), ou par ?leger=1 ; ?leger=0 force la version lourde. Aucun fichier de plus : chaque image
+// est reduite a son chargement (une part de son cote). La lumiere, le vegetal, les orthophotos, le panorama : la moitie du cote ;
+// la couleur de la maison : entiere si la carte prend BC1 (un demi-octet par texel), sinon 35 % du cote (la plupart des telephones
+// n'ont pas BC1 : entiere, elle pesait 660 Mo a elle seule).
+const LEGER = Q.get('leger') === '1' || (Q.get('leger') !== '0' && navigator.maxTouchPoints > 0 && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const PART = (genre) => !LEGER ? 1 : genre === 'couleur' ? 0.35 : 0.5;
+async function image(nom, srgb, part) {
+  const b = await octets(nom); let im = await createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  if (part && part < 1 && im.width > 64) { const r = await createImageBitmap(im, { resizeWidth: Math.max(4, Math.round(im.width * part)), resizeHeight: Math.max(4, Math.round(im.height * part)), resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); im.close(); im = r; }
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
 
@@ -154,8 +162,11 @@ function developpe(mat, o = {}) {
       f = f.replace('#include <common>', '#include <common>\nuniform vec3 herbe; uniform vec3 herbeTeinte; uniform vec3 tuileFondu;').replace('#include <map_fragment>',
         '\tfloat dSol = gl_FragCoord.z / gl_FragCoord.w; vec4 tSol = texture2D( map, vMapUv ); tSol.rgb = mix( tSol.rgb, vec3( tuileFondu.z ), smoothstep( tuileFondu.x, tuileFondu.y, dSol ) ); diffuseColor *= tSol;\n\tfloat tHerbe = clamp( ( dSol - herbe.x ) / ( herbe.y - herbe.x ), 0.0, 1.0 ); diffuseColor.rgb *= mix( vec3( 1.0 ), herbe.z * herbeTeinte, tHerbe );'); }
     if (o.tranche) {          // [dehors] un arbre en tranches : deux jeux de panneaux paralleles, l'un le long de x, l'autre le long de y ; vus tous deux a la fois ils doublent le feuillage : chaque jeu s'efface quand le regard lui devient parallele
-      sh.uniforms.trancheN = { value: o.tranche }; sh.uniforms.regard = U.regard;
-      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; uniform vec2 regard;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= smoothstep( 0.5, 0.9, abs( dot( regard, trancheN ) ) );');
+      // (20 dec. 18 h 35 : l'effacement suit la direction de CHAQUE POINT vu de l'oeil, pas celle du regard : un arbre au bord du cadre,
+      //  a 30 degres du regard, gardait son panneau vu par la tranche, comprime en une bande sombre dans le houppier — mot 13, d)
+      sh.uniforms.trancheN = { value: o.tranche };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeT;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvMondeT = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; varying vec3 vMondeT;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= smoothstep( 0.30, 0.65, abs( dot( normalize( vMondeT.xz - cameraPosition.xz ), trancheN ) ) );');
     }
     if (o.grain) {          // [dehors] le grain fin de pres : a 50 cm, un texel de 4 mm couvre 9 pixels ; un bruit de 0,5 mm, fondu entre 0,7 et 1,8 m, rend le grain que la texture ne porte pas
       sh.uniforms.grainFin = { value: o.grain };
@@ -278,13 +289,13 @@ async function demarrer() {
   const pTable = STANDARD ? null : octets(choix.table);
   const pCol = octets(M.collision);
   const pReflet = M.fichiers[M.reflet] ? octets(M.reflet).then(exr) : null;
-  const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false) : null;
-  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
+  const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false, PART('panorama')) : null;
+  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false, PART('panorama')) : null;
   for (const X of morceaux) {
     X.pGlb = octets(X.glb);
-    X.pCoul = X.pages.map((p) => !X.fichiers[p.couleur] ? null : (BC1 && M.compresser) ? imageBC1(p.couleur).catch((e) => { console.warn('compression impossible, image ordinaire : ' + e.message); return image(p.couleur, true); }) : image(p.couleur, true));
-    X.pLum = X.pages.map((p) => !X.fichiers[p.lumiere] ? null : /\.exr$/.test(p.lumiere) ? octets(p.lumiere).then(exr) : image(p.lumiere, true));          // [dehors] la lumiere en 8 bits sRGB sans perte (echelle dans le manifeste)
-    X.pTex = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = image(t.fichier, true);          // [dehors] les photos (sol, haies, arbres)
+    X.pCoul = X.pages.map((p) => !X.fichiers[p.couleur] ? null : (BC1 && M.compresser) ? imageBC1(p.couleur).catch((e) => { console.warn('compression impossible, image ordinaire : ' + e.message); return image(p.couleur, true, PART('couleur')); }) : image(p.couleur, true, PART('couleur')));
+    X.pLum = X.pages.map((p) => !X.fichiers[p.lumiere] ? null : /\.exr$/.test(p.lumiere) ? octets(p.lumiere).then(exr) : image(p.lumiere, true, PART('lumiere')));          // [dehors] la lumiere en 8 bits sRGB sans perte (echelle dans le manifeste)
+    X.pTex = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = image(t.fichier, true, t.repete ? 1 : PART('photo'));          // (les tuiles de detail du sol restent entieres : elles sont petites et portent le grain)          // [dehors] les photos (sol, haies, arbres)
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -396,12 +407,17 @@ async function demarrer() {
   // la pose de depart
   if (Q.has('pos') && Q.has('cible')) viser(nombres(Q.get('pos')), nombres(Q.get('cible')), Q.has('f') ? Number(Q.get('f')) : null);
   else if (Q.get('parcours') && M.depart) viser([M.depart[0], M.depart[1], M.sol + YEUX / PO], [M.parcours[0][1], M.parcours[0][2], M.sol + YEUX / PO], null);
+  else if (Q.has('lieu')) {          // [dehors] le lieu d'arrivee, par son numero (comme l'autre page : le rang dans la liste, a partir de 0 ; les arrivees des portes suivent les lieux du menu) ou par son nom (un lieu du menu, ou une arrivee : « P103 », « porte d'entree »...)
+    const q = Q.get('lieu'), tous = M.lieux.concat(M.arrivees || []), sans = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const l = /^\d+$/.test(q) ? tous[Math.min(Number(q), tous.length - 1)] : tous.find((l) => sans(l.nom) === sans(q) || (l.cles || []).some((c) => sans(c) === sans(q)));
+    aller(l || M.lieux[0], false);
+  }
   else aller(M.lieux[0], false);
   // l'interface
   for (const l of M.lieux) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => aller(l, true)); $('lieux').appendChild(b); }
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
-  window.__visite = { THREE, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ bc1: BC1 && !!M.compresser, appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
+  window.__visite = { THREE, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ leger: LEGER, bc1: BC1 && !!M.compresser, appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose);          // la premiere image est deja a sa pose
@@ -459,7 +475,36 @@ function deplacer(dx, dz) {          // un deplacement horizontal, par petits pa
     if (M.zone && sol(vue.pos) < vue.pos.y - YEUX - 0.45) { vue.pos.x = px; vue.pos.z = pz; break; }          // [dehors] on ne tombe de nulle part : un vide de plus de 45 cm arrete
   }
   const y = sol(vue.pos) + YEUX; vue.pos.y += (y - vue.pos.y) * 0.35;
+  seuils(dx, dz);
   return Math.hypot(vue.pos.x - ax, vue.pos.z - az);
+}
+// [dehors] LES SEUILS VERS UNE AUTRE PAGE (la maison d'un seul tenant : le dedans est une page soeur). Une porte du manifeste qui a un
+// « voisin » ({ page : une adresse relative, espace, lieu }) se franchit a pied : quand le visiteur, a son niveau, arrive a moins de
+// 55 cm de son seuil en avancant vers le dedans (la porte est fermee : il bute contre elle, ou il a touche le sol devant elle), la
+// page verifie que le voisin existe (son manifeste repond) puis s'y rend par un fondu. Tant qu'un voisin manque, le seuil ne fait
+// rien. Un seuil ne s'arme qu'une fois le visiteur passe a plus de 1,15 m de lui : arrive par cette porte, on ne repart pas aussitot.
+const seuilArme = []; let enPassage = false;
+function seuils(dx, dz) {
+  if (!M || !M.portes || enPassage) return;
+  const x = vue.pos.x / PO, y = -vue.pos.z / PO, h = (vue.pos.y - YEUX) / PO;
+  M.portes.forEach((p, i) => {
+    if (!p.voisin) return;
+    const a = p.seuil[0], b = p.seuil[1], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey)));
+    const d = Math.hypot(x - a[0] - t * ex, y - a[1] - t * ey);
+    if (seuilArme[i] === undefined) seuilArme[i] = d > 22;
+    if (d > 45) seuilArme[i] = true;
+    const vers = -(dx * p.dehors[0] - dz * p.dehors[1]);          // > 0 : on avance vers le dedans (y du plan = -z de la page)
+    if (seuilArme[i] && d < 22 && Math.abs(h - p.niveau) < 24 && vers > 1e-5) { seuilArme[i] = false; franchir(p); }
+  });
+}
+async function franchir(p) {
+  const v = p.voisin, url = v.page + '?espace=' + encodeURIComponent(v.espace) + (v.lieu !== undefined && v.lieu !== null ? '&lieu=' + encodeURIComponent(v.lieu) : '');
+  enPassage = true; let la = false;
+  try { la = (await fetch(v.page + 'donnees/' + v.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { la = false; }
+  console.log('seuil ' + p.nom + ' : franchi au pas, vers ' + url + (la ? '' : ' ; le voisin manque : le seuil ne fait rien'));
+  (window.__seuils = window.__seuils || []).push(p.nom + (la ? ' (voisin present)' : ' (voisin absent)'));
+  if (!la || Q.get('parcours')) { enPassage = false; return; }          // (le trajet de controle franchit les seuils sans quitter la page)
+  if (but) finir('interrompu'); $('voile').classList.add('noir'); setTimeout(() => { location.href = url; }, 380);
 }
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
 function avancer(dt) {
@@ -530,6 +575,7 @@ async function parcourir() {
     const ok = mot === attendu; bon += ok ? 1 : 0;
     console.log('parcours ' + (i + 1) + '/' + M.parcours.length + ' : ' + nom + ' : ' + mot + ' (attendu : ' + attendu + ') ' + (ok ? 'OK' : 'ECART') + ' ; position ' + (vue.pos.x / PO).toFixed(0) + ', ' + (-vue.pos.z / PO).toFixed(0));
   }
+  console.log('seuils franchis par le trajet : ' + ((window.__seuils || []).join(', ') || 'aucun'));
   console.log('parcours fini : ' + bon + '/' + M.parcours.length); window.__parcours = bon + '/' + M.parcours.length;
 }
 

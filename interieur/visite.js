@@ -451,7 +451,7 @@ function avancer(dt) {
   } else if (but) {
     const ex = but.x - vue.pos.x, ez = but.z - vue.pos.z, e = Math.hypot(ex, ez), pas = Math.min(e, PAS * dt);
     if (e < 0.03) { finir('atteint'); return; }
-    const fait = deplacer(ex / e * pas, ez / e * pas), reste = Math.hypot(but.x - vue.pos.x, but.z - vue.pos.z);
+    const fait = deplacer(ex / e * pas, ez / e * pas); if (!but) { sale = true; return; } const reste = Math.hypot(but.x - vue.pos.x, but.z - vue.pos.z);
     bloque = (e - reste) < 0.25 * pas ? bloque + dt : 0; sale = true;
     if (reste < 0.03) finir('atteint'); else if (bloque > 0.45) finir('arrete');
   }

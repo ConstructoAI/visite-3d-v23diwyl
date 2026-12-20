@@ -1338,7 +1338,7 @@
  "pages_voisines": [
   {
    "nom": "Dehors : la galerie",
-   "page": null,
+   "page": "../dehors/index.html",
    "espace": "dehors",
    "lieu": "P105",
    "seuil": null

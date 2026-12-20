@@ -14,7 +14,7 @@
    "fichier": "dehors_tuile_herbe.webp",
    "repete": true,
    "macro": "macro_herbe",
-   "echelle": 0.2690368592739105,
+   "echelle": 0.3026183843612671,
    "gain": 2.5,
    "fondu": [
     5.0,
@@ -35,7 +35,7 @@
    "fichier": "dehors_tuile_asphalte.webp",
    "repete": true,
    "macro": "macro_dur",
-   "echelle": 0.6968810558319092,
+   "echelle": 0.7273864150047302,
    "gain": 2.5,
    "rampe": [
     10.0,
@@ -52,7 +52,7 @@
    "fichier": "dehors_tuile_paillis.webp",
    "repete": true,
    "macro": "macro_dur",
-   "echelle": 0.6968810558319092,
+   "echelle": 0.7273864150047302,
    "gain": 2.5,
    "fondu": [
     5.0,
@@ -73,7 +73,7 @@
    "fichier": "dehors_sombre.webp",
    "repete": true,
    "macro": "macro_dur",
-   "echelle": 0.6968810558319092,
+   "echelle": 0.7273864150047302,
    "gain": 1.0,
    "rampe": [
     10.0,
@@ -90,7 +90,7 @@
    "fichier": "dehors_blanc.webp",
    "repete": true,
    "macro": "macro_dur",
-   "echelle": 0.6968810558319092,
+   "echelle": 0.7273864150047302,
    "gain": 1.0,
    "rampe": [
     10.0,
@@ -103,11 +103,55 @@
     1
    ]
   },
+  "macro_rue_herbe": {
+   "fichier": "dehors_macro_rue_herbe.webp"
+  },
+  "macro_rue_dur": {
+   "fichier": "dehors_macro_rue_dur.webp"
+  },
+  "rue_asphalte": {
+   "fichier": "dehors_tuile_asphalte_rue.webp",
+   "repete": true,
+   "macro": "macro_rue_dur",
+   "echelle": 0.6900878548622131,
+   "gain": 2.5,
+   "rampe": [
+    10.0,
+    38.0,
+    1.882352800061856
+   ],
+   "teinte": [
+    1,
+    1,
+    1
+   ]
+  },
+  "rue_herbe": {
+   "fichier": "dehors_tuile_herbe.webp",
+   "repete": true,
+   "macro": "macro_rue_herbe",
+   "echelle": 0.6988036632537842,
+   "gain": 2.5,
+   "fondu": [
+    5.0,
+    22.0
+   ],
+   "rampe": [
+    4.0,
+    27.0,
+    3.6
+   ],
+   "teinte": [
+    1.22,
+    1.0,
+    0.8
+   ]
+  },
   "tuile_pave": {
    "fichier": "dehors_tuile_pave.webp",
    "repete": true,
    "macro": "macro_dur",
-   "echelle": 0.6968810558319092,
+   "echelle": 0.7273864150047302,
    "gain": 2.5,
    "fondu": [
     8.0,
@@ -126,14 +170,17 @@
   }
  },
  "fichiers": {
-  "dehors_macro_herbe.webp": 2174260,
-  "dehors_macro_dur.webp": 275438,
-  "dehors_tuile_herbe.webp": 453386,
+  "dehors_macro_herbe.webp": 2211796,
+  "dehors_macro_dur.webp": 332160,
+  "dehors_tuile_herbe.webp": 1898588,
   "dehors_tuile_asphalte.webp": 308568,
+  "dehors_tuile_asphalte_rue.webp": 174732,
   "dehors_tuile_paillis.webp": 524432,
   "dehors_tuile_pave.webp": 302,
   "dehors_blanc.webp": 38,
   "dehors_sombre.webp": 38,
-  "dehors_sol.glb": 4082128
+  "dehors_macro_rue_herbe.webp": 69482,
+  "dehors_macro_rue_dur.webp": 158744,
+  "dehors_sol.glb": 4082540
  }
 }
