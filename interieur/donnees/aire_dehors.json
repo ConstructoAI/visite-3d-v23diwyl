@@ -23,12 +23,7 @@
    "rapport": 2,
    "couleur": "aire_dehors_c00.webp",
    "lumiere": "aire_dehors_l00.exr",
-   "iles_lissees": 1103,
-   "lum_moy": [
-    0.3226860761642456,
-    0.5144007205963135,
-    0.8000285625457764
-   ]
+   "couleur_legere": "aire_dehors_c00_l.webp"
   }
  ],
  "matieres": {
@@ -234,7 +229,7 @@
   -200
  ],
  "parcours": [],
- "essai": "Essai : la salle a diner et le salon.",
+ "essai": "",
  "annexes": [],
  "boite_reflet": [
   606,
@@ -256,12 +251,36 @@
   806,
   -10
  ],
- "scene": "visite 92ef757 : interieur 7a044b8, rendu3d eef1a07, languette de la cage E2 decoupee",
+ "rustines": [
+  {
+   "type": "bande",
+   "matiere": "int_plafond",
+   "axe": "x",
+   "bord": 621.0,
+   "vers": 586.0,
+   "zmin": 107.5
+  },
+  {
+   "type": "plaque",
+   "matiere": "int_plancher",
+   "boite": [
+    642.2,
+    -99.8,
+    652.3,
+    -90.2
+   ],
+   "z": 0.4
+  }
+ ],
+ "scene": "visite 611a517 et les plinthes du mot 18 ; interieur cac442c ; rendu3d eef1a07",
  "voisins": [],
  "fichiers": {
+  "aire_dehors.glb": 1175944,
   "table_a.bin": 331776,
   "table_b.bin": 331776,
   "aire_dehors_c00.webp": 1332870,
+  "": 4096,
+  "aire_dehors_c00_l.webp": 296430,
   "aire_dehors_l00.exr": 3738782
  }
 }

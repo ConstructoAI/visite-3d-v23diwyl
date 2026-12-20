@@ -8,6 +8,9 @@ import { MeshoptDecoder } from './lib/addons/libs/meshopt_decoder.module.js';
 import { MeshBVH } from './lib/three-mesh-bvh.module.js';
 
 const Q = new URLSearchParams(location.search);
+// La variante LEGERE (mot du relecteur 34), pour les telephones : « ?leger=1 », ou d'elle-meme quand le pointeur est grossier (ecran tactile) ; « ?leger=0 » force la lourde.
+// Memes fichiers, memes cuissons : la couleur reste a demi-taille (pas de second temps), la lumiere est reduite de moitie au decodage, la bande d'horizon de 8192 px n'est pas chargee.
+const LEGER = Q.get('leger') === '1' || (Q.get('leger') !== '0' && !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
 const PO = 0.0254, YEUX = 1.60, PAS = 1.4, RAYON = 0.22;
 const nombres = (s) => s.split(',').map(Number);
 const versPage = (x, y, z) => new THREE.Vector3(x * PO, z * PO, -y * PO);          // (x, y, z) du plan, en pouces -> metres, Y en haut
@@ -39,7 +42,7 @@ for (let i = 0; i < NB; i++) {
   w.onerror = (e) => { console.error('decodeur : ' + e.message); };
   ouvriers.push(w);
 }
-function exr(tampon) { return new Promise((oui, non) => { const id = ++numero; attente.set(id, { oui, non }); ouvriers[tour++ % NB].postMessage({ id, tampon }, [tampon]); }); }
+function exr(tampon, demi) { return new Promise((oui, non) => { const id = ++numero; attente.set(id, { oui, non }); ouvriers[tour++ % NB].postMessage({ id, tampon, demi: demi === true }, [tampon]); }); }
 function textureExr(d) {
   const t = new THREE.DataTexture(d.donnees, d.l, d.h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
@@ -212,8 +215,9 @@ async function demarrer() {
   for (const X of morceaux) Object.assign(TAILLES, X.fichiers);
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
   // la carte), l'image s'affiche, puis les pages entieres remplacent les demies une a une. La barre ne compte que le premier temps.
-  const DEMI = !Q.get('sansdemi');
-  const pleine = (X, p) => DEMI && p.couleur_demi && X.fichiers[p.couleur_demi];
+  const DEMI = LEGER || !Q.get('sansdemi');
+  const demiDe = (p) => p.couleur_demi || (LEGER ? p.couleur_legere : null);
+  const pleine = (X, p) => DEMI && demiDe(p) && X.fichiers[demiDe(p)];
   etat.total = morceaux.reduce((t, X) => t + Object.entries(X.fichiers).reduce((a, [f, n]) => a + (X.pages.some((p) => pleine(X, p) && p.couleur === f) ? 0 : n), 0), 0) || 1;
   const choix = M.developpements[Q.get('dev') || 'a'] || M.developpements.a;
   U.poseDev.value = Math.pow(2, Q.has('pose') ? Number(Q.get('pose')) : choix.pose);
@@ -235,11 +239,11 @@ async function demarrer() {
   const pCol = octets(M.collision);
   const pReflet = M.fichiers[M.reflet] ? octets(M.reflet).then(exr) : null;
   const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false) : null;
-  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
+  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = !LEGER && bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
   for (const X of morceaux) {
     X.pGlb = octets(X.glb);
-    X.pCoul = X.pages.map((p) => pleine(X, p) ? image(p.couleur_demi, true) : X.fichiers[p.couleur] ? image(p.couleur, true) : null);
-    X.pLum = X.pages.map((p) => X.fichiers[p.lumiere] ? octets(p.lumiere).then(exr) : null);
+    X.pCoul = X.pages.map((p) => pleine(X, p) ? image(demiDe(p), true) : X.fichiers[p.couleur] ? image(p.couleur, true) : null);
+    X.pLum = X.pages.map((p) => X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, LEGER)) : null);
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -362,7 +366,7 @@ async function demarrer() {
   for (const v of (M.voisins || [])) v.lieux.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => passer(v.espace, i)); $('lieux').appendChild(b); });
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
-  window.__visite = { THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
+  window.__visite = { LEGER, THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose);          // la premiere image est deja a sa pose
@@ -373,7 +377,7 @@ async function demarrer() {
   // le second temps de la couleur : les pages entieres, une a une, a la place des demies
   (async () => {
     for (const X of morceaux) for (let i = 0; i < X.pages.length; i++) {
-      const p = X.pages[i]; if (!pleine(X, p) || !X.coul[i]) continue;
+      const p = X.pages[i]; if (LEGER || !pleine(X, p) || !X.coul[i]) continue;
       try {
         const t = await image(p.couleur, true), anc = X.coul[i]; t.anisotropy = anc.anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
         for (const m of X.matsDePage[i]) m.map = t;

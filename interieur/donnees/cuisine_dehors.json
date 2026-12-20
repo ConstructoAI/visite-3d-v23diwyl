@@ -23,12 +23,7 @@
    "rapport": 2,
    "couleur": "cuisine_dehors_c00.webp",
    "lumiere": "cuisine_dehors_l00.exr",
-   "iles_lissees": 568,
-   "lum_moy": [
-    0.34580522775650024,
-    0.5683334469795227,
-    0.920547366142273
-   ]
+   "couleur_legere": "cuisine_dehors_c00_l.webp"
   }
  ],
  "matieres": {
@@ -166,7 +161,7 @@
   -270
  ],
  "parcours": [],
- "essai": "Essai : la cuisine seulement.",
+ "essai": "",
  "annexes": [],
  "boite_reflet": [
   412,
@@ -182,11 +177,31 @@
   0.03,
   0.1
  ],
+ "fond_sol": [
+  412,
+  -379,
+  806,
+  -106
+ ],
+ "rustines": [
+  {
+   "type": "bande",
+   "matiere": "int_plafond",
+   "axe": "x",
+   "bord": 621.0,
+   "vers": 586.0,
+   "zmin": 107.5
+  }
+ ],
+ "scene": "interieur 88c7bdc (le depart de la branche)",
+ "voisins": [],
  "fichiers": {
   "cuisine_dehors.glb": 791052,
   "table_a.bin": 331776,
   "table_b.bin": 331776,
   "cuisine_dehors_c00.webp": 711434,
+  "": 4096,
+  "cuisine_dehors_c00_l.webp": 164132,
   "cuisine_dehors_l00.exr": 2977070
  }
 }

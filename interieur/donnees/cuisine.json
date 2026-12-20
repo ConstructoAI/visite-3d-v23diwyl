@@ -22,7 +22,8 @@
    "h": 4032,
    "rapport": 2,
    "couleur": "cuisine_c00.webp",
-   "lumiere": "cuisine_l00.exr"
+   "lumiere": "cuisine_l00.exr",
+   "couleur_legere": "cuisine_c00_l.webp"
   },
   {
    "classe": "mur",
@@ -30,7 +31,8 @@
    "h": 3496,
    "rapport": 2,
    "couleur": "cuisine_c01.webp",
-   "lumiere": "cuisine_l01.exr"
+   "lumiere": "cuisine_l01.exr",
+   "couleur_legere": "cuisine_c01_l.webp"
   },
   {
    "classe": "mur",
@@ -38,7 +40,8 @@
    "h": 1392,
    "rapport": 2,
    "couleur": "cuisine_c02.webp",
-   "lumiere": "cuisine_l02.exr"
+   "lumiere": "cuisine_l02.exr",
+   "couleur_legere": "cuisine_c02_l.webp"
   },
   {
    "classe": "meuble",
@@ -46,7 +49,8 @@
    "h": 3684,
    "rapport": 3,
    "couleur": "cuisine_c03.webp",
-   "lumiere": "cuisine_l03.exr"
+   "lumiere": "cuisine_l03.exr",
+   "couleur_legere": "cuisine_c03_l.webp"
   },
   {
    "classe": "meuble",
@@ -54,7 +58,8 @@
    "h": 3228,
    "rapport": 3,
    "couleur": "cuisine_c04.webp",
-   "lumiere": "cuisine_l04.exr"
+   "lumiere": "cuisine_l04.exr",
+   "couleur_legere": "cuisine_c04_l.webp"
   },
   {
    "classe": "loin",
@@ -62,7 +67,8 @@
    "h": 2832,
    "rapport": 2,
    "couleur": "cuisine_c05.webp",
-   "lumiere": "cuisine_l05.exr"
+   "lumiere": "cuisine_l05.exr",
+   "couleur_legere": "cuisine_c05_l.webp"
   },
   {
    "classe": "proche",
@@ -70,7 +76,8 @@
    "h": 3768,
    "rapport": 3,
    "couleur": "cuisine_c06.webp",
-   "lumiere": "cuisine_l06.exr"
+   "lumiere": "cuisine_l06.exr",
+   "couleur_legere": "cuisine_c06_l.webp"
   },
   {
    "classe": "proche",
@@ -78,7 +85,8 @@
    "h": 2844,
    "rapport": 3,
    "couleur": "cuisine_c07.webp",
-   "lumiere": "cuisine_l07.exr"
+   "lumiere": "cuisine_l07.exr",
+   "couleur_legere": "cuisine_c07_l.webp"
   },
   {
    "classe": "dessous",
@@ -86,7 +94,8 @@
    "h": 1456,
    "rapport": 2,
    "couleur": "cuisine_c08.webp",
-   "lumiere": "cuisine_l08.exr"
+   "lumiere": "cuisine_l08.exr",
+   "couleur_legere": "cuisine_c08_l.webp"
   },
   {
    "classe": "boiserie",
@@ -94,7 +103,8 @@
    "h": 3648,
    "rapport": 2,
    "couleur": "cuisine_c09.webp",
-   "lumiere": "cuisine_l09.exr"
+   "lumiere": "cuisine_l09.exr",
+   "couleur_legere": "cuisine_c09_l.webp"
   },
   {
    "classe": "boiserie",
@@ -102,7 +112,8 @@
    "h": 3248,
    "rapport": 2,
    "couleur": "cuisine_c10.webp",
-   "lumiere": "cuisine_l10.exr"
+   "lumiere": "cuisine_l10.exr",
+   "couleur_legere": "cuisine_c10_l.webp"
   },
   {
    "classe": "boiserie",
@@ -110,7 +121,8 @@
    "h": 1064,
    "rapport": 2,
    "couleur": "cuisine_c11.webp",
-   "lumiere": "cuisine_l11.exr"
+   "lumiere": "cuisine_l11.exr",
+   "couleur_legere": "cuisine_c11_l.webp"
   }
  ],
  "matieres": {
@@ -1422,6 +1434,18 @@
   "cuisine_c10.webp": 105754,
   "cuisine_c11.webp": 81218,
   "": 4096,
+  "cuisine_c00_l.webp": 337526,
+  "cuisine_c01_l.webp": 18700,
+  "cuisine_c02_l.webp": 41122,
+  "cuisine_c03_l.webp": 74450,
+  "cuisine_c04_l.webp": 227912,
+  "cuisine_c05_l.webp": 299206,
+  "cuisine_c06_l.webp": 582584,
+  "cuisine_c07_l.webp": 252244,
+  "cuisine_c08_l.webp": 6286,
+  "cuisine_c09_l.webp": 7418,
+  "cuisine_c10_l.webp": 43260,
+  "cuisine_c11_l.webp": 22376,
   "cuisine_l00.exr": 6373364,
   "cuisine_l01.exr": 4853517,
   "cuisine_l02.exr": 848909,
