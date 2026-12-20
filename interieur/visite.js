@@ -326,6 +326,7 @@ async function demarrer() {
     // Les rustines (mot du relecteur 29) : des faces ajoutees a la geometrie exportee, sans recuisson, pour fermer un trou du MODELE.
     // Leurs sommets neufs reprennent les coordonnees de texture des sommets du bord : la rustine prend la couleur et la lumiere cuites du bord.
     //  « bande » : le bord d'une face (ses aretes sur le plan axe = bord) prolonge jusqu'a « vers » (le rampant du salon jusqu'au mur de la cuisine).
+    //     Options : zmin, zmax, de, a (bornes sur l'autre axe du plan), tol, deux (les deux sens de la face, quand la normale du bord ne dit pas le cote vu).
     //  « plaque » : un rectangle de plancher, a la teinte du sommet de plancher le plus proche.
     for (const R of (X === M ? (M.rustines || []) : [])) {
       const pos = [], nor = [], uv = []; let mat = null, parent = null; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
@@ -338,7 +339,7 @@ async function demarrer() {
           for (let t = 0; t < I.count; t += 3) for (let e = 0; e < 3; e++) { const i = I.getX(t + e), j = I.getX(t + (e + 1) % 3); if (!sur[i] || !sur[j]) continue;
             a.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, j).applyMatrix4(o.matrixWorld); if (a.distanceToSquared(b) < 1e-10) continue;
             const a2 = a.clone(), b2 = b.clone(); if (k === 0) { a2.x = R.vers * PO; b2.x = R.vers * PO; } else { a2.z = -R.vers * PO; b2.z = -R.vers * PO; }
-            n.fromBufferAttribute(Nn, i).transformDirection(o.matrixWorld); quad([a.clone(), b.clone(), b2, a2], [[U.getX(i), U.getY(i)], [U.getX(j), U.getY(j)], [U.getX(j), U.getY(j)], [U.getX(i), U.getY(i)]], n.clone()); mat = o.material; parent = o; } }
+            n.fromBufferAttribute(Nn, i).transformDirection(o.matrixWorld); quad([a.clone(), b.clone(), b2, a2], [[U.getX(i), U.getY(i)], [U.getX(j), U.getY(j)], [U.getX(j), U.getY(j)], [U.getX(i), U.getY(i)]], n.clone()); if (R.deux) quad([a2.clone(), b2.clone(), b.clone(), a.clone()], [[U.getX(i), U.getY(i)], [U.getX(j), U.getY(j)], [U.getX(j), U.getY(j)], [U.getX(i), U.getY(i)]], n.clone()); mat = o.material; parent = o; } }
         else if (R.type === 'plaque') { const bx = R.boite, cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2, w = new THREE.Vector3(); let dm = 1e18, im = -1;
           for (let i = 0; i < P.count; i++) { const q = plan(i, w); if (Math.abs(q[2] - R.z) > 0.2 || (q[0] > bx[0] - 8 && q[0] < bx[2] + 8 && q[1] > bx[1] - 8 && q[1] < bx[3] + 8)) continue; const d = (q[0] - cx) ** 2 + (q[1] - cy) ** 2; /* un sommet hors de l'ombre du trou */ if (d < dm) { dm = d; im = i; } }
           if (im >= 0 && (!R._d || dm < R._d)) { R._d = dm; pos.length = 0; nor.length = 0; uv.length = 0; const u = [U.getX(im), U.getY(im)], z = R.z * PO;

@@ -1,0 +1,1059 @@
+{
+ "espace": "jeux",
+ "pose": 0.3,
+ "kelvin": 6500,
+ "teinte": 10,
+ "developpements": {
+  "a": {
+   "table": "table_a.bin",
+   "pose": 0.3
+  },
+  "b": {
+   "table": "table_b.bin",
+   "pose": 0.0
+  }
+ },
+ "glb": "jeux.glb",
+ "collision": "jeux_collision.glb",
+ "pages": [
+  {
+   "classe": "sol",
+   "l": 3696,
+   "h": 3720,
+   "rapport": 2,
+   "couleur": "jeux_c00.webp",
+   "lumiere": "jeux_l00.exr",
+   "couleur_demi": "jeux_c00_m.webp"
+  },
+  {
+   "classe": "sol",
+   "l": 3400,
+   "h": 920,
+   "rapport": 2,
+   "couleur": "jeux_c01.webp",
+   "lumiere": "jeux_l01.exr",
+   "couleur_demi": "jeux_c01_m.webp"
+  },
+  {
+   "classe": "sol",
+   "l": 1240,
+   "h": 1192,
+   "rapport": 2,
+   "couleur": "jeux_c02.webp",
+   "lumiere": "jeux_l02.exr",
+   "couleur_demi": "jeux_c02_m.webp"
+  },
+  {
+   "classe": "sol",
+   "l": 1184,
+   "h": 1176,
+   "rapport": 2,
+   "couleur": "jeux_c03.webp",
+   "lumiere": "jeux_l03.exr",
+   "couleur_demi": "jeux_c03_m.webp"
+  },
+  {
+   "classe": "sol",
+   "l": 3208,
+   "h": 3216,
+   "rapport": 2,
+   "couleur": "jeux_c04.webp",
+   "lumiere": "jeux_l04.exr",
+   "couleur_demi": "jeux_c04_m.webp"
+  },
+  {
+   "classe": "mur",
+   "l": 4024,
+   "h": 4016,
+   "rapport": 2,
+   "couleur": "jeux_c05.webp",
+   "lumiere": "jeux_l05.exr",
+   "couleur_demi": "jeux_c05_m.webp"
+  },
+  {
+   "classe": "mur",
+   "l": 1856,
+   "h": 1864,
+   "rapport": 2,
+   "couleur": "jeux_c06.webp",
+   "lumiere": "jeux_l06.exr",
+   "couleur_demi": "jeux_c06_m.webp"
+  },
+  {
+   "classe": "mur",
+   "l": 3496,
+   "h": 3472,
+   "rapport": 2,
+   "couleur": "jeux_c07.webp",
+   "lumiere": "jeux_l07.exr",
+   "couleur_demi": "jeux_c07_m.webp"
+  },
+  {
+   "classe": "mur",
+   "l": 1528,
+   "h": 1280,
+   "rapport": 2,
+   "couleur": "jeux_c08.webp",
+   "lumiere": "jeux_l08.exr",
+   "couleur_demi": "jeux_c08_m.webp"
+  },
+  {
+   "classe": "meuble",
+   "l": 3720,
+   "h": 3732,
+   "rapport": 3,
+   "couleur": "jeux_c09.webp",
+   "lumiere": "jeux_l09.exr",
+   "couleur_demi": "jeux_c09_m.webp"
+  },
+  {
+   "classe": "meuble",
+   "l": 3468,
+   "h": 3480,
+   "rapport": 3,
+   "couleur": "jeux_c10.webp",
+   "lumiere": "jeux_l10.exr",
+   "couleur_demi": "jeux_c10_m.webp"
+  },
+  {
+   "classe": "dessous",
+   "l": 1096,
+   "h": 688,
+   "rapport": 2,
+   "couleur": "jeux_c11.webp",
+   "lumiere": "jeux_l11.exr",
+   "couleur_demi": "jeux_c11_m.webp"
+  },
+  {
+   "classe": "boiserie",
+   "l": 3504,
+   "h": 2672,
+   "rapport": 2,
+   "couleur": "jeux_c12.webp",
+   "lumiere": "jeux_l12.exr",
+   "couleur_demi": "jeux_c12_m.webp"
+  },
+  {
+   "classe": "boiserie",
+   "l": 3608,
+   "h": 3520,
+   "rapport": 2,
+   "couleur": "jeux_c13.webp",
+   "lumiere": "jeux_l13.exr",
+   "couleur_demi": "jeux_c13_m.webp"
+  },
+  {
+   "classe": "boiserie",
+   "l": 2704,
+   "h": 3072,
+   "rapport": 2,
+   "couleur": "jeux_c14.webp",
+   "lumiere": "jeux_l14.exr",
+   "couleur_demi": "jeux_c14_m.webp"
+  }
+ ],
+ "matieres": {
+  "bb": {
+   "genre": "cuit",
+   "rug": 0.550000011920929,
+   "metal": 0.0,
+   "couleur": [
+    0.05448027700185776,
+    0.0423114113509655,
+    0.024157632142305374
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "cadre_ext": {
+   "genre": "cuit",
+   "rug": 0.4000000059604645,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "blanc": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.8631572127342224,
+    0.8549926280975342,
+    0.8227857351303101
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "ceiling_fan": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "chess_set_pieces_white": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "chess_set_pieces_black": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "chess_set_board": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "clin": {
+   "genre": "cuit",
+   "rug": 0.47999998927116394,
+   "metal": 0.0,
+   "couleur": [
+    0.43415364623069763,
+    0.34670406579971313,
+    0.26635560393333435
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_mur": {
+   "genre": "cuit",
+   "rug": 0.6200000010430813,
+   "metal": 0.0,
+   "couleur": [
+    0.8549926280975342,
+    0.8549926280975342,
+    0.8227857351303101
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_chene": {
+   "genre": "cuit",
+   "rug": 0.4000000059604645,
+   "metal": 0.0,
+   "couleur": [
+    0.38132601976394653,
+    0.2581828534603119,
+    0.14995978772640228
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_noir_mat": {
+   "genre": "cuit",
+   "rug": 0.3799999952316284,
+   "metal": 0.0,
+   "couleur": [
+    0.026241222396492958,
+    0.026241222396492958,
+    0.027320891618728638
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_acier_noir": {
+   "genre": "cuit",
+   "rug": 0.4000000022351742,
+   "metal": 0.0,
+   "couleur": [
+    0.026241222396492958,
+    0.026241222396492958,
+    0.027320891618728638
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_armoire_fonce": {
+   "genre": "cuit",
+   "rug": 0.3399999998509884,
+   "metal": 0.0,
+   "couleur": [
+    0.04373503103852272,
+    0.039546236395835876,
+    0.03310476616024971
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_bille_0": {
+   "genre": "cuit",
+   "rug": 0.05000000074505806,
+   "metal": 0.0,
+   "couleur": [
+    0.32314321398735046,
+    0.04373503103852272,
+    0.027320891618728638
+   ],
+   "spec": 0.5,
+   "vernis": 0.5,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_bille_1": {
+   "genre": "cuit",
+   "rug": 0.05000000074505806,
+   "metal": 0.0,
+   "couleur": [
+    0.03071344457566738,
+    0.09084171056747437,
+    0.1946178376674652
+   ],
+   "spec": 0.5,
+   "vernis": 0.5,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_bille_2": {
+   "genre": "cuit",
+   "rug": 0.05000000074505806,
+   "metal": 0.0,
+   "couleur": [
+    0.5840784311294556,
+    0.3613067865371704,
+    0.0423114113509655
+   ],
+   "spec": 0.5,
+   "vernis": 0.5,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_bille_3": {
+   "genre": "cuit",
+   "rug": 0.05000000074505806,
+   "metal": 0.0,
+   "couleur": [
+    0.04970656707882881,
+    0.14702726900577545,
+    0.06847816705703735
+   ],
+   "spec": 0.5,
+   "vernis": 0.5,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_bille_4": {
+   "genre": "cuit",
+   "rug": 0.05000000074505806,
+   "metal": 0.0,
+   "couleur": [
+    0.10224173218011856,
+    0.0423114113509655,
+    0.14702726900577545
+   ],
+   "spec": 0.5,
+   "vernis": 0.5,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_boiserie": {
+   "genre": "cuit",
+   "rug": 0.31999998912215233,
+   "metal": 0.0,
+   "couleur": [
+    0.8796223998069763,
+    0.8713670969009399,
+    0.838798999786377
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_noyer": {
+   "genre": "cuit",
+   "rug": 0.4999999888241291,
+   "metal": 0.0,
+   "couleur": [
+    0.09305896610021591,
+    0.05612849071621895,
+    0.028426039963960648
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_quartz": {
+   "genre": "cuit",
+   "rug": 0.11999999731779099,
+   "metal": 0.0,
+   "couleur": [
+    0.7758222222328186,
+    0.7605245113372803,
+    0.7230551242828369
+   ],
+   "spec": 0.5,
+   "vernis": 0.30000001192092896,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_cuir": {
+   "genre": "cuit",
+   "rug": 0.5299999862909317,
+   "metal": 0.0,
+   "couleur": [
+    0.15592646598815918,
+    0.06847816705703735,
+    0.03310476616024971
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_del": {
+   "genre": "emissif",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    1.0,
+    0.9215818643569946,
+    0.8069522380828857
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    3.0,
+    2.1299999356269836,
+    1.3199999928474426
+   ]
+  },
+  "int_ecran": {
+   "genre": "cuit",
+   "rug": 0.10000000149011612,
+   "metal": 0.0,
+   "couleur": [
+    0.005605391692370176,
+    0.005605391692370176,
+    0.006512090563774109
+   ],
+   "spec": 0.5,
+   "vernis": 0.25,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_feutre": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.03560131415724754,
+    0.09305896610021591,
+    0.1441284716129303
+   ],
+   "spec": 0.10000000149011612,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_plafond": {
+   "genre": "cuit",
+   "rug": 0.7499999962747097,
+   "metal": 0.0,
+   "couleur": [
+    0.8713670969009399,
+    0.8713670969009399,
+    0.8549926280975342
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_porcelaine": {
+   "genre": "cuit",
+   "rug": 0.05999999865889549,
+   "metal": 0.0,
+   "couleur": [
+    0.8962693810462952,
+    0.8962693810462952,
+    0.8796223998069763
+   ],
+   "spec": 0.5,
+   "vernis": 0.6000000238418579,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_tapis": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.6239603757858276,
+    0.5711248517036438,
+    0.4564110338687897
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_lin_sofa": {
+   "genre": "cuit",
+   "rug": 0.949999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.19806931912899017,
+    0.18447498977184296,
+    0.16202937066555023
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "moulure": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "potted_plant_01_pot": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "potted_plant_01_leaves": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "potted_plant_02_leaves": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "potted_plant_02_pot": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_boucle": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.6938717365264893,
+    0.6444796919822693,
+    0.5520114302635193
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_jete": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.32314321398735046,
+    0.2746773064136505,
+    0.2015562504529953
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_plancher": {
+   "genre": "cuit",
+   "rug": 0.4300000071525574,
+   "metal": 0.0,
+   "couleur": [
+    0.38132601976394653,
+    0.2581828534603119,
+    0.14995978772640228
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "verre": {
+   "genre": "verre",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  },
+  "wooden_bowl_01": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "reflet": "jeux_reflet.exr",
+ "dehors": {
+  "a": "jeux_dehors_a.webp",
+  "b": "jeux_dehors_b.webp",
+  "bande_a": "jeux_bande_a.webp",
+  "bande_b": "jeux_bande_b.webp",
+  "bande": [
+   -22.0,
+   23.0
+  ],
+  "centre": [
+   170,
+   -290,
+   149.4
+  ],
+  "terrain": -53.0,
+  "rayon": 32.0
+ },
+ "marche": [
+  10,
+  -425,
+  330,
+  -150
+ ],
+ "sol": 86.4,
+ "lieux": [
+  {
+   "nom": "Salle de jeux",
+   "pos": [
+    229,
+    -170
+   ],
+   "cible": [
+    74,
+    -303
+   ]
+  }
+ ],
+ "depart": [
+  229,
+  -170
+ ],
+ "parcours": [
+  [
+   "vers le milieu de la salle",
+   229,
+   -230,
+   "atteint"
+  ],
+  [
+   "vers le comptoir",
+   240,
+   -268,
+   "atteint"
+  ],
+  [
+   "viser un meuble : le meuble de l'ecran",
+   170,
+   -281,
+   "arrete"
+  ],
+  [
+   "retour vers l'arrivee",
+   229,
+   -200,
+   "atteint"
+  ],
+  [
+   "viser un mur : derriere le mur nord",
+   229,
+   -100,
+   "arrete"
+  ],
+  [
+   "viser un meuble : le billard",
+   70,
+   -290,
+   "arrete"
+  ]
+ ],
+ "essai": "Essai : la salle de jeux.",
+ "annexes": [],
+ "boite_reflet": [
+  0,
+  -436,
+  86.4,
+  338,
+  -140,
+  182
+ ],
+ "reflet_ref": 1.0,
+ "pose_fenetres": 0.0,
+ "part_dehors": [
+  0.05,
+  0.2
+ ],
+ "fond_sol": [
+  0,
+  -436,
+  338,
+  -140
+ ],
+ "rustines": [
+  {
+   "type": "bande",
+   "matiere": "int_plafond",
+   "axe": "x",
+   "bord": 327.05,
+   "vers": 365.0,
+   "zmin": 100.0,
+   "tol": 0.2
+  },
+  {
+   "type": "bande",
+   "matiere": "int_mur",
+   "axe": "x",
+   "bord": 335.9,
+   "vers": 346.0,
+   "zmin": 86.0,
+   "de": -155.0,
+   "a": -149.0,
+   "tol": 0.2,
+   "deux": true
+  }
+ ],
+ "scene": "visite bbf3b99 ; interieur 5c33536 ; rendu3d eef1a07",
+ "voisins": [
+  {
+   "espace": "cuisine",
+   "marche": [
+    418,
+    -300,
+    650,
+    -134
+   ],
+   "lieux": [
+    {
+     "nom": "Cuisine",
+     "pos": [
+      622,
+      -152
+     ],
+     "cible": [
+      430,
+      -196
+     ]
+    }
+   ]
+  },
+  {
+   "espace": "aire",
+   "marche": [
+    606,
+    -425,
+    800,
+    -20
+   ],
+   "lieux": [
+    {
+     "nom": "Salle a diner",
+     "pos": [
+      720,
+      -178
+     ],
+     "cible": [
+      720,
+      -60
+     ]
+    },
+    {
+     "nom": "Salon",
+     "pos": [
+      640,
+      -290
+     ],
+     "cible": [
+      790,
+      -295
+     ]
+    }
+   ]
+  }
+ ],
+ "fichiers": {
+  "jeux.glb": 9659164,
+  "jeux_collision.glb": 290252,
+  "jeux_reflet.exr": 1297479,
+  "jeux_dehors_a.webp": 243064,
+  "jeux_dehors_b.webp": 260746,
+  "jeux_bande_a.webp": 1276390,
+  "jeux_bande_b.webp": 1294688,
+  "table_a.bin": 331776,
+  "table_b.bin": 331776,
+  "jeux_c00.webp": 1076592,
+  "jeux_c01.webp": 79796,
+  "jeux_c02.webp": 5362,
+  "jeux_c03.webp": 6472,
+  "jeux_c04.webp": 830366,
+  "jeux_c05.webp": 567500,
+  "jeux_c06.webp": 21568,
+  "jeux_c07.webp": 106924,
+  "jeux_c08.webp": 12366,
+  "jeux_c09.webp": 1474128,
+  "jeux_c10.webp": 1636400,
+  "jeux_c11.webp": 1410,
+  "jeux_c12.webp": 196958,
+  "jeux_c13.webp": 119504,
+  "jeux_c14.webp": 18770,
+  "jeux_c00_m.webp": 177092,
+  "jeux_c01_m.webp": 18692,
+  "jeux_c02_m.webp": 1508,
+  "jeux_c03_m.webp": 2322,
+  "jeux_c04_m.webp": 143518,
+  "jeux_c05_m.webp": 181922,
+  "jeux_c06_m.webp": 4722,
+  "jeux_c07_m.webp": 35268,
+  "jeux_c08_m.webp": 2666,
+  "jeux_c09_m.webp": 236522,
+  "jeux_c10_m.webp": 367932,
+  "jeux_c11_m.webp": 412,
+  "jeux_c12_m.webp": 58924,
+  "jeux_c13_m.webp": 47984,
+  "jeux_c14_m.webp": 5226,
+  "jeux_l00.exr": 4418901,
+  "jeux_l01.exr": 700332,
+  "jeux_l02.exr": 445142,
+  "jeux_l03.exr": 290474,
+  "jeux_l04.exr": 3101701,
+  "jeux_l05.exr": 5511463,
+  "jeux_l06.exr": 993864,
+  "jeux_l07.exr": 2994834,
+  "jeux_l08.exr": 564706,
+  "jeux_l09.exr": 2701684,
+  "jeux_l10.exr": 2766414,
+  "jeux_l11.exr": 245906,
+  "jeux_l12.exr": 3419135,
+  "jeux_l13.exr": 4440793,
+  "jeux_l14.exr": 2853292
+ }
+}
