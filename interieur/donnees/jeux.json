@@ -915,6 +915,13 @@
  "essai": "",
  "annexes": [],
  "pages_voisines": [],
+ "arrivees": [],
+ "tremies": [],
+ "voisins_declares": [
+  "e1",
+  "cuisine",
+  "aire"
+ ],
  "escaliers": [],
  "boite_reflet": [
   0,
@@ -1089,5 +1096,10 @@
   "jeux_l12.exr": 3419135,
   "jeux_l13.exr": 4440793,
   "jeux_l14.exr": 2853292
- }
+ },
+ "voisins_en_sommeil": [
+  {
+   "espace": "e1"
+  }
+ ]
 }

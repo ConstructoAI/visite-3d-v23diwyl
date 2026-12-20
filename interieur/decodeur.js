@@ -13,7 +13,8 @@ function moitie(d, l, h) {
 const chargeur = new EXRLoader();
 self.onmessage = (e) => {
   const { id, tampon, demi } = e.data;
-  try { const t = chargeur.parse(tampon); const r = demi && t.width > 64 && t.height > 64 && t.data instanceof Uint16Array ? moitie(t.data, t.width, t.height) : { l: t.width, h: t.height, donnees: t.data };
+  try { const t = chargeur.parse(tampon); let r = { l: t.width, h: t.height, donnees: t.data };
+    for (let k = 0; k < (demi === true ? 1 : Number(demi) || 0); k++) if (r.l > 64 && r.h > 64 && r.donnees instanceof Uint16Array) r = moitie(r.donnees, r.l, r.h);          // demi : le nombre de reductions de moitie (1 : la moitie, 2 : le quart)
     self.postMessage({ id, l: r.l, h: r.h, donnees: r.donnees }, [r.donnees.buffer]); }
   catch (err) { self.postMessage({ id, erreur: String(err) }); }
 };

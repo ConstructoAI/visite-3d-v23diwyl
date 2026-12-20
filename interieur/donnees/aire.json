@@ -1404,6 +1404,12 @@
    ]
   }
  ],
+ "tremies": [],
+ "voisins_declares": [
+  "cuisine",
+  "vestibule",
+  "jeux"
+ ],
  "escaliers": [],
  "boite_reflet": [
   606,
@@ -1561,5 +1567,10 @@
   "aire_l11.exr": 3763756,
   "aire_l12.exr": 3942582,
   "aire_l13.exr": 246004
- }
+ },
+ "voisins_en_sommeil": [
+  {
+   "espace": "vestibule"
+  }
+ ]
 }

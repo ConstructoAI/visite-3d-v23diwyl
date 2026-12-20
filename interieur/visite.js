@@ -10,6 +10,7 @@ import { MeshBVH } from './lib/three-mesh-bvh.module.js';
 const Q = new URLSearchParams(location.search);
 // La variante LEGERE (mot du relecteur 34), pour les telephones : « ?leger=1 », ou d'elle-meme quand le pointeur est grossier (ecran tactile) ; « ?leger=0 » force la lourde.
 // Memes fichiers, memes cuissons : la couleur reste a demi-taille (pas de second temps), la lumiere est reduite de moitie au decodage, la bande d'horizon de 8192 px n'est pas chargee.
+const QUAL = { dc: {}, dl: {}, estime: 0 };          // les diviseurs choisis par le budget de memoire : la couleur, la lumiere
 const LEGER = Q.get('leger') === '1' || (Q.get('leger') !== '0' && !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
 const PO = 0.0254, YEUX = 1.60, PAS = 1.4, RAYON = 0.22;
 const nombres = (s) => s.split(',').map(Number);
@@ -42,20 +43,21 @@ for (let i = 0; i < NB; i++) {
   w.onerror = (e) => { console.error('decodeur : ' + e.message); };
   ouvriers.push(w);
 }
-function exr(tampon, demi) { return new Promise((oui, non) => { const id = ++numero; attente.set(id, { oui, non }); ouvriers[tour++ % NB].postMessage({ id, tampon, demi: demi === true }, [tampon]); }); }
+function exr(tampon, demi) { return new Promise((oui, non) => { const id = ++numero; attente.set(id, { oui, non }); ouvriers[tour++ % NB].postMessage({ id, tampon, demi: demi === true ? 1 : (Number(demi) || 0) }, [tampon]); }); }
 function textureExr(d) {
   const t = new THREE.DataTexture(d.donnees, d.l, d.h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
 }
-async function image(nom, srgb) {
-  const b = await octets(nom); const im = await createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+async function image(nom, srgb, div) {          // div : 2 pour reduire de moitie apres le decodage (le budget de memoire, quand aucun fichier plus petit n'existe)
+  const b = await octets(nom); let im = await createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  if (div && div > 1 && im.width > 64 && im.height > 64) { const g = im; im = await createImageBitmap(g, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: Math.max(1, Math.round(g.width / div)), resizeHeight: Math.max(1, Math.round(g.height / div)), resizeQuality: 'high' }); g.close(); }
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t;
 }
 
 // ------------------------------------------------------------------------------------------------ le developpement
-const U = { masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
+const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
 const DEV = /* glsl */`
-uniform highp sampler3D tableDev; uniform float poseDev; uniform float masque;
+uniform highp sampler3D tableDev; uniform float poseDev; uniform float masque; uniform vec3 blancLocal;
 vec3 developper( vec3 c, float pose ) {
   c = max( c * pose, vec3( 1e-7 ) );
   vec3 t = clamp( ( log2( c ) + 12.0 ) / 18.0, 0.0, 1.0 );
@@ -63,7 +65,7 @@ vec3 developper( vec3 c, float pose ) {
 }`;
 function developpe(mat, o = {}) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tableDev = U.tableDev; sh.uniforms.poseDev = o.dehors ? U.poseDehors : U.poseDev; sh.uniforms.masque = U.masque;
+    sh.uniforms.tableDev = U.tableDev; sh.uniforms.poseDev = o.dehors ? U.poseDehors : U.poseDev; sh.uniforms.masque = U.masque; sh.uniforms.blancLocal = U.blancLocal;
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DEV)
       .replace('#include <tonemapping_fragment>', `
         #if defined( JOINT_MUR )
@@ -71,8 +73,17 @@ function developpe(mat, o = {}) {
           // lumiere d'ambiance de la piece sur sa face, a demi (le fond d'une fente), et une teinte de mortier clair.
           gl_FragColor.rgb = vec3( 0.62, 0.58, 0.52 ) * getIBLIrradiance( geometryNormal ) * RECIPROCAL_PI * 0.5;
         #endif
-        ` + (o.dehors ? 'gl_FragColor.rgb = developper( gl_FragColor.rgb * vec3( 1.0, 1.02, 1.02 ), poseDev );' : 'gl_FragColor.rgb = developper( gl_FragColor.rgb, poseDev );')
+        ` + (o.dehors ? 'gl_FragColor.rgb = developper( gl_FragColor.rgb * vec3( 1.0, 1.02, 1.02 ), poseDev );' : 'gl_FragColor.rgb = developper( gl_FragColor.rgb * blancLocal, poseDev );')
         + ' if ( masque > 0.5 ) gl_FragColor.rgb = vec3( ' + (o.dehors ? '1.0' : '0.0') + ` );
+        // masque 2 : la LUMIERE CUITE du point vu (la carte de lumiere seule, sans la couleur de la surface : un plancher de bois ne fausse pas le blanc),
+        // comprimee en c / (c + 1) ; alpha 1 la ou il y en a une, 0 ailleurs (le dehors, le verre, les petits objets) : pour l'adaptation a la piece.
+        if ( masque > 1.5 ) {
+          #ifdef USE_LIGHTMAP
+            vec3 lumCuite = texture2D( lightMap, vLightMapUv ).rgb; gl_FragColor = vec4( lumCuite / ( lumCuite + 1.0 ), 1.0 );
+          #else
+            gl_FragColor = vec4( 0.0 );
+          #endif
+        }
         #if defined( ABAT_JOUR )
           // le dedans d'un abat-jour de metal noir (une face vue de dos) : eclaire par son ampoule dans les images fixes
           if ( ! gl_FrontFacing && masque < 0.5 ) gl_FragColor.rgb = vec3( 0.93, 0.90, 0.85 );
@@ -202,7 +213,7 @@ function sphere(tex, bas, bande) {          // un panorama equirectangulaire de 
         vec3 c = texture2D( carte, uv ).rgb;
         if ( lat > lats.x && lat < lats.y ) { float v = ( lat - lats.x ) / ( lats.y - lats.x ); float m = smoothstep( 0.0, 0.04, v ) * smoothstep( 1.0, 0.96, v );
           c = mix( c, texture2D( carte2, vec2( uv.x, 1.0 - v ) ).rgb, m ); }
-        gl_FragColor = vec4( masque > 0.5 ? vec3( 1.0 ) : c, 1.0 ); }`,
+        gl_FragColor = masque > 1.5 ? vec4( 0.0 ) : vec4( masque > 0.5 ? vec3( 1.0 ) : c, 1.0 ); }`,
   });
 }
 
@@ -215,7 +226,7 @@ async function demarrer() {
   for (const X of morceaux) Object.assign(TAILLES, X.fichiers);
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
   // la carte), l'image s'affiche, puis les pages entieres remplacent les demies une a une. La barre ne compte que le premier temps.
-  const DEMI = LEGER || !Q.get('sansdemi');
+  const DEMI = !Q.get('sansdemi');
   const demiDe = (p) => p.couleur_demi || (LEGER ? p.couleur_legere : null);
   const pleine = (X, p) => DEMI && demiDe(p) && X.fichiers[demiDe(p)];
   etat.total = morceaux.reduce((t, X) => t + Object.entries(X.fichiers).reduce((a, [f, n]) => a + (X.pages.some((p) => pleine(X, p) && p.couleur === f) ? 0 : n), 0), 0) || 1;
@@ -228,10 +239,17 @@ async function demarrer() {
     const b = M.fond_sol, a = versPage(b[0], b[1], M.sol - 1.5), c = versPage(b[2], b[3], M.sol - 1.5);
     const pl = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(c.x - a.x), Math.abs(c.z - a.z)), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(120 / 255, 104 / 255, 84 / 255, THREE.LinearSRGBColorSpace) }));
     pl.rotation.x = -Math.PI / 2; pl.position.set((a.x + c.x) / 2, a.y, (a.z + c.z) / 2); pl.updateMatrix(); pl.matrixAutoUpdate = false; pl.name = 'fond_sol'; scene.add(pl);
+    // Les tremies (cle « tremies » du manifeste : des rectangles du plan) : la ou un escalier descend, ni la plaque de fond ni le lit du plancher —
+    // sans quoi un plan brun bouche la cage (vu au vestibule le 20 dec.). La plaque et le lit sont alors un rectangle perce.
+    if ((M.tremies || []).length) { const cx = pl.position.x, cz = pl.position.z, f = M.fond_sol, sh = new THREE.Shape();
+      const X = (x) => x * PO - cx, Y = (y) => cz + y * PO; sh.moveTo(X(f[0]), Y(f[1])); sh.lineTo(X(f[2]), Y(f[1])); sh.lineTo(X(f[2]), Y(f[3])); sh.lineTo(X(f[0]), Y(f[3])); sh.closePath();
+      for (const t of M.tremies) { const h = new THREE.Path(); h.moveTo(X(t[0]), Y(t[1])); h.lineTo(X(t[0]), Y(t[3])); h.lineTo(X(t[2]), Y(t[3])); h.lineTo(X(t[2]), Y(t[1])); h.closePath(); sh.holes.push(h); }
+      pl.geometry.dispose(); pl.geometry = new THREE.ShapeGeometry(sh); }
+    if (Q.get('sansfond')) pl.visible = false;
     // le lit du plancher (mot 29, c) : le fond sous les lames et les carreaux n'est cuit que la ou la cuisson l'a vu ; un plan uni, a la
     // teinte des joints, le remplace partout a 0,45 po sous le plancher : par un joint on voit le lit, plus jamais la plaque de fond.
     const lit = new THREE.Mesh(pl.geometry, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.47, 0.41, 0.33, THREE.LinearSRGBColorSpace) })); lit.rotation.x = -Math.PI / 2;
-    lit.position.set(pl.position.x, versPage(0, 0, M.sol - 0.45).y, pl.position.z); lit.updateMatrix(); lit.matrixAutoUpdate = false; lit.name = 'lit_du_plancher'; scene.add(lit);
+    lit.position.set(pl.position.x, versPage(0, 0, M.sol - 0.45).y, pl.position.z); lit.updateMatrix(); lit.matrixAutoUpdate = false; lit.name = 'lit_du_plancher'; scene.add(lit); if (Q.get('sansfond')) lit.visible = false;
   }
   U.sonde.value.copy(versPage(...M.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (M.reflet_ref || 0.5);
   // tout part en meme temps
@@ -240,10 +258,37 @@ async function demarrer() {
   const pReflet = M.fichiers[M.reflet] ? octets(M.reflet).then(exr) : null;
   const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false) : null;
   const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = !LEGER && bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
+  // LE BUDGET DE MEMOIRE (mot du relecteur 39) : la page choisit par la memoire des textures, pas par espace. Au doigt (ou ?leger=1) : jamais plus de
+  // 250 Mo — la couleur a demi-taille, la lumiere a demi-taille, puis la couleur au quart, puis la lumiere au quart, autant qu'il faut. A la souris :
+  // jamais plus de 900 Mo par defaut — la couleur a demi-taille quand l'espace depasse, puis la lumiere. « ?leger=0 » : la pleine qualite, sans budget.
+  // Pas de troisieme jeu de fichiers (mot 40) : le quart se fait au decodage, a partir de la demi-taille.
+  // PAR CLASSE DE PAGE (mot 42) : on reduit la classe la moins visible d'abord et l'on s'arrete des que le budget est tenu. L'ordre : loin, dessous,
+  // mur (murs peints et plafonds unis : leur couleur a demi-taille ne se voit pas), puis proche, boiserie, meuble, et le sol en dernier (le grain du
+  // plancher et le poil du tapis sont ce que l'oeil perd le premier). Une passe par cran : la couleur a 1/2 classe par classe, puis la lumiere a 1/2,
+  // puis la couleur a 1/4, puis la lumiere a 1/4. Au doigt on part de tout a 1/2 (la variante legere), on reduit de meme s'il le faut, puis on REMONTE
+  // ce qui tient dans le budget, le sol d'abord : a memoire egale, un plancher plus net.
+  const ORDRE = ['loin', 'dessous', 'mur', 'proche', 'boiserie', 'meuble', 'sol'], rang = (c) => { const k = ORDRE.indexOf(c); return k < 0 ? 3 : k; };
+  const dcDe = {}, dlDe = {}, classes = [...new Set(morceaux.flatMap((X) => X.pages.map((p) => p.classe)))].sort((a, b) => rang(a) - rang(b));
+  const avecBande = !!(bandeNom && M.fichiers[bandeNom]);
+  const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) + (!LEGER && avecBande ? 68e6 : 0);          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
+    for (const X of morceaux) for (const p of X.pages) { const dc = dcDe[p.classe] || 1, dl = dlDe[p.classe] || 1;
+      if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * 4 * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * 8; } return m / 1048576; };
+  const pleineQualite = Q.get('leger') === '0' || (Q.get('sansdemi') && !LEGER);          // (« sansdemi » : les controles de mesure, toujours en pleine qualite)
+  const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? 250 : 900);          // « ?budget=N » : une autre limite, pour l'essai
+  for (const c of classes) { dcDe[c] = LEGER && !pleineQualite ? 2 : 1; dlDe[c] = LEGER && !pleineQualite ? 2 : 1; }
+  if (!pleineQualite) {
+    for (const [table, cran] of [[dcDe, 2], [dlDe, 2], [dcDe, 4], [dlDe, 4]]) for (const c of classes) { if (estime() <= B) break; if (table[c] < cran) table[c] = cran; }
+    if (LEGER) for (const c of [...classes].reverse()) for (const table of [dcDe, dlDe]) { const avant = table[c]; if (avant > 1) { table[c] = avant / 2; if (estime() > B) table[c] = avant; } }
+  }
+  QUAL.dc = dcDe; QUAL.dl = dlDe; QUAL.estime = estime();
+  console.log('budget ' + (pleineQualite ? '(pleine qualite)' : B + ' Mo') + (LEGER ? ', au doigt' : ', a la souris') + ' : estime ' + QUAL.estime.toFixed(0) + ' Mo ; ' + classes.map((c) => c + ' couleur 1/' + dcDe[c] + ' lumiere 1/' + dlDe[c]).join(', '));
   for (const X of morceaux) {
     X.pGlb = octets(X.glb);
-    X.pCoul = X.pages.map((p) => pleine(X, p) ? image(demiDe(p), true) : X.fichiers[p.couleur] ? image(p.couleur, true) : null);
-    X.pLum = X.pages.map((p) => LEGER && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? octets(p.lumiere_legere).then((b) => exr(b, false)) : X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, LEGER)) : null);          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
+    // la couleur : entiere (avec, d'abord, sa demi-taille si elle existe : le second temps la remplace) ; ou, par budget, la demi-taille (son fichier, sinon reduite au decodage), ou le quart
+    X.pCoul = X.pages.map((p) => { if (!X.fichiers[p.couleur]) return null; const dm = p.couleur_demi || p.couleur_legere, aDemi = dm && X.fichiers[dm];
+      const dc = dcDe[p.classe] || 1; if (dc === 1) return (!LEGER && pleine(X, p)) ? image(demiDe(p), true) : image(p.couleur, true);
+      return aDemi ? image(dm, true, dc / 2) : image(p.couleur, true, dc); });
+    X.pLum = X.pages.map((p) => { const dl = dlDe[p.classe] || 1; return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? octets(p.lumiere_legere).then((b) => exr(b, dl === 4 ? 1 : 0)) : X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, dl === 4 ? 2 : dl === 2 ? 1 : 0)) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -367,10 +412,10 @@ async function demarrer() {
   for (const v of (M.voisins || [])) v.lieux.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => passer(v.espace, i)); $('lieux').appendChild(b); });
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
-  window.__visite = { LEGER, THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
+  window.__visite = { LEGER, QUAL, loc, THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
-    cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose);          // la premiere image est deja a sa pose
+    cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.copy(loc.butBlanc);          // la premiere image est deja a sa pose et a son blanc
   }
   cadrer(); rendu.compile(scene, cam); rendu.render(scene, cam);
   if (Q.get('nu')) $('charge').remove(); else { $('charge').classList.add('fini'); setTimeout(() => $('charge').remove(), 700); }
@@ -378,9 +423,10 @@ async function demarrer() {
   // le second temps de la couleur : les pages entieres, une a une, a la place des demies
   (async () => {
     for (const X of morceaux) for (let i = 0; i < X.pages.length; i++) {
-      const p = X.pages[i]; if (LEGER || !pleine(X, p) || !X.coul[i]) continue;
+      const p = X.pages[i]; if (LEGER || (QUAL.dc[p.classe] || 1) > 1 || !pleine(X, p) || !X.coul[i]) continue;
       try {
-        const t = await image(p.couleur, true), anc = X.coul[i]; t.anisotropy = anc.anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+        let t; try { t = await image(p.couleur, true); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); t = await image(p.couleur, true); }          // sous pression de memoire le decodage peut echouer une fois : une seconde tentative, puis la demi-taille reste
+        const anc = X.coul[i]; t.anisotropy = anc.anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
         for (const m of X.matsDePage[i]) m.map = t;
         memoire += (t.image.width * t.image.height - anc.image.width * anc.image.height) * 4 * 4 / 3; X.coul[i] = t; anc.dispose(); sale = true;
       } catch (e) { console.error('couleur entiere : ' + e.message); }
@@ -555,12 +601,33 @@ function partDehors() {
   rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); rendu.setRenderTarget(null); U.masque.value = 0; scene.background = fond; voileVitres.visible = true;
   let n = 0; for (let i = 0; i < tamponMasque.length; i += 4) n += tamponMasque[i]; return n / (255 * 64 * 36);
 }
-function poseVoulue() { adapt.part = partDehors(); const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) / (adapt.f1 - adapt.f0))); return adapt.haut + (adapt.bas - adapt.haut) * x * x * (3 - 2 * x); }
+// L'ADAPTATION A LA PIECE (mot du relecteur 43) : dans une piece sans grande fenetre, eclairee par ses seuls encastres (3000 K), la page developpee comme
+// la cuisine sortait sombre et beige. Comme l'oeil : la pose monte dans une piece sombre, et le blanc suit EN PARTIE la couleur de la lumiere qui domine
+// dans le regard. La mesure est prise sur la LUMIERE CUITE visible (masque 2), pas sur l'image : la couleur des surfaces ne la fausse pas. Elle ne joue
+// que sous un seuil de lumiere (LOC.y0) : dans les pieces de jour (cuisine, aire ouverte, salle de jeux, cage de l'escalier) rien ne change.
+// Mesure du 20 dec. (lumiere cuite moyenne du regard) : entree 0,10 a 0,13, couleur (1,28 ; 1 ; 0,68) ; cage 1,16 ; cuisine 0,96 ; salon 1,13 ; salle a diner 3,2 ; salle de jeux 1,48.
+const LOC = { y0: 0.5, y1: 0.12, stopsMax: 1.5, part: 0.6, blancPart: 0.65, ref: [1.03, 1.0, 0.93], gMin: 0.72, gMax: 1.30 };
+const loc = { y: 1, rvb: [1, 1, 1], n: 0, stops: 0, blanc: new THREE.Vector3(1, 1, 1), butStops: 0, butBlanc: new THREE.Vector3(1, 1, 1) };
+function lumiereVue() {
+  const fond = scene.background; voileVitres.visible = false; U.masque.value = 2; scene.background = null; rendu.setRenderTarget(cibleMasque); rendu.setClearColor(0x000000, 0); rendu.clear(); rendu.render(scene, cam);
+  rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); rendu.setRenderTarget(null); rendu.setClearColor(0x000000, 1); U.masque.value = 0; scene.background = fond; voileVitres.visible = true;
+  let r = 0, v = 0, b = 0, n = 0; const d = (o) => { const c = Math.min(0.985, o / 255); return c / (1 - c); };
+  for (let i = 0; i < tamponMasque.length; i += 4) { if (tamponMasque[i + 3] < 128) continue; r += d(tamponMasque[i]); v += d(tamponMasque[i + 1]); b += d(tamponMasque[i + 2]); n++; }
+  loc.n = n / (64 * 36); if (n < 60) { loc.butStops = 0; loc.butBlanc.set(1, 1, 1); return; }          // presque rien de cuit dans le regard (le dehors) : pas d'adaptation
+  r /= n; v /= n; b /= n; const y = 0.2126 * r + 0.7152 * v + 0.0722 * b; loc.y = y; loc.rvb = [r / Math.max(v, 1e-6), 1, b / Math.max(v, 1e-6)];
+  const w = Math.min(1, Math.max(0, (LOC.y0 - y) / (LOC.y0 - LOC.y1))), ww = w * w * (3 - 2 * w);
+  loc.butStops = ww * Math.min(LOC.stopsMax, LOC.part * Math.log2(LOC.y0 / Math.max(y, 1e-4)));
+  // le blanc : vers la couleur de la lumiere, en partie ; borne ; la luminance gardee
+  let g = [0, 1, 2].map((k) => Math.min(LOC.gMax, Math.max(LOC.gMin, Math.pow(LOC.ref[k] / Math.max(loc.rvb[k], 1e-3), LOC.blancPart))));
+  const yl = 0.2126 * g[0] * loc.rvb[0] + 0.7152 * g[1] + 0.0722 * g[2] * loc.rvb[2], y0 = 0.2126 * loc.rvb[0] + 0.7152 + 0.0722 * loc.rvb[2]; g = g.map((x) => x * y0 / yl);
+  loc.butBlanc.set(1 + (g[0] - 1) * ww, 1 + (g[1] - 1) * ww, 1 + (g[2] - 1) * ww);
+}
+function poseVoulue() { adapt.part = partDehors(); if (!Q.get('sanslocal')) lumiereVue(); const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) / (adapt.f1 - adapt.f0))); return adapt.haut + (adapt.bas - adapt.haut) * x * x * (3 - 2 * x) + loc.butStops; }
 function adapter(t, dt) {
   if (!adapt.active) return;
   if (t - adapt.t > 250) { adapt.t = t; poser(); adapt.but = poseVoulue(); }
-  const e = adapt.but - adapt.pose; if (Math.abs(e) < 0.004) return;
-  adapt.pose += e * (1 - Math.exp(-dt / 1.0)); U.poseDev.value = Math.pow(2, adapt.pose); sale = true;
+  const e = adapt.but - adapt.pose, eb = loc.butBlanc.distanceTo(U.blancLocal.value); if (Math.abs(e) < 0.004 && eb < 0.003) return;
+  const k = 1 - Math.exp(-dt / 1.0); adapt.pose += e * k; U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.lerp(loc.butBlanc, k); sale = true;
 }
 
 let avant = performance.now();
