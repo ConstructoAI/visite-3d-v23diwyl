@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visite de la maison</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #1b1b1b; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 34px 26px 44px; }
+  h1 { font-size: 30px; font-weight: 600; margin: 0 0 6px; letter-spacing: .01em; }
+  p.sous { margin: 0 0 26px; font-size: 15px; opacity: .78; }
+  h2 { font-size: 15px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; opacity: .7; margin: 30px 0 12px; }
+  .rang { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  a.carte { display: block; background: #262626; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; overflow: hidden; color: inherit; text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
+  a.carte:hover, a.carte:focus-visible { transform: translateY(-3px); border-color: rgba(255,255,255,.5); outline: none; }
+  a.carte img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #333; }
+  a.carte div { padding: 13px 16px 15px; }
+  a.carte b { display: block; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  a.carte span { font-size: 14px; opacity: .78; line-height: 1.4; }
+  ul.notes { margin: 30px 0 0; padding: 16px 20px 16px 36px; background: #232323; border-radius: 10px; font-size: 14px; line-height: 1.6; opacity: .88; }
+</style>
+</head>
+<body>
+<main>
+<h1>Visite de la maison</h1>
+<p class="sous">Maquette préliminaire, d'après un plan sans sceau. Tout se regarde dans le navigateur.</p>
+
+<h2>À l'intérieur, à pied</h2>
+<div class="rang">
+  <a class="carte" href="interieur/"><img src="images/cuisine.jpg" alt=""><div><b>La cuisine</b><span>On y marche, et l'on passe à pied à la salle à dîner et au salon.</span></div></a>
+  <a class="carte" href="interieur/?espace=aire&amp;lieu=1"><img src="images/salon.jpg" alt=""><div><b>La salle à dîner et le salon</b><span>Le plafond cathédrale, les poutres, le foyer. On revient à pied à la cuisine.</span></div></a>
+</div>
+
+<h2>Photo à 360°</h2>
+<div class="rang">
+  <a class="carte" href="photo360/"><img src="images/photo360.jpg" alt=""><div><b>Devant la maison</b><span>Debout dans l'entrée de garage : on regarde tout autour, sans se déplacer.</span></div></a>
+</div>
+
+<ul class="notes">
+  <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; les boutons en haut à gauche mènent d'une pièce à l'autre.</li>
+  <li>Le bouton « Accueil » de chaque page ramène ici.</li>
+  <li>Sur un téléphone : préférer le Wi-Fi, la visite à pied est lourde à charger.</li>
+  <li>Ce qui n'y est pas encore : l'étage, le sous-sol, les escaliers et le garage.</li>
+</ul>
+</main>
+</body>
+</html>

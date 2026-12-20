@@ -1,0 +1,267 @@
+{
+ "espace": "aire_dehors",
+ "pose": 1.25,
+ "kelvin": 6500,
+ "teinte": 10,
+ "developpements": {
+  "a": {
+   "table": "table_a.bin",
+   "pose": 1.25
+  },
+  "b": {
+   "table": "table_b.bin",
+   "pose": 0.84
+  }
+ },
+ "glb": "aire_dehors.glb",
+ "collision": "aire_dehors_collision.glb",
+ "pages": [
+  {
+   "classe": "mur",
+   "l": 3216,
+   "h": 3200,
+   "rapport": 2,
+   "couleur": "aire_dehors_c00.webp",
+   "lumiere": "aire_dehors_l00.exr",
+   "iles_lissees": 1103,
+   "lum_moy": [
+    0.3226860761642456,
+    0.5144007205963135,
+    0.8000285625457764
+   ]
+  }
+ ],
+ "matieres": {
+  "bardeau": {
+   "genre": "cuit",
+   "rug": 0.8999999761581421,
+   "metal": 0.0,
+   "couleur": [
+    0.061246052384376526,
+    0.05780543014407158,
+    0.05448027700185776
+   ],
+   "spec": 0.07999999821186066,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "beton": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bb": {
+   "genre": "cuit",
+   "rug": 0.550000011920929,
+   "metal": 0.0,
+   "couleur": [
+    0.05448027700185776,
+    0.0423114113509655,
+    0.024157632142305374
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "moulure": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bois_galerie": {
+   "genre": "cuit",
+   "rug": 0.699999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.35153260827064514,
+    0.23074005544185638,
+    0.11443537473678589
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lampe_ext": {
+   "genre": "cuit",
+   "rug": 0.07999999821186066,
+   "metal": 0.0,
+   "couleur": [
+    0.029999999329447746,
+    0.029999999329447746,
+    0.029999999329447746
+   ],
+   "spec": 0.20000000298023224,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_membrane": {
+   "genre": "cuit",
+   "rug": 0.949999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.15000000596046448,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "noir": {
+   "genre": "cuit",
+   "rug": 0.44999998807907104,
+   "metal": 0.0,
+   "couleur": [
+    0.007499032188206911,
+    0.007499032188206911,
+    0.007499032188206911
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "spa": {
+   "genre": "cuit",
+   "rug": 0.6000000238418579,
+   "metal": 0.0,
+   "couleur": [
+    0.07818742096424103,
+    0.06847816705703735,
+    0.061246052384376526
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "spa_couvercle": {
+   "genre": "cuit",
+   "rug": 0.699999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.03433980792760849,
+    0.03189603239297867,
+    0.028426039963960648
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "reflet": "aire_dehors_reflet.exr",
+ "dehors": {
+  "a": "aire_dehors_dehors_a.webp",
+  "b": "aire_dehors_dehors_b.webp",
+  "bande_a": "aire_dehors_bande_a.webp",
+  "bande_b": "aire_dehors_bande_b.webp",
+  "bande": [
+   -22.0,
+   23.0
+  ],
+  "centre": [
+   715,
+   -190,
+   63
+  ],
+  "terrain": -53.0,
+  "rayon": 32.0
+ },
+ "marche": [
+  606,
+  -425,
+  800,
+  -20
+ ],
+ "sol": 0.4,
+ "lieux": [],
+ "depart": [
+  630,
+  -200
+ ],
+ "parcours": [],
+ "essai": "Essai : la salle a diner et le salon.",
+ "annexes": [],
+ "boite_reflet": [
+  606,
+  -436,
+  0.4,
+  806.75,
+  -9,
+  150
+ ],
+ "reflet_ref": 1.0,
+ "pose_fenetres": 0.25,
+ "part_dehors": [
+  0.03,
+  0.1
+ ],
+ "fond_sol": [
+  412,
+  -436,
+  806,
+  -10
+ ],
+ "scene": "visite 92ef757 : interieur 7a044b8, rendu3d eef1a07, languette de la cage E2 decoupee",
+ "voisins": [],
+ "fichiers": {
+  "table_a.bin": 331776,
+  "table_b.bin": 331776,
+  "aire_dehors_c00.webp": 1332870,
+  "aire_dehors_l00.exr": 3738782
+ }
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Photo à 360° — devant la maison</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1c1c; font-family: "Segoe UI", Arial, sans-serif; }
+  canvas#vue { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  canvas#vue.tire { cursor: grabbing; }
+  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; }
+  #aide { bottom: 18px; }
+  #attente { top: 45%; font-size: 17px; }
+  button { position: fixed; top: 12px; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font-size: 14px; cursor: pointer; }
+  #plein { right: 12px; }
+  #accueil { position: fixed; top: 52px; right: 12px; background: rgba(30, 30, 30, .7); color: #fff; border-radius: 5px; padding: 8px 13px; font-size: 14px; text-decoration: none; }
+  #face { left: 12px; }
+</style>
+</head>
+<body>
+<canvas id="vue"></canvas>
+<div id="attente" class="mot">La photo se charge…</div>
+<div id="aide" class="mot">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.<br>Maquette préliminaire, d'après un plan sans sceau. On ne se déplace pas : une photo, un endroit.</div>
+<button id="face">Face à la maison</button>
+<button id="plein">Plein écran</button>
+<a id="accueil" href="../">Accueil</a>
+<script type="module">
+import * as THREE from './lib/three.module.js';
+const toile = document.getElementById('vue');
+const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
+rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, 0.1, 1100);
+const geo = new THREE.SphereGeometry(500, 96, 48); geo.scale(-1, 1, 1);
+const FACE = 180;                      // le milieu de l'image (la maison) est a 180 degres de la couture
+let lon = FACE, lat = 0, champ = 72, a_dessiner = true;
+function cadrer() { const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; }
+function dessiner() {
+  requestAnimationFrame(dessiner); if (!a_dessiner) return; a_dessiner = false;
+  lat = Math.max(-89, Math.min(89, lat)); cam.fov = champ; cam.updateProjectionMatrix();
+  const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon);
+  cam.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
+  rendu.render(scene, cam);
+}
+new THREE.TextureLoader().load('devant.jpg', (t) => {
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  scene.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t })));
+  document.getElementById('attente').style.display = 'none'; a_dessiner = true;
+  window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize];
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__pret = true; }));
+}, undefined, () => { document.getElementById('attente').textContent = 'La photo ne se charge pas. Rechargez la page.'; });
+let tire = null;
+toile.addEventListener('pointerdown', (e) => { tire = { x: e.clientX, y: e.clientY, lon, lat }; toile.setPointerCapture(e.pointerId); toile.classList.add('tire'); });
+toile.addEventListener('pointermove', (e) => { if (!tire) return; const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true; });
+const lacher = () => { tire = null; toile.classList.remove('tire'); };
+toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher);
+toile.addEventListener('wheel', (e) => { e.preventDefault(); champ = Math.max(25, Math.min(100, champ + e.deltaY * 0.03)); a_dessiner = true; }, { passive: false });
+window.addEventListener('keydown', (e) => { const p = 4; if (e.key === 'ArrowLeft') lon -= p; else if (e.key === 'ArrowRight') lon += p; else if (e.key === 'ArrowUp') lat += p; else if (e.key === 'ArrowDown') lat -= p; else return; a_dessiner = true; });
+document.getElementById('face').addEventListener('click', () => { lon = FACE; lat = 0; champ = 72; a_dessiner = true; });
+document.getElementById('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+window.addEventListener('resize', cadrer); cadrer(); dessiner();
+window.__regarder = (o, a, c) => { lon = FACE + o; lat = a; if (c) champ = c; a_dessiner = true; };
+</script>
+</body>
+</html>
