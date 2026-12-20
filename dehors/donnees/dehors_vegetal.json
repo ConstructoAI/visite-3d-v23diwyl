@@ -1,0 +1,550 @@
+{
+ "espace": "dehors_vegetal",
+ "glb": "dehors_vegetal.glb",
+ "pages": [],
+ "matieres": {},
+ "textures": {
+  "veg_arbre_00a": {
+   "fichier": "dehors_veg_arbre_00a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_00b": {
+   "fichier": "dehors_veg_arbre_00b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_01a": {
+   "fichier": "dehors_veg_arbre_01a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_01b": {
+   "fichier": "dehors_veg_arbre_01b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_16a": {
+   "fichier": "dehors_veg_arbre_16a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_16b": {
+   "fichier": "dehors_veg_arbre_16b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_22a": {
+   "fichier": "dehors_veg_arbre_22a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_22b": {
+   "fichier": "dehors_veg_arbre_22b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_35a": {
+   "fichier": "dehors_veg_arbre_35a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_35b": {
+   "fichier": "dehors_veg_arbre_35b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_40a": {
+   "fichier": "dehors_veg_arbre_40a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_40b": {
+   "fichier": "dehors_veg_arbre_40b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_41a": {
+   "fichier": "dehors_veg_arbre_41a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_41b": {
+   "fichier": "dehors_veg_arbre_41b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_42a": {
+   "fichier": "dehors_veg_arbre_42a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_42b": {
+   "fichier": "dehors_veg_arbre_42b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_43a": {
+   "fichier": "dehors_veg_arbre_43a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_43b": {
+   "fichier": "dehors_veg_arbre_43b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_44a": {
+   "fichier": "dehors_veg_arbre_44a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_44b": {
+   "fichier": "dehors_veg_arbre_44b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_45a": {
+   "fichier": "dehors_veg_arbre_45a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_45b": {
+   "fichier": "dehors_veg_arbre_45b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_arbre_46a": {
+   "fichier": "dehors_veg_arbre_46a.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_arbre_46b": {
+   "fichier": "dehors_veg_arbre_46b.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_bosquet_N": {
+   "fichier": "dehors_veg_bosquet_N.webp"
+  },
+  "veg_bosquet_S": {
+   "fichier": "dehors_veg_bosquet_S.webp"
+  },
+  "veg_haie_00": {
+   "fichier": "dehors_veg_haie_00.webp",
+   "gain": 1.0
+  },
+  "veg_haie_01": {
+   "fichier": "dehors_veg_haie_01.webp",
+   "gain": 1.0
+  },
+  "veg_haie_02": {
+   "fichier": "dehors_veg_haie_02.webp",
+   "gain": 1.0
+  },
+  "veg_haie_03": {
+   "fichier": "dehors_veg_haie_03.webp",
+   "gain": 1.0
+  },
+  "veg_haie_04": {
+   "fichier": "dehors_veg_haie_04.webp",
+   "gain": 1.0
+  },
+  "veg_haie_05": {
+   "fichier": "dehors_veg_haie_05.webp",
+   "gain": 1.0
+  },
+  "veg_haie_06": {
+   "fichier": "dehors_veg_haie_06.webp",
+   "gain": 1.0
+  },
+  "veg_haie_07": {
+   "fichier": "dehors_veg_haie_07.webp",
+   "gain": 1.0
+  },
+  "veg_haie_08": {
+   "fichier": "dehors_veg_haie_08.webp",
+   "gain": 1.0
+  },
+  "veg_haie_09": {
+   "fichier": "dehors_veg_haie_09.webp",
+   "gain": 1.0
+  },
+  "veg_haie_10": {
+   "fichier": "dehors_veg_haie_10.webp",
+   "gain": 1.0
+  },
+  "veg_rang_00": {
+   "fichier": "dehors_veg_rang_00.webp"
+  },
+  "veg_rang_01": {
+   "fichier": "dehors_veg_rang_01.webp"
+  },
+  "veg_rang_02": {
+   "fichier": "dehors_veg_rang_02.webp"
+  },
+  "veg_rang_03": {
+   "fichier": "dehors_veg_rang_03.webp"
+  },
+  "veg_rang_04": {
+   "fichier": "dehors_veg_rang_04.webp"
+  },
+  "veg_rang_05": {
+   "fichier": "dehors_veg_rang_05.webp"
+  },
+  "veg_rang_06": {
+   "fichier": "dehors_veg_rang_06.webp"
+  },
+  "veg_rang_07": {
+   "fichier": "dehors_veg_rang_07.webp"
+  },
+  "veg_rang_08": {
+   "fichier": "dehors_veg_rang_08.webp"
+  },
+  "veg_rang_09": {
+   "fichier": "dehors_veg_rang_09.webp"
+  },
+  "veg_rang_10": {
+   "fichier": "dehors_veg_rang_10.webp"
+  },
+  "veg_tranche_02a0": {
+   "fichier": "dehors_veg_tranche_02a0.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_02a1": {
+   "fichier": "dehors_veg_tranche_02a1.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_02a2": {
+   "fichier": "dehors_veg_tranche_02a2.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_02b0": {
+   "fichier": "dehors_veg_tranche_02b0.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_02b1": {
+   "fichier": "dehors_veg_tranche_02b1.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_02b2": {
+   "fichier": "dehors_veg_tranche_02b2.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_36a0": {
+   "fichier": "dehors_veg_tranche_36a0.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_36a1": {
+   "fichier": "dehors_veg_tranche_36a1.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_36a2": {
+   "fichier": "dehors_veg_tranche_36a2.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_36b0": {
+   "fichier": "dehors_veg_tranche_36b0.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_36b1": {
+   "fichier": "dehors_veg_tranche_36b1.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_36b2": {
+   "fichier": "dehors_veg_tranche_36b2.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_37a0": {
+   "fichier": "dehors_veg_tranche_37a0.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_37a1": {
+   "fichier": "dehors_veg_tranche_37a1.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_37a2": {
+   "fichier": "dehors_veg_tranche_37a2.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_37b0": {
+   "fichier": "dehors_veg_tranche_37b0.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_37b1": {
+   "fichier": "dehors_veg_tranche_37b1.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_37b2": {
+   "fichier": "dehors_veg_tranche_37b2.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_38a0": {
+   "fichier": "dehors_veg_tranche_38a0.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_38a1": {
+   "fichier": "dehors_veg_tranche_38a1.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_38a2": {
+   "fichier": "dehors_veg_tranche_38a2.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_38b0": {
+   "fichier": "dehors_veg_tranche_38b0.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_38b1": {
+   "fichier": "dehors_veg_tranche_38b1.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_38b2": {
+   "fichier": "dehors_veg_tranche_38b2.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_39a0": {
+   "fichier": "dehors_veg_tranche_39a0.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_39a1": {
+   "fichier": "dehors_veg_tranche_39a1.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_39a2": {
+   "fichier": "dehors_veg_tranche_39a2.webp",
+   "normale": [
+    0.0,
+    1.0
+   ]
+  },
+  "veg_tranche_39b0": {
+   "fichier": "dehors_veg_tranche_39b0.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_39b1": {
+   "fichier": "dehors_veg_tranche_39b1.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  },
+  "veg_tranche_39b2": {
+   "fichier": "dehors_veg_tranche_39b2.webp",
+   "normale": [
+    1.0,
+    0.0
+   ]
+  }
+ },
+ "fichiers": {
+  "dehors_veg_arbre_00a.webp": 68922,
+  "dehors_veg_arbre_00b.webp": 91252,
+  "dehors_veg_arbre_01a.webp": 66234,
+  "dehors_veg_arbre_01b.webp": 79628,
+  "dehors_veg_arbre_16a.webp": 67482,
+  "dehors_veg_arbre_16b.webp": 68962,
+  "dehors_veg_arbre_22a.webp": 70964,
+  "dehors_veg_arbre_22b.webp": 79418,
+  "dehors_veg_arbre_35a.webp": 157544,
+  "dehors_veg_arbre_35b.webp": 189256,
+  "dehors_veg_arbre_40a.webp": 76452,
+  "dehors_veg_arbre_40b.webp": 142246,
+  "dehors_veg_arbre_41a.webp": 75284,
+  "dehors_veg_arbre_41b.webp": 92456,
+  "dehors_veg_arbre_42a.webp": 57660,
+  "dehors_veg_arbre_42b.webp": 78758,
+  "dehors_veg_arbre_43a.webp": 69016,
+  "dehors_veg_arbre_43b.webp": 84072,
+  "dehors_veg_arbre_44a.webp": 68976,
+  "dehors_veg_arbre_44b.webp": 90572,
+  "dehors_veg_arbre_45a.webp": 57106,
+  "dehors_veg_arbre_45b.webp": 80862,
+  "dehors_veg_arbre_46a.webp": 45392,
+  "dehors_veg_arbre_46b.webp": 73638,
+  "dehors_veg_bosquet_N.webp": 423976,
+  "dehors_veg_bosquet_S.webp": 533594,
+  "dehors_veg_haie_00.webp": 183222,
+  "dehors_veg_haie_01.webp": 157246,
+  "dehors_veg_haie_02.webp": 167536,
+  "dehors_veg_haie_03.webp": 169444,
+  "dehors_veg_haie_04.webp": 128848,
+  "dehors_veg_haie_05.webp": 123790,
+  "dehors_veg_haie_06.webp": 103604,
+  "dehors_veg_haie_07.webp": 97348,
+  "dehors_veg_haie_08.webp": 38034,
+  "dehors_veg_haie_09.webp": 105164,
+  "dehors_veg_haie_10.webp": 172120,
+  "dehors_veg_rang_00.webp": 118728,
+  "dehors_veg_rang_01.webp": 148494,
+  "dehors_veg_rang_02.webp": 126762,
+  "dehors_veg_rang_03.webp": 131476,
+  "dehors_veg_rang_04.webp": 104604,
+  "dehors_veg_rang_05.webp": 95468,
+  "dehors_veg_rang_06.webp": 86926,
+  "dehors_veg_rang_07.webp": 90330,
+  "dehors_veg_rang_08.webp": 37622,
+  "dehors_veg_rang_09.webp": 82158,
+  "dehors_veg_rang_10.webp": 121582,
+  "dehors_veg_tranche_02a0.webp": 84572,
+  "dehors_veg_tranche_02a1.webp": 88222,
+  "dehors_veg_tranche_02a2.webp": 41164,
+  "dehors_veg_tranche_02b0.webp": 38584,
+  "dehors_veg_tranche_02b1.webp": 130968,
+  "dehors_veg_tranche_02b2.webp": 78316,
+  "dehors_veg_tranche_36a0.webp": 28940,
+  "dehors_veg_tranche_36a1.webp": 33308,
+  "dehors_veg_tranche_36a2.webp": 7576,
+  "dehors_veg_tranche_36b0.webp": 19458,
+  "dehors_veg_tranche_36b1.webp": 41016,
+  "dehors_veg_tranche_36b2.webp": 22484,
+  "dehors_veg_tranche_37a0.webp": 42726,
+  "dehors_veg_tranche_37a1.webp": 47290,
+  "dehors_veg_tranche_37a2.webp": 13298,
+  "dehors_veg_tranche_37b0.webp": 16098,
+  "dehors_veg_tranche_37b1.webp": 71362,
+  "dehors_veg_tranche_37b2.webp": 32632,
+  "dehors_veg_tranche_38a0.webp": 67316,
+  "dehors_veg_tranche_38a1.webp": 89432,
+  "dehors_veg_tranche_38a2.webp": 38804,
+  "dehors_veg_tranche_38b0.webp": 27554,
+  "dehors_veg_tranche_38b1.webp": 96206,
+  "dehors_veg_tranche_38b2.webp": 86242,
+  "dehors_veg_tranche_39a0.webp": 96634,
+  "dehors_veg_tranche_39a1.webp": 77422,
+  "dehors_veg_tranche_39a2.webp": 33836,
+  "dehors_veg_tranche_39b0.webp": 24346,
+  "dehors_veg_tranche_39b1.webp": 129776,
+  "dehors_veg_tranche_39b2.webp": 44776,
+  "dehors_vegetal.glb": 7245164
+ }
+}
