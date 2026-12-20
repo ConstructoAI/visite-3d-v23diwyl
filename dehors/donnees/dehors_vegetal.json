@@ -6,6 +6,10 @@
  "textures": {
   "veg_arbre_00a": {
    "fichier": "dehors_veg_arbre_00a.webp",
+   "centre": [
+    -587.8021961122048,
+    -1029.344093142532
+   ],
    "normale": [
     0.0,
     1.0
@@ -13,6 +17,10 @@
   },
   "veg_arbre_00b": {
    "fichier": "dehors_veg_arbre_00b.webp",
+   "centre": [
+    -587.8021961122048,
+    -1029.344093142532
+   ],
    "normale": [
     1.0,
     0.0
@@ -20,6 +28,10 @@
   },
   "veg_arbre_01a": {
    "fichier": "dehors_veg_arbre_01a.webp",
+   "centre": [
+    -432.3340213204932,
+    -924.4605687659557
+   ],
    "normale": [
     0.0,
     1.0
@@ -27,6 +39,10 @@
   },
   "veg_arbre_01b": {
    "fichier": "dehors_veg_arbre_01b.webp",
+   "centre": [
+    -432.3340213204932,
+    -924.4605687659557
+   ],
    "normale": [
     1.0,
     0.0
@@ -34,6 +50,10 @@
   },
   "veg_arbre_02a": {
    "fichier": "dehors_veg_arbre_02a.webp",
+   "centre": [
+    1260.0000636784112,
+    -329.99999879852055
+   ],
    "normale": [
     0.0,
     1.0
@@ -41,6 +61,10 @@
   },
   "veg_arbre_02b": {
    "fichier": "dehors_veg_arbre_02b.webp",
+   "centre": [
+    1260.0000636784112,
+    -329.99999879852055
+   ],
    "normale": [
     1.0,
     0.0
@@ -48,6 +72,10 @@
   },
   "veg_arbre_03a": {
    "fichier": "dehors_veg_arbre_03a.webp",
+   "centre": [
+    1300.0000180221919,
+    439.99998588261644
+   ],
    "normale": [
     0.0,
     1.0
@@ -55,6 +83,10 @@
   },
   "veg_arbre_03b": {
    "fichier": "dehors_veg_arbre_03b.webp",
+   "centre": [
+    1300.0000180221919,
+    439.99998588261644
+   ],
    "normale": [
     1.0,
     0.0
@@ -62,6 +94,10 @@
   },
   "veg_arbre_16a": {
    "fichier": "dehors_veg_arbre_16a.webp",
+   "centre": [
+    1180.0000048059178,
+    -819.9999651570959
+   ],
    "normale": [
     0.0,
     1.0
@@ -69,6 +105,10 @@
   },
   "veg_arbre_16b": {
    "fichier": "dehors_veg_arbre_16b.webp",
+   "centre": [
+    1180.0000048059178,
+    -819.9999651570959
+   ],
    "normale": [
     1.0,
     0.0
@@ -76,6 +116,10 @@
   },
   "veg_arbre_19a": {
    "fichier": "dehors_veg_arbre_19a.webp",
+   "centre": [
+    1319.9999951940822,
+    120.00000382971577
+   ],
    "normale": [
     0.0,
     1.0
@@ -83,6 +127,10 @@
   },
   "veg_arbre_19b": {
    "fichier": "dehors_veg_arbre_19b.webp",
+   "centre": [
+    1319.9999951940822,
+    120.00000382971577
+   ],
    "normale": [
     1.0,
     0.0
@@ -90,6 +138,10 @@
   },
   "veg_arbre_20a": {
    "fichier": "dehors_veg_arbre_20a.webp",
+   "centre": [
+    -360.00000210258906,
+    -679.9999747689315
+   ],
    "normale": [
     0.0,
     1.0
@@ -97,6 +149,10 @@
   },
   "veg_arbre_20b": {
    "fichier": "dehors_veg_arbre_20b.webp",
+   "centre": [
+    -360.00000210258906,
+    -679.9999747689315
+   ],
    "normale": [
     1.0,
     0.0
@@ -104,6 +160,10 @@
   },
   "veg_arbre_21a": {
    "fichier": "dehors_veg_arbre_21a.webp",
+   "centre": [
+    1180.0000048059178,
+    -780.0000108133152
+   ],
    "normale": [
     0.0,
     1.0
@@ -111,6 +171,10 @@
   },
   "veg_arbre_21b": {
    "fichier": "dehors_veg_arbre_21b.webp",
+   "centre": [
+    1180.0000048059178,
+    -780.0000108133152
+   ],
    "normale": [
     1.0,
     0.0
@@ -118,6 +182,10 @@
   },
   "veg_arbre_22a": {
    "fichier": "dehors_veg_arbre_22a.webp",
+   "centre": [
+    -594.3668921162763,
+    717.895162387157
+   ],
    "normale": [
     0.0,
     1.0
@@ -125,6 +193,10 @@
   },
   "veg_arbre_22b": {
    "fichier": "dehors_veg_arbre_22b.webp",
+   "centre": [
+    -594.3668921162763,
+    717.895162387157
+   ],
    "normale": [
     1.0,
     0.0
@@ -132,6 +204,10 @@
   },
   "veg_arbre_23a": {
    "fichier": "dehors_veg_arbre_23a.webp",
+   "centre": [
+    1503.669708732545,
+    698.4784283975916
+   ],
    "normale": [
     0.0,
     1.0
@@ -139,6 +215,10 @@
   },
   "veg_arbre_23b": {
    "fichier": "dehors_veg_arbre_23b.webp",
+   "centre": [
+    1503.669708732545,
+    698.4784283975916
+   ],
    "normale": [
     1.0,
     0.0
@@ -146,6 +226,10 @@
   },
   "veg_arbre_24a": {
    "fichier": "dehors_veg_arbre_24a.webp",
+   "centre": [
+    1493.7842361570345,
+    -1047.3965472123755
+   ],
    "normale": [
     0.0,
     1.0
@@ -153,6 +237,10 @@
   },
   "veg_arbre_24b": {
    "fichier": "dehors_veg_arbre_24b.webp",
+   "centre": [
+    1493.7842361570345,
+    -1047.3965472123755
+   ],
    "normale": [
     1.0,
     0.0
@@ -160,6 +248,10 @@
   },
   "veg_arbre_25a": {
    "fichier": "dehors_veg_arbre_25a.webp",
+   "centre": [
+    -398.4367190383551,
+    559.9657944806918
+   ],
    "normale": [
     0.0,
     1.0
@@ -167,6 +259,10 @@
   },
   "veg_arbre_25b": {
    "fichier": "dehors_veg_arbre_25b.webp",
+   "centre": [
+    -398.4367190383551,
+    559.9657944806918
+   ],
    "normale": [
     1.0,
     0.0
@@ -174,6 +270,10 @@
   },
   "veg_arbre_26a": {
    "fichier": "dehors_veg_arbre_26a.webp",
+   "centre": [
+    1347.1474234513412,
+    544.9036725862759
+   ],
    "normale": [
     0.0,
     1.0
@@ -181,6 +281,10 @@
   },
   "veg_arbre_26b": {
    "fichier": "dehors_veg_arbre_26b.webp",
+   "centre": [
+    1347.1474234513412,
+    544.9036725862759
+   ],
    "normale": [
     1.0,
     0.0
@@ -188,6 +292,10 @@
   },
   "veg_arbre_27a": {
    "fichier": "dehors_veg_arbre_27a.webp",
+   "centre": [
+    1328.1222966712292,
+    -906.4147979255737
+   ],
    "normale": [
     0.0,
     1.0
@@ -195,6 +303,10 @@
   },
   "veg_arbre_27b": {
    "fichier": "dehors_veg_arbre_27b.webp",
+   "centre": [
+    1328.1222966712292,
+    -906.4147979255737
+   ],
    "normale": [
     1.0,
     0.0
@@ -202,6 +314,10 @@
   },
   "veg_arbre_42a": {
    "fichier": "dehors_veg_arbre_42a.webp",
+   "centre": [
+    1499.9999399260273,
+    -1579.9999987985207
+   ],
    "normale": [
     0.0,
     1.0
@@ -209,6 +325,10 @@
   },
   "veg_arbre_42b": {
    "fichier": "dehors_veg_arbre_42b.webp",
+   "centre": [
+    1499.9999399260273,
+    -1579.9999987985207
+   ],
    "normale": [
     1.0,
     0.0
@@ -225,6 +345,12 @@
   },
   "veg_bosquet_S": {
    "fichier": "dehors_veg_bosquet_S.webp"
+  },
+  "veg_bout_06": {
+   "fichier": "dehors_veg_bout_06.webp"
+  },
+  "veg_bout_07": {
+   "fichier": "dehors_veg_bout_07.webp"
   },
   "veg_haie_00": {
    "fichier": "dehors_veg_haie_00.webp",
@@ -341,6 +467,8 @@
   "dehors_veg_bosquet_N.webp": 509708,
   "dehors_veg_bosquet_O.webp": 75376,
   "dehors_veg_bosquet_S.webp": 425072,
+  "dehors_veg_bout_06.webp": 21360,
+  "dehors_veg_bout_07.webp": 20400,
   "dehors_veg_haie_00.webp": 183222,
   "dehors_veg_haie_01.webp": 157246,
   "dehors_veg_haie_02.webp": 167536,
@@ -363,6 +491,6 @@
   "dehors_veg_rang_06.webp": 89498,
   "dehors_veg_rang_07.webp": 92058,
   "dehors_veg_rang_10.webp": 121582,
-  "dehors_vegetal.glb": 7169148
+  "dehors_vegetal.glb": 7170308
  }
 }

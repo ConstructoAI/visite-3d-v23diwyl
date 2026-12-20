@@ -166,7 +166,11 @@ function developpe(mat, o = {}) {
       //  a 30 degres du regard, gardait son panneau vu par la tranche, comprime en une bande sombre dans le houppier — mot 13, d)
       sh.uniforms.trancheN = { value: o.tranche };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeT;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvMondeT = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; varying vec3 vMondeT;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= smoothstep( 0.30, 0.65, abs( dot( normalize( vMondeT.xz - cameraPosition.xz ), trancheN ) ) );');
+      // (mot 27, point 6 : deux panneaux croises n'ont pas la meme lumiere ; montres ensemble ils font une couture verticale dans la couronne.
+      //  Quand le manifeste donne le centre de l'arbre, UN SEUL panneau est montre : celui qui fait le plus face a l'oeil, d'apres la
+      //  direction de l'arbre entier, la meme pour tous ses points ; le passage de l'un a l'autre se fait autour de 45 degres.)
+      sh.uniforms.trancheC = { value: o.centre || new THREE.Vector2(1e9, 1e9) };
+      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; uniform vec2 trancheC; varying vec3 vMondeT;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= trancheC.x > 1e8 ? smoothstep( 0.30, 0.65, abs( dot( normalize( vMondeT.xz - cameraPosition.xz ), trancheN ) ) ) : smoothstep( 0.66, 0.75, abs( dot( normalize( trancheC - cameraPosition.xz ), trancheN ) ) );');
     }
     if (o.grain) {          // [dehors] le grain fin de pres : a 50 cm, un texel de 4 mm couvre 9 pixels ; un bruit de 0,5 mm, fondu entre 0,7 et 1,8 m, rend le grain que la texture ne porte pas
       sh.uniforms.grainFin = { value: o.grain };
@@ -295,7 +299,8 @@ async function demarrer() {
     X.pGlb = octets(X.glb);
     X.pCoul = X.pages.map((p) => !X.fichiers[p.couleur] ? null : (BC1 && M.compresser) ? imageBC1(p.couleur).catch((e) => { console.warn('compression impossible, image ordinaire : ' + e.message); return image(p.couleur, true, PART('couleur')); }) : image(p.couleur, true, PART('couleur')));
     X.pLum = X.pages.map((p) => !X.fichiers[p.lumiere] ? null : /\.exr$/.test(p.lumiere) ? octets(p.lumiere).then(exr) : image(p.lumiere, true, PART('lumiere')));          // [dehors] la lumiere en 8 bits sRGB sans perte (echelle dans le manifeste)
-    X.pTex = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = image(t.fichier, true, t.repete ? 1 : PART('photo'));          // (les tuiles de detail du sol restent entieres : elles sont petites et portent le grain)          // [dehors] les photos (sol, haies, arbres)
+    X.pTex = {}; const parFichier = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = parFichier[t.fichier] || (parFichier[t.fichier] = image(t.fichier, true, t.repete ? 1 : PART('photo')));          // (un fichier cite par plusieurs sols — la tuile d'herbe du terrain, des abords de la rue, de la pelouse large — n'est charge qu'une fois)
+             // (les tuiles de detail du sol restent entieres : elles sont petites et portent le grain)          // [dehors] les photos (sol, haies, arbres)
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -336,8 +341,9 @@ async function demarrer() {
       lum.push(l);
     }
     const tex = {};          // [dehors] les photos : une texture par nom
+    const comptees = new Set();
     for (const [nom, t] of Object.entries(X.textures || {})) { const c = await X.pTex[nom]; c.anisotropy = aniso; c.generateMipmaps = true; c.minFilter = THREE.LinearMipmapLinearFilter;
-      if (t.repete) { c.wrapS = c.wrapT = THREE.RepeatWrapping; } memoire += c.image.width * c.image.height * 4 * 4 / 3; tex[nom] = c; }
+      if (t.repete) { c.wrapS = c.wrapT = THREE.RepeatWrapping; } if (!comptees.has(c)) { comptees.add(c); memoire += c.image.width * c.image.height * 4 * 4 / 3; } tex[nom] = c; }
     const gltf = await new Promise((oui, non) => X.pGlb.then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', oui, non)));
     const mats = new Map();
     gltf.scene.traverse((o) => {
@@ -353,7 +359,7 @@ async function demarrer() {
           else if (d[1] === 'g') { const lm = tex[t.macro]; lm.channel = 1;          // (l'orthophoto garde ses reductions : sans elles, au loin, elle scintillait et doublait le grain de la pelouse)
             const r = t.rampe || M.herbe || [10, 38, 1], tt = t.teinte || [1, 1, 1];
             m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], lightMap: lm, lightMapIntensity: Math.PI * (t.echelle || 1) }), { herbe: new THREE.Vector3(r[0], r[1], r[2]), teinte: new THREE.Vector3(tt[0], tt[1], tt[2]), fondu: new THREE.Vector3(...(t.fondu || [1e4, 2e4]), 1 / (t.gain || 1)) }); }
-          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]) } : {});
+          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null } : {});
             if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
             if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
           if (t.gain) m.color.setScalar(t.gain);

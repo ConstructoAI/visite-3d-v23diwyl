@@ -497,7 +497,8 @@ function avancer(dt) {
   } else if (but) {
     const ex = but.x - vue.pos.x, ez = but.z - vue.pos.z, e = Math.hypot(ex, ez), pas = Math.min(e, PAS * dt);
     if (e < 0.03) { finir('atteint'); return; }
-    const fait = deplacer(ex / e * pas, ez / e * pas); if (!but) { sale = true; return; } const reste = Math.hypot(but.x - vue.pos.x, but.z - vue.pos.z);
+    const fait = deplacer(ex / e * pas, ez / e * pas); if (!but) { sale = true; return; }          // deplacer() a pu declencher un passage : finir() a vide le but (mot 44, 1)
+    const reste = Math.hypot(but.x - vue.pos.x, but.z - vue.pos.z);
     bloque = (e - reste) < 0.25 * pas ? bloque + dt : 0; sale = true;
     if (reste < 0.03) finir('atteint'); else if (bloque > 0.45) finir('arrete');
   }
@@ -520,12 +521,19 @@ function lever(e) {
   const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); toile.classList.remove('glisse');
   if (glisse >= 5 || !pret || e.type === 'pointercancel') return;
   const r = toile.getBoundingClientRect(); viseur.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
-  const o = viseur.ray.origin, v = viseur.ray.direction; if (Math.abs(v.y) < 0.02) return;
-  const t = (solY - o.y) / v.y, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
-  // le clic tombe sur une surface de la collision : si l'on peut y marcher (elle regarde vers le haut et n'est pas plus haute que la taille : une
-  // marche d'escalier, un palier), on y va ; sinon (un meuble, un mur) on ne bouge pas. La hauteur suit le sol toute seule.
-  if (h && (t < 0 || h.distance < t - 0.08)) { const pd = vue.pos.y - YEUX, haut = h.point.y - pd, nn = h.face ? Math.abs(h.face.normal.y) : 0;
-    if (nn > 0.7 && haut < 0.5 && Math.abs(h.point.y - solY) > 0.03) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
+  const o = viseur.ray.origin, v = viseur.ray.direction, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
+  // Une PORTE qui mene a une page voisine (mot 44, 3 : le visiteur clique la porte, pas le plancher a son pied) : le regard traverse le volume de la
+  // porte (le rectangle du seuil elargi de 14 po, de 20 po a 8 pi du sol) sans rien toucher avant : on va au milieu du seuil, donc dehors.
+  if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue;
+    const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]), pt2 = viseur.ray.intersectBox(bp, new THREE.Vector3());
+    if (pt2 && (!h || h.distance > pt2.distanceTo(o) - 0.3)) { allerVers((w[0] + w[2]) / 2 * PO, -(w[1] + w[3]) / 2 * PO); return; } }
+  if (Math.abs(v.y) < 0.02) return;
+  const t = (solY - o.y) / v.y;
+  // Le clic tombe sur une surface de la collision : si l'on peut y marcher (elle regarde vers le haut, a 0,3 m au moins sous les yeux : la regle de la
+  // page du dehors, mot 44, 4 — une volee d'escalier se monte ainsi en deux ou trois clics), on y va, la hauteur suit le sol ; sinon on ne bouge pas.
+  if (h && (t < 0 || h.distance < t - 0.08)) {
+    const nn = h.face ? Math.abs(h.face.normal.y) : 0;
+    if (nn > 0.7 && h.point.y < vue.pos.y - 0.3 && Math.abs(h.point.y - solY) > 0.03) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
   if (t < 0) return;
   const p = new THREE.Vector3(o.x + v.x * t, 0, o.z + v.z * t); dansLaZone(p); allerVers(p.x, p.z);
 }
