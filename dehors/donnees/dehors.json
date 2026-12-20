@@ -1182,6 +1182,11 @@
    "z": 0
   }
  ],
+ "ombre": {
+  "de": 0.35,
+  "a": 0.6,
+  "max": 1.5
+ },
  "essai": "",
  "annexes": [
   "dehors_sol",
@@ -1287,10 +1292,11 @@
    "fermee": true,
    "entree": true,
    "noeud": null,
-   "voisin": {
+   "voisin_en_sommeil": {
     "page": "../interieur/",
     "espace": "vestibule",
-    "lieu": null
+    "lieu": null,
+    "nom": "le vestibule"
    }
   },
   {
@@ -1361,7 +1367,8 @@
    "voisin": {
     "page": "../interieur/",
     "espace": "aire",
-    "lieu": "P105"
+    "lieu": "P105",
+    "nom": "le salon"
    }
   },
   {

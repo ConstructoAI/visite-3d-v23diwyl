@@ -414,6 +414,7 @@ async function demarrer() {
   }
   else aller(M.lieux[0], false);
   // l'interface
+  voisinsPresents();
   for (const l of M.lieux) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => aller(l, true)); $('lieux').appendChild(b); }
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
@@ -421,6 +422,8 @@ async function demarrer() {
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose);          // la premiere image est deja a sa pose
+  } else if (!Q.has('pose') && M.ombre) {          // [dehors] la pose monte quand le regard est surtout fait de surfaces a l'ombre (voir « poseVoulue »)
+    adapt.active = true; adapt.ombre = M.ombre; adapt.haut = choix.pose; cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.poseDehors.value = (M.retenue_vitre || 0.297) * Math.pow(2, adapt.pose - M.pose);
   }
   cadrer(); rendu.compile(scene, cam); rendu.render(scene, cam);
   if (Q.get('nu')) $('charge').remove(); else { $('charge').classList.add('fini'); setTimeout(() => $('charge').remove(), 700); }
@@ -470,9 +473,13 @@ function sol(p) {          // la hauteur du plancher sous le visiteur
 }
 function deplacer(dx, dz) {          // un deplacement horizontal, par petits pas ; rend la distance vraiment parcourue
   const d = Math.hypot(dx, dz); if (d < 1e-6) return 0; const n = Math.ceil(d / 0.05), ax = vue.pos.x, az = vue.pos.z;
+  // [dehors] on ne tombe de nulle part : un vide de plus de 45 cm arrete. Le vide se mesure d'un petit pas (5 cm) au suivant, pas contre la
+  // hauteur des yeux, qui suit le sol avec retard : sur une machine lente (une image longue = beaucoup de petits pas d'un coup), descendre
+  // trois marches dans la meme image passait pour une chute et arretait le visiteur en haut de l'escalier (trajet du 20 dec. 21 h 20 : 36 sur 37).
+  let ys = M.zone ? sol(vue.pos) : 0;
   for (let i = 0; i < n; i++) {
     const px = vue.pos.x, pz = vue.pos.z; vue.pos.x += dx / n; vue.pos.z += dz / n; pousser(vue.pos); dansLaZone(vue.pos);
-    if (M.zone && sol(vue.pos) < vue.pos.y - YEUX - 0.45) { vue.pos.x = px; vue.pos.z = pz; break; }          // [dehors] on ne tombe de nulle part : un vide de plus de 45 cm arrete
+    if (M.zone) { const s2 = sol(vue.pos); if (s2 < ys - 0.45) { vue.pos.x = px; vue.pos.z = pz; break; } ys = s2; vue.pos.y += (s2 + YEUX - vue.pos.y) * Math.min(1, 0.35 / n * 3); }
   }
   const y = sol(vue.pos) + YEUX; vue.pos.y += (y - vue.pos.y) * 0.35;
   seuils(dx, dz);
@@ -491,7 +498,7 @@ function seuils(dx, dz) {
     if (!p.voisin) return;
     const a = p.seuil[0], b = p.seuil[1], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey)));
     const d = Math.hypot(x - a[0] - t * ex, y - a[1] - t * ey);
-    if (seuilArme[i] === undefined) seuilArme[i] = d > 22;
+    if (seuilArme[i] === undefined) seuilArme[i] = d > 22;          // (mot 27 : arrive par la porte, a 34 po du seuil, on peut se retourner et rentrer ; 45 po reste la regle du rearmement)
     if (d > 45) seuilArme[i] = true;
     const vers = -(dx * p.dehors[0] - dz * p.dehors[1]);          // > 0 : on avance vers le dedans (y du plan = -z de la page)
     if (seuilArme[i] && d < 22 && Math.abs(h - p.niveau) < 24 && vers > 1e-5) { seuilArme[i] = false; franchir(p); }
@@ -499,12 +506,26 @@ function seuils(dx, dz) {
 }
 async function franchir(p) {
   const v = p.voisin, url = v.page + '?espace=' + encodeURIComponent(v.espace) + (v.lieu !== undefined && v.lieu !== null ? '&lieu=' + encodeURIComponent(v.lieu) : '');
-  enPassage = true; let la = false;
+  if (enPassage) return; enPassage = true; let la = false;
   try { la = (await fetch(v.page + 'donnees/' + v.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { la = false; }
   console.log('seuil ' + p.nom + ' : franchi au pas, vers ' + url + (la ? '' : ' ; le voisin manque : le seuil ne fait rien'));
   (window.__seuils = window.__seuils || []).push(p.nom + (la ? ' (voisin present)' : ' (voisin absent)'));
   if (!la || Q.get('parcours')) { enPassage = false; return; }          // (le trajet de controle franchit les seuils sans quitter la page)
   if (but) finir('interrompu'); $('voile').classList.add('noir'); setTimeout(() => { location.href = url; }, 380);
+}
+// [dehors] entrer par une porte (un clic sur elle, ou son bouton du menu) : on marche jusqu'a son pied si l'on est a moins de 8 m et a son
+// niveau, puis on la franchit (franchir() verifie d'abord que le voisin repond) ; de plus loin, on la franchit par le fondu.
+function entrer(p) {
+  const a = p.seuil[0], b = p.seuil[1], px = ((a[0] + b[0]) / 2 + p.dehors[0] * 18) * PO, pz = -((a[1] + b[1]) / 2 + p.dehors[1] * 18) * PO;
+  const pres = Math.hypot(vue.pos.x - px, vue.pos.z - pz) < 8 && Math.abs((vue.pos.y - YEUX) / PO - p.niveau) < 24;
+  if (!pres) { franchir(p); return; }
+  allerVers(px, pz, (mot) => { if (mot !== 'interrompu') franchir(p); });
+}
+async function voisinsPresents() {          // au chargement : chaque voisin repond-il ? S'il repond, sa porte se clique et a son bouton au menu (« Entrer : ... »)
+  for (const p of (M.portes || [])) { if (!p.voisin) continue;
+    try { p.la = (await fetch(p.voisin.page + 'donnees/' + p.voisin.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { p.la = false; }
+    if (p.la) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entrer : ' + (p.voisin.nom || p.voisin.espace); b.addEventListener('click', () => entrer(p)); $('lieux').appendChild(b); }
+    console.log('voisin de ' + p.nom + ' (' + p.voisin.espace + ') : ' + (p.la ? 'present : la porte se clique, bouton « Entrer : ' + (p.voisin.nom || p.voisin.espace) + ' »' : 'absent')); }
 }
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
 function avancer(dt) {
@@ -541,8 +562,16 @@ function lever(e) {
   const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); toile.classList.remove('glisse');
   if (glisse >= 5 || !pret || e.type === 'pointercancel') return;
   const r = toile.getBoundingClientRect(); viseur.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
-  const o = viseur.ray.origin, v = viseur.ray.direction; if (v.y > -0.02) return;
-  const t = (solY - o.y) / v.y, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
+  const o = viseur.ray.origin, v = viseur.ray.direction, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
+  if (M.portes) {          // [dehors] un clic sur une porte au voisin present : le rayon du clic coupe le rectangle de la porte (son seuil, 15 cm de marge, sur 2,5 m de haut) avant tout autre obstacle (a 50 cm pres : le vantail, la vitre, le cadre) : on va a son pied et on la franchit
+    for (const p of M.portes) { if (!p.voisin || !p.la) continue;
+      const a = p.seuil[0], b = p.seuil[1], nx = p.dehors[0], ny = p.dehors[1], ox = o.x / PO, oy = -o.z / PO, dx = v.x, dy = -v.z, den = dx * nx + dy * ny; if (Math.abs(den) < 1e-6) continue;
+      const s = ((a[0] - ox) * nx + (a[1] - oy) * ny) / den; if (s <= 0) continue;          // s : la distance le long du rayon, en pouces (v est unitaire)
+      const x = ox + dx * s, y = oy + dy * s, z = (o.y + v.y * s * PO) / PO, ex = b[0] - a[0], ey = b[1] - a[1], L = Math.hypot(ex, ey), u = ((x - a[0]) * ex + (y - a[1]) * ey) / L;
+      if (u > -6 && u < L + 6 && z > p.niveau - 4 && z < p.niveau + 100 && (!h || h.distance > s * PO - 0.5)) { entrer(p); return; } }
+  }
+  if (v.y > -0.02) return;
+  const t = (solY - o.y) / v.y;
   if (M.zone) {          // [dehors] le sol a plusieurs niveaux : on va au point touche s'il est a plat (pelouse, paves, marche, platelage)
     if (!h || Math.abs(h.face.normal.y) < 0.7 || h.point.y > vue.pos.y - 0.3) return;
     const p = h.point.clone(); dansLaZone(p); allerVers(p.x, p.z); return;
@@ -596,12 +625,28 @@ function partDehors() {
   rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); rendu.setRenderTarget(null); U.masque.value = 0; scene.background = fond; voileVitres.visible = true;
   let n = 0; for (let i = 0; i < tamponMasque.length; i += 4) n += tamponMasque[i]; return n / (255 * 64 * 36);
 }
-function poseVoulue() { adapt.part = partDehors(); const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) / (adapt.f1 - adapt.f0))); return adapt.haut + (adapt.bas - adapt.haut) * x * x * (3 - 2 * x); }
+// [dehors] A L'OMBRE, COMME L'OEIL (mot 27 du relecteur, point 3) : sous le toit de la galerie le mur de la maison est conforme a sa
+// reference de Cycles, mais tres sombre (V 31 sur 255 en moyenne) : c'est la que le visiteur cherche la porte. Quatre fois par seconde la
+// page compte, sur un petit rendu hors ecran A LA POSE DE BASE, la part des pixels sous 40 sur 255 : de 35 % a 60 % de pixels sombres (manifeste, « ombre »),
+// la pose monte de 0 a 1,5 valeur (borne) ; elle la suit en une seconde. Un regard de plein jour (moins de 35 % de pixels sombres)
+// garde la pose de base, sans changement. adapt.active = false fige la pose ; ?pose= aussi.
+function partSombre() {
+  const p0 = U.poseDev.value, d0 = U.poseDehors.value, fond = scene.background; U.poseDev.value = Math.pow(2, adapt.haut); U.poseDehors.value = (M.retenue_vitre || 0.297) * Math.pow(2, adapt.haut - M.pose);
+  voileVitres.visible = false; rendu.setRenderTarget(cibleMasque); rendu.setClearColor(0x000000, 1); rendu.clear(); rendu.render(scene, cam);
+  rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); rendu.setRenderTarget(null); voileVitres.visible = true; U.poseDev.value = p0; U.poseDehors.value = d0; scene.background = fond;
+  let n = 0; for (let i = 0; i < tamponMasque.length; i += 4) if (Math.max(tamponMasque[i], tamponMasque[i + 1], tamponMasque[i + 2]) < 40) n++; return n / (64 * 36);
+}
+function poseVoulue() {
+  if (adapt.ombre) { adapt.part = partSombre(); const o = adapt.ombre, x = Math.min(1, Math.max(0, (adapt.part - o.de) / (o.a - o.de))); return adapt.haut + o.max * x * x * (3 - 2 * x); }
+  adapt.part = partDehors(); const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) / (adapt.f1 - adapt.f0))); return adapt.haut + (adapt.bas - adapt.haut) * x * x * (3 - 2 * x); }
 function adapter(t, dt) {
-  if (!adapt.active) return;
+  if (!adapt.active) {          // [dehors] pose figee (adapt.active = false) : a l'ombre aussi on revient a la pose de base
+    if (adapt.ombre && adapt.pose !== adapt.haut) { adapt.pose = adapt.but = adapt.haut; U.poseDev.value = Math.pow(2, adapt.pose); U.poseDehors.value = (M.retenue_vitre || 0.297) * Math.pow(2, adapt.pose - M.pose); sale = true; }
+    return; }
   if (t - adapt.t > 250) { adapt.t = t; poser(); adapt.but = poseVoulue(); }
   const e = adapt.but - adapt.pose; if (Math.abs(e) < 0.004) return;
-  adapt.pose += e * (1 - Math.exp(-dt / 1.0)); U.poseDev.value = Math.pow(2, adapt.pose); sale = true;
+  adapt.pose += e * (1 - Math.exp(-dt / (adapt.ombre ? 0.35 : 1.0))); U.poseDev.value = Math.pow(2, adapt.pose); sale = true;
+  if (adapt.ombre) U.poseDehors.value = (M.retenue_vitre || 0.297) * Math.pow(2, adapt.pose - M.pose);
 }
 
 let avant = performance.now();
