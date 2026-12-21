@@ -82,6 +82,9 @@ async function image(nom, srgb, div) {          // div : 2 pour reduire de moiti
 const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
 const DEV = /* glsl */`
 uniform highp sampler3D tableDev; uniform float poseDev; uniform float masque; uniform vec3 blancLocal;
+#ifdef DECOUPE
+uniform vec4 decGarde; uniform vec4 decTrous[ 3 ]; uniform int decNb; uniform vec4 decPlus; uniform vec2 decZ;
+#endif
 vec3 developper( vec3 c, float pose ) {
   c = max( c * pose, vec3( 1e-7 ) );
   vec3 t = clamp( ( log2( c ) + 12.0 ) / 18.0, 0.0, 1.0 );
@@ -90,8 +93,16 @@ vec3 developper( vec3 c, float pose ) {
 function developpe(mat, o = {}) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.tableDev = U.tableDev; sh.uniforms.poseDev = o.dehors ? U.poseDehors : U.poseDev; sh.uniforms.masque = U.masque; sh.uniforms.blancLocal = U.blancLocal;
+    if (mat.userData.dec) { sh.uniforms.decGarde = { value: mat.userData.dec.garde }; sh.uniforms.decTrous = { value: mat.userData.dec.trous }; sh.uniforms.decNb = { value: mat.userData.dec.nb }; sh.uniforms.decPlus = { value: mat.userData.dec.plus }; sh.uniforms.decZ = { value: mat.userData.dec.z }; }
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DEV)
       .replace('#include <tonemapping_fragment>', `
+        #if defined( DECOUPE ) && ( defined( STANDARD ) || defined( PHYSICAL ) )
+          // la decoupe : chaque espace charge n'est dessine que dans son rectangle du plan (« garde »), hors de ceux des autres (« trous »)
+          // (« plus » : un second rectangle garde, la cage voisine vue par une porte ouverte ; « z » : la garde ne vaut qu'entre deux hauteurs — au-dessus et au-dessous, l'espace porte seul ce qu'on voit d'un escalier)
+          { vec3 pw = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz; vec2 pm = pw.xz;
+            if ( decGarde.x <= decGarde.z && pw.y > decZ.x && pw.y < decZ.y && ( pm.x < decGarde.x || pm.x > decGarde.z || pm.y < decGarde.y || pm.y > decGarde.w ) && ! ( pm.x > decPlus.x && pm.x < decPlus.z && pm.y > decPlus.y && pm.y < decPlus.w ) ) discard;
+            for ( int k = 0; k < 3; k ++ ) if ( k < decNb && pm.x > decTrous[ k ].x && pm.x < decTrous[ k ].z && pm.y > decTrous[ k ].y && pm.y < decTrous[ k ].w ) discard; }
+        #endif
         #if defined( JOINT_MUR )
           // Le joint entre deux dalles de pierre (0,1 po) n'a pas un texel de lumiere a lui : il sortait en trait noir dur. Il prend la
           // lumiere d'ambiance de la piece sur sa face, a demi (le fond d'une fente), et une teinte de mortier clair.
@@ -250,16 +261,31 @@ async function demarrer() {
   // LA DECOUPE (cle « decoupe » du manifeste : un rectangle du plan) : quand l'annexe est un autre ESPACE de la maison (la cuisine, annexe du vestibule), les
   // deux portent en partie les memes murs et les memes planchers. L'espace n'est alors dessine que DANS le rectangle, ses annexes que DEHORS : chacun sa part
   // de la maison, aucune face en double. C'est le premier pas d'« une seule maison » sans rechargement : la piece voisine deja cuite complete la vue.
-  let decoupeDedans = null, decoupeDehors = null;
-  if (M.decoupe && morceaux.length > 1) { const b = M.decoupe, P = (nx, nz, c) => new THREE.Plane(new THREE.Vector3(nx, 0, nz), c);
-    decoupeDedans = [P(1, 0, -b[0] * PO), P(-1, 0, b[2] * PO), P(0, -1, -b[1] * PO), P(0, 1, b[3] * PO)]; decoupeDehors = decoupeDedans.map((q) => q.clone().negate()); rendu.localClippingEnabled = true; }
+  // Chaque morceau a sa part : l'espace ou l'on est, son rectangle ; une annexe qui a le sien (un autre espace decoupe : le vestibule vu du corridor), son
+  // rectangle MOINS celui de l'espace ; une annexe sans rectangle (la cuisine, cuite sur tout le rez-de-chaussee), tout le reste.
+  const rect = (b) => new THREE.Vector4(b[0] * PO, -b[3] * PO, b[2] * PO, -b[1] * PO), AUCUN = new THREE.Vector4(1, 0, -1, 0); let decoupeDedans = null;
+  if (M.decoupe && morceaux.length > 1) { decoupeDedans = true; const tous = morceaux.filter((X) => X.decoupe).map((X) => rect(X.decoupe));
+    // « decoupe_plus » (un rectangle de plus ou l'espace est dessine, et ou ses annexes ne le sont pas : la cage de E1 vue du corridor par la porte P114) ;
+    // « decoupe_z » (deux hauteurs du plan : la garde de l'espace ne vaut qu'entre elles ; le vestibule porte lui-meme ce qu'on voit de l'etage et du sous-sol depuis son escalier).
+    const plus = (M.decoupe_plus || []).map(rect), ZT = new THREE.Vector2(-1e9, 1e9);
+    for (const X of morceaux) { const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : plus.slice(0, 1)), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
+      X.dec = { garde: X.decoupe ? rect(X.decoupe) : AUCUN.clone(), trous, nb, plus: X === M && plus.length ? plus[0] : AUCUN.clone(), z: X.decoupe_z ? new THREE.Vector2(X.decoupe_z[0] * PO, X.decoupe_z[1] * PO) : ZT.clone() }; } }
   for (const X of morceaux) Object.assign(TAILLES, X.fichiers);
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
   // la carte), l'image s'affiche, puis les pages entieres remplacent les demies une a une. La barre ne compte que le premier temps.
   const DEMI = !Q.get('sansdemi');
   const demiDe = (p) => p.couleur_demi || (LEGER ? p.couleur_legere : null);
   const pleine = (X, p) => DEMI && demiDe(p) && X.fichiers[demiDe(p)];
-  etat.total = morceaux.reduce((t, X) => t + Object.entries(X.fichiers).reduce((a, [f, n]) => a + (X.pages.some((p) => pleine(X, p) && p.couleur === f) ? 0 : n), 0), 0) || 1;
+  // LES ANNEXES APRES LA PREMIERE IMAGE (mot du relecteur 48, 2) : une annexe qui est un ESPACE entier de la maison (elle a des lieux : la cuisine vue du vestibule)
+  // n'est chargee et montee qu'une fois l'espace ou l'on est affiche ; « __pret » vient donc avec l'espace seul, « __complet » quand ses annexes sont montees.
+  // Les annexes du dehors proche (sans lieux), que l'on voit par les fenetres des la premiere image, restent du premier temps. « ?ensemble=1 » : tout avant la premiere image, comme avant.
+  // Ajout local du relecteur (cle « seul_d_abord » du manifeste, posee par son montage : des rectangles du plan, les pieces closes ou l espace SEUL fait une image complete).
+  // Les annexes ne viennent APRES la premiere image que si le visiteur arrive dans un de ces rectangles ; ailleurs (un hall ouvert sur la piece voisine) tout vient AVANT, comme
+  // avec « ?ensemble=1 » : sinon le visiteur voit le jardin a la place de la piece voisine. Tant qu elles ne sont pas montees, il reste dans ces rectangles (« tenir », plus bas).
+  const ICI = (Q.has('pos') && Q.has('cible') ? nombres(Q.get('pos')) : (Q.get('parcours') && M.depart ? M.depart : (lieuDit(Q.get('lieu')) || {}).pos)) || [1e9, 1e9];
+  const SEUL = (M.seul_d_abord || []).filter((r) => ICI[0] >= r[0] && ICI[0] <= r[2] && ICI[1] >= r[1] && ICI[1] <= r[3]);
+  const APRES = (Q.get('ensemble') || !SEUL.length) ? [] : morceaux.filter((X) => X !== M && X.lieux && X.lieux.length), premiers = morceaux.filter((X) => !APRES.includes(X));
+  etat.total = premiers.reduce((t, X) => t + Object.entries(X.fichiers).reduce((a, [f, n]) => a + (X.pages.some((p) => pleine(X, p) && p.couleur === f) ? 0 : n), 0), 0) || 1;
   const choix = M.developpements[Q.get('dev') || 'a'] || M.developpements.a;
   U.poseDev.value = Math.pow(2, Q.has('pose') ? Number(Q.get('pose')) : choix.pose);
   U.poseDehors.value = 0.297 * Math.pow(2, choix.pose - M.pose);
@@ -303,7 +329,7 @@ async function demarrer() {
   // une annexe qui est un espace entier (elle a des lieux : une piece voisine, vue de loin) part d'un cran plus bas que l'espace ou l'on est
   const loinDe = (X) => (X !== M && X.lieux && X.lieux.length && !pleineQualite) ? 2 : 1, divC = (X, p) => Math.min(4, (dcDe[p.classe] || 1) * loinDe(X)), divL = (X, p) => Math.min(4, (dlDe[p.classe] || 1) * loinDe(X));
   // avec une decoupe, les pages « loin » de l'espace (hors de son rectangle : la part que l'annexe dessine a sa place) ne sont pas chargees
-  const inutile = (X, p) => X === M && !!decoupeDedans && p.classe === 'loin';
+  const inutile = (X, p) => X === M && !!decoupeDedans && p.classe === 'loin' && !M.decoupe_plus && !M.decoupe_z;          // (sauf si l'espace porte lui-meme une part hors de son rectangle)
   const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) + (!LEGER && avecBande ? 68e6 : 0);          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
     for (const X of morceaux) for (const p of X.pages) { if (inutile(X, p)) continue; const dc = divC(X, p), dl = divL(X, p);
       if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * 4 * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * 8; } return m / 1048576; };
@@ -316,14 +342,14 @@ async function demarrer() {
   }
   QUAL.dc = dcDe; QUAL.dl = dlDe; QUAL.divC = divC; QUAL.estime = estime();
   console.log('budget ' + (pleineQualite ? '(pleine qualite)' : B + ' Mo') + (LEGER ? ', au doigt' : ', a la souris') + ' : estime ' + QUAL.estime.toFixed(0) + ' Mo ; ' + classes.map((c) => c + ' couleur 1/' + dcDe[c] + ' lumiere 1/' + dlDe[c]).join(', '));
-  for (const X of morceaux) {
+  const lancer = (X) => {
     X.pGlb = octets(X.glb);
     // la couleur : entiere (avec, d'abord, sa demi-taille si elle existe : le second temps la remplace) ; ou, par budget, la demi-taille (son fichier, sinon reduite au decodage), ou le quart
     X.pCoul = X.pages.map((p) => { if (!X.fichiers[p.couleur] || inutile(X, p)) return null; const dm = p.couleur_demi || p.couleur_legere, aDemi = dm && X.fichiers[dm];
       const dc = divC(X, p); if (dc === 1) return (!LEGER && pleine(X, p)) ? image(demiDe(p), true) : image(p.couleur, true);
       return aDemi ? image(dm, true, dc / 2) : image(p.couleur, true, dc); });
     X.pLum = X.pages.map((p) => { if (inutile(X, p)) return null; const dl = divL(X, p); return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? exrDe(p.lumiere_legere, dl === 4 ? 1 : 0) : X.fichiers[p.lumiere] ? exrDe(p.lumiere, dl === 4 ? 2 : dl === 2 ? 1 : 0) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
-  }
+  }; for (const X of premiers) lancer(X);
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
   { const b = new Uint8Array(await pTable), n = 48, d = new Uint8Array(n * n * n * 4);
@@ -351,7 +377,7 @@ async function demarrer() {
   }
   // les modeles
   let triangles = 0, nMats = 0;
-  for (const X of morceaux) {
+  const monter = async (X) => {
     const coul = [], lum = [];
     for (let i = 0; i < X.pages.length; i++) {
       const c = X.pCoul[i] ? await X.pCoul[i] : null;
@@ -400,7 +426,9 @@ async function demarrer() {
           m = developpe(new THREE.MeshStandardMaterial({ roughness: p.rug, metalness: p.genre === 'metal' || p.genre === 'miroir' ? 1 : p.metal, side: THREE.DoubleSide }), o2); m.color.setRGB(...p.couleur);
           if (/inox|brosse/.test(nom)) m.defines = Object.assign({}, m.defines, { BROSSE: '' });
         }
-        if (decoupeDedans) { if (X === M) m.clippingPlanes = decoupeDedans; else { m.clippingPlanes = decoupeDehors; m.clipIntersection = true; } }
+        if (X.dec) { m.userData.dec = X.dec; m.defines = Object.assign({}, m.defines, { DECOUPE: '' }); }
+        // Ajout local du relecteur : une annexe nommee par la cle « annexes_derriere » de l espace recule d un rien en profondeur : la ou tous deux portent la meme surface dans le meme plan, celle de l espace passe devant.
+        if (X !== M && (M.annexes_derriere || []).includes(X.espace) && !m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 4; }
         m.name = cle; mats.set(cle, m); nMats++;
       }
       if (Q.get('debug')) { m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setHSL(Math.random(), 0.9, 0.3 + 0.4 * Math.random()); console.log('debug ' + o.name + ' #' + m.color.getHexString()); }          // ?debug=1 : une couleur par maillage
@@ -432,7 +460,7 @@ async function demarrer() {
       if (pos.length && mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         const r = new THREE.Mesh(g, mat); r.name = 'rustine_' + R.type; r.userData.rustine = true; r.userData.matiere = R.matiere; r.matrixAutoUpdate = false; scene.add(r); triangles += pos.length / 9; console.log('rustine ' + R.type + ' (' + R.matiere + ') : ' + pos.length / 9 + ' triangles'); }
     }
-  }
+  }; for (const X of premiers) await monter(X);
   // la collision
   const gc = await new Promise((oui, non) => pCol.then((b) => new GLTFLoader().parse(b, '', oui, non), non));
   let geo = null; gc.scene.traverse((o) => { if (o.isMesh) geo = o.geometry; });
@@ -457,18 +485,24 @@ async function demarrer() {
   for (const v of (M.voisins || [])) v.lieux.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => passer(v.espace, i)); $('lieux').appendChild(b); });
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
-  window.__visite = { LEGER, QUAL, loc, THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
+  window.__visite = { LEGER, QUAL, loc, coupe, THREE, MeshBVH, collision: bvh, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.copy(loc.butBlanc);          // la premiere image est deja a sa pose et a son blanc
   }
   cadrer(); rendu.compile(scene, cam); rendu.render(scene, cam);
   if (Q.get('nu')) $('charge').remove(); else { $('charge').classList.add('fini'); setTimeout(() => $('charge').remove(), 700); }
-  pret = true; window.__pret = true;
+  if (APRES.length) { tenu = SEUL; window.__complet = false; noteSuite('La suite de la maison se charge…', false); }          // (seul_d_abord) « __complet » vaut false tant que la suite n est pas montee
+  pret = true; window.__pret = true;          // (seul_d_abord : la ligne d avant)
   // le second temps de la couleur : les pages entieres, une a une, a la place des demies
   (async () => {
+    for (const X of APRES) { for (let essai = 0; essai < 2; essai++) { try { lancer(X); await monter(X); X.montee = true; break; } catch (e) { console.error('annexe ' + X.espace + ' : ' + (e && e.message)); await new Promise((f) => setTimeout(f, 3000)); } } sale = true; }
+    if (APRES.length) console.log('annexes montees : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s');
+    // (seul_d_abord) toutes montees : le visiteur est libre, et le bouton qu il a clique en attendant s execute ; une annexe en echec deux fois : il reste dans la piece close, et la page le dit
+    if (APRES.length) { if (APRES.every((X) => X.montee)) { tenu = []; noteSuite(null); if (apresSuite) { const f = apresSuite; apresSuite = null; f(); } } else noteSuite('Une partie de la maison n’a pas pu se charger. ', true); }
+    window.__complet = true;
     for (const X of morceaux) for (let i = 0; i < X.pages.length; i++) {
-      const p = X.pages[i]; if (LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul[i]) continue;
+      const p = X.pages[i]; if (LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul || !X.coul[i]) continue;
       try {
         let t; try { t = await image(p.couleur, true); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); t = await image(p.couleur, true); }          // sous pression de memoire le decodage peut echouer une fois : une seconde tentative, puis la demi-taille reste
         const anc = X.coul[i]; t.anisotropy = anc.anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -487,7 +521,17 @@ async function demarrer() {
 const seg = new THREE.Line3(), boite = new THREE.Box3(), pt = new THREE.Vector3(), pc = new THREE.Vector3(), rayon = new THREE.Ray(), bas = new THREE.Vector3(0, -1, 0);
 let but = null, arrive = null, bloque = 0;          // la destination d'un clic ; ce qu'on appelle a l'arrivee ; le temps passe sans avancer
 const touches = new Set();
+// Ajout local du relecteur (cle « seul_d_abord ») : tant que les pieces voisines ne sont pas montees, le visiteur, et la cible d un clic, restent dans la piece close ou il est arrive.
+let tenu = [], apresSuite = null;
+function tenir(p) { if (!tenu.length) return; const fx = p.x / PO, fy = -p.z / PO; let mieux = null;
+  for (const r of tenu) { const cx = Math.min(Math.max(fx, r[0]), r[2]), cy = Math.min(Math.max(fy, r[1]), r[3]), d = (cx - fx) * (cx - fx) + (cy - fy) * (cy - fy); if (!mieux || d < mieux[0]) mieux = [d, cx, cy]; }
+  if (mieux[0] > 0) { p.x = mieux[1] * PO; p.z = -mieux[2] * PO; } }
+function noteSuite(texte, lien) { let d = document.getElementById('suite'); if (!texte) { if (d) d.remove(); return; }
+  if (!d) { d = document.createElement('div'); d.id = 'suite'; d.className = 'ui'; d.style.cssText = 'left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;text-align:center;font-size:13px;line-height:1.4;background:rgba(20,20,20,.55);border-radius:8px;padding:7px 14px;pointer-events:none'; document.body.appendChild(d); }
+  d.textContent = texte;
+  if (lien) { const a = document.createElement('a'); a.href = location.href; a.textContent = 'Recharger la page'; a.style.cssText = 'color:#fff;text-decoration:underline;cursor:pointer;pointer-events:auto'; a.addEventListener('click', (ev) => { ev.preventDefault(); location.reload(); }); d.appendChild(a); } }
 function dansLaZone(p) {          // la limite invisible de l'essai (pouces du plan)
+  tenir(p);          // (seul_d_abord)
   const m = M.marche, x = p.x / PO, y = -p.z / PO; let hors = false;
   // sorti de la zone de cet espace mais entre dans celle d'un voisin : on y passe (la page charge l'espace voisin, a la meme place, du meme regard)
   // Trois sortes de voisins (mot du relecteur 36, « une seule maison ») :
@@ -567,6 +611,11 @@ function chemin(bx, bz) {
   return coins;
 }
 function allerPar(points, fin) { const suite = (n) => { if (n >= points.length) { if (fin) fin('atteint'); return; } allerVers(points[n][0], points[n][1], (mot) => { if (mot === 'atteint') suite(n + 1); else if (fin) fin(mot); }); }; suite(0); }
+function coupe(mat, p) {          // un point (repere de la page) d'une matiere est-il ote par la decoupe ?
+  const d = mat && mat.userData ? mat.userData.dec : null; if (!d) return false; const g = d.garde;
+  if (g.x <= g.z && p.y > d.z.x && p.y < d.z.y && (p.x < g.x || p.x > g.z || p.z < g.y || p.z > g.w) && !(p.x > d.plus.x && p.x < d.plus.z && p.z > d.plus.y && p.z < d.plus.w)) return true;
+  for (let k = 0; k < d.nb; k++) { const t = d.trous[k]; if (p.x > t.x && p.x < t.z && p.z > t.y && p.z < t.w) return true; } return false;
+}
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
 function avancer(dt) {
   // la hauteur des yeux finit de rejoindre le sol meme a l'arret (sur une marche, elle restait quelques pouces en retard apres le dernier pas)
@@ -611,12 +660,14 @@ function lever(e) {
   // de la collision, plus gros que ce qu'on voit, ne compte pas : on regarde la geometrie affichee). On y va alors en deux temps : d'abord l'arrivee de
   // cette porte, dans son axe, a 35 po en dedans, puis le seuil. La marche contourne ou s'arrete, mais ne reste pas sans reponse.
   if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue;
-    const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]), pt2 = viseur.ray.intersectBox(bp, new THREE.Vector3());
+    const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]);
+    // Ajout local du relecteur : de TOUT PRES (l oeil deja dans ce volume elargi), « intersectBox » rend le point de SORTIE, derriere la porte, et le clic etait perdu. On vise alors le volume du seuil lui-meme, sans les 14 po.
+    const bq = bp.containsPoint(o) ? new THREE.Box3().setFromPoints([versPage(w[0], w[1], M.sol + 20), versPage(w[2], w[3], M.sol + 96)]) : bp, pt2 = bq.containsPoint(o) ? null : viseur.ray.intersectBox(bq, new THREE.Vector3());
     if (!pt2) continue; const dp = pt2.distanceTo(o); let vue2 = !h || h.distance > dp - 0.3;
     if (!vue2) {          // la collision barre : et ce qu'on VOIT ? (un seul regard dans la geometrie affichee, coupes de la decoupe respectees)
       const cibles = []; scene.traverse((m) => { if (m.isMesh && m.visible && m.name !== 'voile' && m.name !== 'dehors_lointain' && m.name !== 'fond_sol' && m.name !== 'lit_du_plancher' && !(m.material && m.material.transparent)) cibles.push(m); });
       const touches2 = viseur.intersectObjects(cibles, false); let premier = null;
-      for (const t2 of touches2) { const cp = t2.object.material.clippingPlanes; if (cp && cp.length) { const dh = cp.map((q) => q.distanceToPoint(t2.point) < 0); if (t2.object.material.clipIntersection ? dh.every(Boolean) : dh.some(Boolean)) continue; } premier = t2; break; }
+      for (const t2 of touches2) { if (coupe(t2.object.material, t2.point)) continue; premier = t2; break; }
       vue2 = !premier || premier.distance > dp - 0.3; }
     if (vue2) { const cx = (w[0] + w[2]) / 2 * PO, cz = -(w[1] + w[3]) / 2 * PO, a = (M.arrivees || []).find((q) => String(q.nom) === String(pv.lieu));
       const loin = a ? Math.hypot(vue.pos.x - a.pos[0] * PO, vue.pos.z + a.pos[1] * PO) > 0.5 : false;
@@ -675,6 +726,7 @@ function lieuDit(q) {
   const n = sansAccent(q); return (M.arrivees || []).find((a) => sansAccent(a.nom) === n) || M.lieux.find((l) => sansAccent(l.nom) === n) || M.lieux[0];
 }
 function aller(lieu, fondu) {          // un lieu du menu, par un fondu
+  if (fondu && tenu.length && lieu && lieu.pos && !tenu.some((r) => lieu.pos[0] >= r[0] && lieu.pos[0] <= r[2] && lieu.pos[1] >= r[1] && lieu.pos[1] <= r[3])) { apresSuite = () => aller(lieu, true); return; }          // (seul_d_abord) un lieu hors de la piece close : on y va des que la suite est montee
   const z = M.sol + YEUX / PO, faire = () => { if (but) finir('interrompu'); viser([lieu.pos[0], lieu.pos[1], z], [lieu.cible[0], lieu.cible[1], z], null); };
   if (!fondu) { faire(); return; }
   $('voile').classList.add('noir'); setTimeout(() => { faire(); requestAnimationFrame(() => $('voile').classList.remove('noir')); }, 380);

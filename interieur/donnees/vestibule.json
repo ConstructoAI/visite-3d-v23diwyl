@@ -18,8 +18,8 @@
  "pages": [
   {
    "classe": "sol",
-   "l": 4096,
-   "h": 4048,
+   "l": 3856,
+   "h": 3856,
    "rapport": 2,
    "couleur": "vestibule_c00.webp",
    "lumiere": "vestibule_l00.exr",
@@ -28,8 +28,8 @@
   },
   {
    "classe": "sol",
-   "l": 1672,
-   "h": 1624,
+   "l": 1744,
+   "h": 1744,
    "rapport": 2,
    "couleur": "vestibule_c01.webp",
    "lumiere": "vestibule_l01.exr",
@@ -38,8 +38,8 @@
   },
   {
    "classe": "sol",
-   "l": 1384,
-   "h": 480,
+   "l": 1304,
+   "h": 1288,
    "rapport": 2,
    "couleur": "vestibule_c02.webp",
    "lumiere": "vestibule_l02.exr",
@@ -48,18 +48,17 @@
   },
   {
    "classe": "sol",
-   "l": 4000,
-   "h": 4032,
+   "l": 728,
+   "h": 120,
    "rapport": 2,
    "couleur": "vestibule_c03.webp",
    "lumiere": "vestibule_l03.exr",
-   "couleur_demi": "vestibule_c03_m.webp",
-   "lumiere_legere": "vestibule_l03_l.exr"
+   "couleur_demi": "vestibule_c03_m.webp"
   },
   {
    "classe": "sol",
-   "l": 1608,
-   "h": 1656,
+   "l": 672,
+   "h": 664,
    "rapport": 2,
    "couleur": "vestibule_c04.webp",
    "lumiere": "vestibule_l04.exr",
@@ -67,9 +66,9 @@
    "lumiere_legere": "vestibule_l04_l.exr"
   },
   {
-   "classe": "sol",
-   "l": 1192,
-   "h": 1168,
+   "classe": "mur",
+   "l": 3688,
+   "h": 3640,
    "rapport": 2,
    "couleur": "vestibule_c05.webp",
    "lumiere": "vestibule_l05.exr",
@@ -77,9 +76,9 @@
    "lumiere_legere": "vestibule_l05_l.exr"
   },
   {
-   "classe": "sol",
-   "l": 1904,
-   "h": 304,
+   "classe": "mur",
+   "l": 3832,
+   "h": 3864,
    "rapport": 2,
    "couleur": "vestibule_c06.webp",
    "lumiere": "vestibule_l06.exr",
@@ -87,9 +86,9 @@
    "lumiere_legere": "vestibule_l06_l.exr"
   },
   {
-   "classe": "sol",
-   "l": 3240,
-   "h": 3208,
+   "classe": "mur",
+   "l": 3656,
+   "h": 3664,
    "rapport": 2,
    "couleur": "vestibule_c07.webp",
    "lumiere": "vestibule_l07.exr",
@@ -98,38 +97,37 @@
   },
   {
    "classe": "mur",
-   "l": 3872,
-   "h": 3856,
+   "l": 720,
+   "h": 200,
    "rapport": 2,
    "couleur": "vestibule_c08.webp",
    "lumiere": "vestibule_l08.exr",
-   "couleur_demi": "vestibule_c08_m.webp",
-   "lumiere_legere": "vestibule_l08_l.exr"
+   "couleur_demi": "vestibule_c08_m.webp"
   },
   {
-   "classe": "mur",
-   "l": 3456,
-   "h": 3480,
-   "rapport": 2,
+   "classe": "meuble",
+   "l": 3936,
+   "h": 3852,
+   "rapport": 3,
    "couleur": "vestibule_c09.webp",
    "lumiere": "vestibule_l09.exr",
    "couleur_demi": "vestibule_c09_m.webp",
    "lumiere_legere": "vestibule_l09_l.exr"
   },
   {
-   "classe": "mur",
-   "l": 3456,
-   "h": 3872,
-   "rapport": 2,
+   "classe": "meuble",
+   "l": 3600,
+   "h": 3636,
+   "rapport": 3,
    "couleur": "vestibule_c10.webp",
    "lumiere": "vestibule_l10.exr",
    "couleur_demi": "vestibule_c10_m.webp",
    "lumiere_legere": "vestibule_l10_l.exr"
   },
   {
-   "classe": "mur",
-   "l": 3000,
-   "h": 3016,
+   "classe": "loin",
+   "l": 2536,
+   "h": 1760,
    "rapport": 2,
    "couleur": "vestibule_c11.webp",
    "lumiere": "vestibule_l11.exr",
@@ -137,19 +135,19 @@
    "lumiere_legere": "vestibule_l11_l.exr"
   },
   {
-   "classe": "meuble",
-   "l": 3720,
-   "h": 3684,
-   "rapport": 3,
+   "classe": "dessous",
+   "l": 1192,
+   "h": 1312,
+   "rapport": 2,
    "couleur": "vestibule_c12.webp",
    "lumiere": "vestibule_l12.exr",
    "couleur_demi": "vestibule_c12_m.webp",
    "lumiere_legere": "vestibule_l12_l.exr"
   },
   {
-   "classe": "loin",
-   "l": 2688,
-   "h": 2672,
+   "classe": "boiserie",
+   "l": 3312,
+   "h": 3352,
    "rapport": 2,
    "couleur": "vestibule_c13.webp",
    "lumiere": "vestibule_l13.exr",
@@ -157,9 +155,9 @@
    "lumiere_legere": "vestibule_l13_l.exr"
   },
   {
-   "classe": "dessous",
-   "l": 1744,
-   "h": 1608,
+   "classe": "boiserie",
+   "l": 2696,
+   "h": 2720,
    "rapport": 2,
    "couleur": "vestibule_c14.webp",
    "lumiere": "vestibule_l14.exr",
@@ -168,8 +166,8 @@
   },
   {
    "classe": "boiserie",
-   "l": 3576,
-   "h": 3624,
+   "l": 2648,
+   "h": 2872,
    "rapport": 2,
    "couleur": "vestibule_c15.webp",
    "lumiere": "vestibule_l15.exr",
@@ -178,53 +176,13 @@
   },
   {
    "classe": "boiserie",
-   "l": 2912,
-   "h": 2984,
+   "l": 3968,
+   "h": 3960,
    "rapport": 2,
    "couleur": "vestibule_c16.webp",
    "lumiere": "vestibule_l16.exr",
    "couleur_demi": "vestibule_c16_m.webp",
    "lumiere_legere": "vestibule_l16_l.exr"
-  },
-  {
-   "classe": "boiserie",
-   "l": 720,
-   "h": 784,
-   "rapport": 2,
-   "couleur": "vestibule_c17.webp",
-   "lumiere": "vestibule_l17.exr",
-   "couleur_demi": "vestibule_c17_m.webp",
-   "lumiere_legere": "vestibule_l17_l.exr"
-  },
-  {
-   "classe": "boiserie",
-   "l": 3840,
-   "h": 3816,
-   "rapport": 2,
-   "couleur": "vestibule_c18.webp",
-   "lumiere": "vestibule_l18.exr",
-   "couleur_demi": "vestibule_c18_m.webp",
-   "lumiere_legere": "vestibule_l18_l.exr"
-  },
-  {
-   "classe": "boiserie",
-   "l": 2688,
-   "h": 2664,
-   "rapport": 2,
-   "couleur": "vestibule_c19.webp",
-   "lumiere": "vestibule_l19.exr",
-   "couleur_demi": "vestibule_c19_m.webp",
-   "lumiere_legere": "vestibule_l19_l.exr"
-  },
-  {
-   "classe": "boiserie",
-   "l": 1152,
-   "h": 1152,
-   "rapport": 2,
-   "couleur": "vestibule_c20.webp",
-   "lumiere": "vestibule_l20.exr",
-   "couleur_demi": "vestibule_c20_m.webp",
-   "lumiere_legere": "vestibule_l20_l.exr"
   }
  ],
  "matieres": {
@@ -398,40 +356,6 @@
     0.0
    ]
   },
-  "food_apple_01": {
-   "genre": "cuit",
-   "rug": 0.5,
-   "metal": 0.0,
-   "couleur": [
-    0.800000011920929,
-    0.800000011920929,
-    0.800000011920929
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "food_pears_asian_01": {
-   "genre": "cuit",
-   "rug": 0.5,
-   "metal": 0.0,
-   "couleur": [
-    0.800000011920929,
-    0.800000011920929,
-    0.800000011920929
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
   "int_acier_noir": {
    "genre": "cuit",
    "rug": 0.4000000022351742,
@@ -457,23 +381,6 @@
     0.6938717365264893,
     0.6514056324958801,
     0.5647115111351013
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "int_armoire_fonce": {
-   "genre": "cuit",
-   "rug": 0.3399999998509884,
-   "metal": 0.0,
-   "couleur": [
-    0.04373503103852272,
-    0.039546236395835876,
-    0.03310476616024971
    ],
    "spec": 0.5,
    "vernis": 0.0,
@@ -517,23 +424,6 @@
     0.0
    ]
   },
-  "int_quartz": {
-   "genre": "cuit",
-   "rug": 0.11999999731779099,
-   "metal": 0.0,
-   "couleur": [
-    0.7758222222328186,
-    0.7605245113372803,
-    0.7230551242828369
-   ],
-   "spec": 0.5,
-   "vernis": 0.30000001192092896,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
   "int_del": {
    "genre": "emissif",
    "rug": 0.5,
@@ -568,21 +458,21 @@
     0.0
    ]
   },
-  "int_miroir": {
-   "genre": "miroir",
-   "rug": 0.0,
-   "metal": 1.0,
+  "int_ampoule": {
+   "genre": "emissif",
+   "rug": 0.5,
+   "metal": 0.0,
    "couleur": [
-    0.8879231214523315,
-    0.9046611785888672,
-    0.9046611785888672
+    1.0,
+    0.9215818643569946,
+    0.8069522380828857
    ],
    "spec": 0.5,
    "vernis": 0.0,
    "emission": [
-    0.0,
-    0.0,
-    0.0
+    8.0,
+    5.28000020980835,
+    2.880000114440918
    ]
   },
   "int_papier": {
@@ -670,23 +560,6 @@
     0.0
    ]
   },
-  "int_tapis": {
-   "genre": "cuit",
-   "rug": 1.0,
-   "metal": 0.0,
-   "couleur": [
-    0.6239603757858276,
-    0.5711248517036438,
-    0.4564110338687897
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
   "int_tapis_gris": {
    "genre": "cuit",
    "rug": 1.0,
@@ -721,14 +594,14 @@
     0.0
    ]
   },
-  "int_trace": {
-   "genre": "cuit",
-   "rug": 0.20000000298023224,
-   "metal": 0.0,
+  "int_tole": {
+   "genre": "metal",
+   "rug": 0.41999998688697815,
+   "metal": 0.550000011920929,
    "couleur": [
-    0.045186202973127365,
-    0.045186202973127365,
-    0.04970656707882881
+    0.38642942905426025,
+    0.3967552185058594,
+    0.40724021196365356
    ],
    "spec": 0.5,
    "vernis": 0.0,
@@ -755,23 +628,6 @@
     0
    ]
   },
-  "int_verre_noir": {
-   "genre": "cuit",
-   "rug": 0.029999999329447746,
-   "metal": 0.0,
-   "couleur": [
-    0.0018211619462817907,
-    0.0018211619462817907,
-    0.002124688820913434
-   ],
-   "spec": 0.5,
-   "vernis": 0.30000001192092896,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
   "int_vinyle": {
    "genre": "cuit",
    "rug": 0.6199999824166298,
@@ -780,23 +636,6 @@
     0.47353148460388184,
     0.37123769521713257,
     0.2581828534603119
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
-  "lemon": {
-   "genre": "cuit",
-   "rug": 0.5,
-   "metal": 0.0,
-   "couleur": [
-    0.800000011920929,
-    0.800000011920929,
-    0.800000011920929
    ],
    "spec": 0.5,
    "vernis": 0.0,
@@ -959,23 +798,6 @@
     0.0
    ]
   },
-  "int_cuir": {
-   "genre": "cuit",
-   "rug": 0.5299999862909317,
-   "metal": 0.0,
-   "couleur": [
-    0.15592646598815918,
-    0.06847816705703735,
-    0.03310476616024971
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
-   ]
-  },
   "verre": {
    "genre": "verre",
    "rug": 0.5,
@@ -991,23 +813,6 @@
     0,
     0,
     0
-   ]
-  },
-  "wooden_bowl_01": {
-   "genre": "cuit",
-   "rug": 0.5,
-   "metal": 0.0,
-   "couleur": [
-    0.800000011920929,
-    0.800000011920929,
-    0.800000011920929
-   ],
-   "spec": 0.5,
-   "vernis": 0.0,
-   "emission": [
-    0.0,
-    0.0,
-    0.0
    ]
   }
  },
@@ -1080,9 +885,9 @@
    0.4
   ],
   [
-   "contourner les chaises",
+   "dans le hall, cote cuisine",
    452,
-   -246,
+   -262,
    "atteint",
    0.4
   ],
@@ -1143,10 +948,17 @@
    0.4
   ],
   [
-   "viser un meuble : une chaise du hall",
-   470,
-   -270,
-   "arrete",
+   "revenir dans la piece d'entree par la porte du hall",
+   432,
+   -268,
+   "atteint",
+   0.4
+  ],
+  [
+   "jusqu'a la porte d'entree",
+   418,
+   -424,
+   "atteint",
    0.4
   ]
  ],
@@ -1156,7 +968,7 @@
  ],
  "pages_voisines": [
   {
-   "nom": "Dehors : l'entree",
+   "nom": "Dehors : l'entr\u00e9e",
    "page": "../dehors/index.html",
    "espace": "dehors",
    "lieu": "P103",
@@ -1224,12 +1036,12 @@
   }
  ],
  "boite_reflet": [
-  377,
-  -455,
+  336,
+  -470,
   0.4,
   615,
   -290,
-  108
+  250
  ],
  "reflet_ref": 1.0,
  "pose_fenetres": 0.25,
@@ -1280,7 +1092,7 @@
    "sol": 0.4,
    "lieux": [
     {
-     "nom": "Salle a diner",
+     "nom": "Salle \u00e0 d\u00eener",
      "pos": [
       720,
       -178
@@ -1302,11 +1114,79 @@
      ]
     }
    ]
+  },
+  {
+   "espace": "corridor",
+   "marche": [
+    332,
+    -296,
+    440,
+    -100
+   ],
+   "sol": 0.4,
+   "lieux": [
+    {
+     "nom": "Corridor",
+     "pos": [
+      384,
+      -264
+     ],
+     "cible": [
+      470,
+      -270
+     ]
+    }
+   ]
+  },
+  {
+   "espace": "etage",
+   "marche": [
+    345,
+    -425,
+    606,
+    -106
+   ],
+   "sol": 125.4,
+   "lieux": [
+    {
+     "nom": "Hall de l'\u00e9tage",
+     "pos": [
+      484,
+      -330
+     ],
+     "cible": [
+      400,
+      -380
+     ]
+    },
+    {
+     "nom": "Chambre",
+     "pos": [
+      486,
+      -200
+     ],
+     "cible": [
+      560,
+      -170
+     ]
+    },
+    {
+     "nom": "Salle de bain",
+     "pos": [
+      404,
+      -272
+     ],
+     "cible": [
+      360,
+      -262
+     ]
+    }
+   ]
   }
  ],
  "fichiers": {
-  "vestibule.glb": 10001340,
-  "vestibule_collision.glb": 2359904,
+  "vestibule.glb": 7806932,
+  "vestibule_collision.glb": 2182112,
   "vestibule_reflet.exr": 1212095,
   "vestibule_dehors_a.webp": 211184,
   "vestibule_dehors_b.webp": 213202,
@@ -1314,90 +1194,72 @@
   "vestibule_bande_b.webp": 1410786,
   "table_a.bin": 331776,
   "table_b.bin": 331776,
-  "vestibule_c00.webp": 1279618,
-  "vestibule_c01.webp": 376924,
-  "vestibule_c02.webp": 1894,
-  "vestibule_c03.webp": 1145978,
-  "vestibule_c04.webp": 16738,
-  "vestibule_c05.webp": 46724,
-  "vestibule_c06.webp": 6936,
-  "vestibule_c07.webp": 1170264,
-  "vestibule_c08.webp": 345910,
-  "vestibule_c09.webp": 116314,
-  "vestibule_c10.webp": 38974,
-  "vestibule_c11.webp": 416962,
-  "vestibule_c12.webp": 1190092,
-  "vestibule_c13.webp": 599116,
-  "vestibule_c14.webp": 29382,
-  "vestibule_c15.webp": 23210,
-  "vestibule_c16.webp": 153674,
-  "vestibule_c17.webp": 1070,
-  "vestibule_c18.webp": 32654,
-  "vestibule_c19.webp": 40396,
-  "vestibule_c20.webp": 2424,
-  "vestibule_c00_m.webp": 211372,
-  "vestibule_c01_m.webp": 57734,
-  "vestibule_c02_m.webp": 586,
-  "vestibule_c03_m.webp": 197718,
-  "vestibule_c04_m.webp": 6792,
-  "vestibule_c05_m.webp": 16542,
-  "vestibule_c06_m.webp": 2220,
-  "vestibule_c07_m.webp": 158072,
-  "vestibule_c08_m.webp": 82286,
-  "vestibule_c09_m.webp": 22832,
-  "vestibule_c10_m.webp": 9722,
-  "vestibule_c11_m.webp": 117890,
-  "vestibule_c12_m.webp": 235594,
-  "vestibule_c13_m.webp": 134368,
-  "vestibule_c14_m.webp": 10936,
-  "vestibule_c15_m.webp": 5876,
-  "vestibule_c16_m.webp": 44230,
-  "vestibule_c17_m.webp": 326,
-  "vestibule_c18_m.webp": 9128,
-  "vestibule_c19_m.webp": 15230,
-  "vestibule_c20_m.webp": 654,
-  "vestibule_l00_l.exr": 1679875,
-  "vestibule_l01_l.exr": 177071,
-  "vestibule_l02_l.exr": 43953,
-  "vestibule_l03_l.exr": 1697960,
-  "vestibule_l04_l.exr": 226741,
-  "vestibule_l05_l.exr": 174947,
-  "vestibule_l06_l.exr": 63137,
-  "vestibule_l07_l.exr": 796074,
-  "vestibule_l08_l.exr": 1662771,
-  "vestibule_l09_l.exr": 1493001,
-  "vestibule_l10_l.exr": 918278,
-  "vestibule_l11_l.exr": 1007147,
-  "vestibule_l12_l.exr": 926356,
-  "vestibule_l13_l.exr": 795761,
-  "vestibule_l14_l.exr": 238509,
-  "vestibule_l15_l.exr": 1468840,
-  "vestibule_l16_l.exr": 1134154,
-  "vestibule_l17_l.exr": 71464,
-  "vestibule_l18_l.exr": 1648649,
-  "vestibule_l19_l.exr": 820803,
-  "vestibule_l20_l.exr": 202028,
-  "vestibule_l00.exr": 5038384,
-  "vestibule_l01.exr": 496726,
-  "vestibule_l02.exr": 120348,
-  "vestibule_l03.exr": 5043609,
-  "vestibule_l04.exr": 650356,
-  "vestibule_l05.exr": 481842,
-  "vestibule_l06.exr": 155697,
-  "vestibule_l07.exr": 2335689,
-  "vestibule_l08.exr": 5115044,
-  "vestibule_l09.exr": 4463126,
-  "vestibule_l10.exr": 2824643,
-  "vestibule_l11.exr": 2832180,
-  "vestibule_l12.exr": 2923986,
-  "vestibule_l13.exr": 2413667,
-  "vestibule_l14.exr": 732289,
-  "vestibule_l15.exr": 4301552,
-  "vestibule_l16.exr": 3239782,
-  "vestibule_l17.exr": 188346,
-  "vestibule_l18.exr": 4772263,
-  "vestibule_l19.exr": 2289670,
-  "vestibule_l20.exr": 596445
+  "vestibule_c00.webp": 1121016,
+  "vestibule_c01.webp": 335052,
+  "vestibule_c02.webp": 138124,
+  "vestibule_c03.webp": 510,
+  "vestibule_c04.webp": 868,
+  "vestibule_c05.webp": 261256,
+  "vestibule_c06.webp": 323294,
+  "vestibule_c07.webp": 295554,
+  "vestibule_c08.webp": 966,
+  "vestibule_c09.webp": 1064624,
+  "vestibule_c10.webp": 1259112,
+  "vestibule_c11.webp": 321596,
+  "vestibule_c12.webp": 21372,
+  "vestibule_c13.webp": 19850,
+  "vestibule_c14.webp": 139976,
+  "vestibule_c15.webp": 13666,
+  "vestibule_c16.webp": 166342,
+  "vestibule_c00_m.webp": 197940,
+  "vestibule_c01_m.webp": 46024,
+  "vestibule_c02_m.webp": 26384,
+  "vestibule_c03_m.webp": 192,
+  "vestibule_c04_m.webp": 264,
+  "vestibule_c05_m.webp": 43958,
+  "vestibule_c06_m.webp": 88138,
+  "vestibule_c07_m.webp": 86352,
+  "vestibule_c08_m.webp": 282,
+  "vestibule_c09_m.webp": 182750,
+  "vestibule_c10_m.webp": 264774,
+  "vestibule_c11_m.webp": 64116,
+  "vestibule_c12_m.webp": 8234,
+  "vestibule_c13_m.webp": 5034,
+  "vestibule_c14_m.webp": 38620,
+  "vestibule_c15_m.webp": 3464,
+  "vestibule_c16_m.webp": 66466,
+  "vestibule_l00_l.exr": 1646160,
+  "vestibule_l01_l.exr": 254794,
+  "vestibule_l02_l.exr": 176568,
+  "vestibule_l04_l.exr": 53699,
+  "vestibule_l05_l.exr": 1488997,
+  "vestibule_l06_l.exr": 1464379,
+  "vestibule_l07_l.exr": 1566624,
+  "vestibule_l09_l.exr": 1018504,
+  "vestibule_l10_l.exr": 872499,
+  "vestibule_l11_l.exr": 432609,
+  "vestibule_l12_l.exr": 119475,
+  "vestibule_l13_l.exr": 1247207,
+  "vestibule_l14_l.exr": 929179,
+  "vestibule_l15_l.exr": 894789,
+  "vestibule_l16_l.exr": 1958604,
+  "vestibule_l00.exr": 4968443,
+  "vestibule_l01.exr": 727958,
+  "vestibule_l02.exr": 516803,
+  "vestibule_l03.exr": 44630,
+  "vestibule_l04.exr": 160728,
+  "vestibule_l05.exr": 4479794,
+  "vestibule_l06.exr": 4397286,
+  "vestibule_l07.exr": 4668119,
+  "vestibule_l08.exr": 45457,
+  "vestibule_l09.exr": 3242765,
+  "vestibule_l10.exr": 2814032,
+  "vestibule_l11.exr": 1277826,
+  "vestibule_l12.exr": 357664,
+  "vestibule_l13.exr": 3613031,
+  "vestibule_l14.exr": 2639411,
+  "vestibule_l15.exr": 2581280,
+  "vestibule_l16.exr": 5666848
  },
  "fermes": [
   [
@@ -1413,21 +1275,15 @@
    -316.0
   ]
  ],
- "colonnes_fantomes": [
+ "seul_d_abord": [
   [
-   449.5,
-   -291.5,
-   612,
-   -248
+   344,
+   -464,
+   502,
+   -314
   ]
  ],
  "voisins_en_sommeil": [
-  {
-   "espace": "corridor"
-  },
-  {
-   "espace": "etage"
-  },
   {
    "espace": "sous_sol"
   }

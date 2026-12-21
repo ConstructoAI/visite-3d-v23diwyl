@@ -687,7 +687,7 @@
    ]
   },
   {
-   "nom": "Etabli",
+   "nom": "\u00c9tabli",
    "pos": [
     230,
     -235
@@ -757,7 +757,7 @@
  ],
  "pages_voisines": [
   {
-   "nom": "Dehors : l'entree de garage",
+   "nom": "Dehors : l'entr\u00e9e de garage",
    "page": "../dehors/index.html",
    "espace": "dehors",
    "lieu": "P101",
@@ -769,7 +769,7 @@
    ]
   },
   {
-   "nom": "Dehors : l'entree de garage",
+   "nom": "Dehors : l'entr\u00e9e de garage",
    "page": "../dehors/index.html",
    "espace": "dehors",
    "lieu": "P102",
@@ -778,6 +778,19 @@
     -432,
     272,
     -418
+   ],
+   "sans_bouton": true
+  },
+  {
+   "nom": "Escalier du garage",
+   "page": "index.html",
+   "espace": "e1",
+   "lieu": "Escalier du garage",
+   "seuil": [
+    268,
+    -390,
+    292,
+    -358
    ],
    "sans_bouton": true
   }
@@ -835,7 +848,31 @@
  ],
  "rustines": [],
  "scene": "visite-b (branche claude/014-visite-b) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite ; etat : portes ouvertes",
- "voisins": [],
+ "voisins": [
+  {
+   "espace": "e1",
+   "marche": [
+    230,
+    -400,
+    338,
+    -155
+   ],
+   "sol": 0.0,
+   "lieux": [
+    {
+     "nom": "Escalier du garage",
+     "pos": [
+      315,
+      -265
+     ],
+     "cible": [
+      315,
+      -200
+     ]
+    }
+   ]
+  }
+ ],
  "fichiers": {
   "garage.glb": 5549148,
   "garage_collision.glb": 1061100,
@@ -905,10 +942,5 @@
   "garage_l12.exr": 5954,
   "garage_l13.exr": 4950036,
   "garage_l14.exr": 6437733
- },
- "voisins_en_sommeil": [
-  {
-   "espace": "e1"
-  }
- ]
+ }
 }

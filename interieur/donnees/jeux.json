@@ -1004,7 +1004,7 @@
    "sol": 0.4,
    "lieux": [
     {
-     "nom": "Salle a diner",
+     "nom": "Salle \u00e0 d\u00eener",
      "pos": [
       720,
       -178
@@ -1023,6 +1023,29 @@
      "cible": [
       790,
       -300
+     ]
+    }
+   ]
+  },
+  {
+   "espace": "e1",
+   "marche": [
+    230,
+    -400,
+    338,
+    -155
+   ],
+   "sol": 0.0,
+   "lieux": [
+    {
+     "nom": "Escalier du garage",
+     "pos": [
+      315,
+      -265
+     ],
+     "cible": [
+      315,
+      -200
      ]
     }
    ]
@@ -1098,10 +1121,5 @@
   "jeux_l12.exr": 3419135,
   "jeux_l13.exr": 4440793,
   "jeux_l14.exr": 2853292
- },
- "voisins_en_sommeil": [
-  {
-   "espace": "e1"
-  }
- ]
+ }
 }

@@ -1405,7 +1405,7 @@
    "sol": 0.4,
    "lieux": [
     {
-     "nom": "Salle a diner",
+     "nom": "Salle \u00e0 d\u00eener",
      "pos": [
       720,
       -178
@@ -1484,6 +1484,29 @@
      ]
     }
    ]
+  },
+  {
+   "espace": "corridor",
+   "marche": [
+    332,
+    -296,
+    440,
+    -100
+   ],
+   "sol": 0.4,
+   "lieux": [
+    {
+     "nom": "Corridor",
+     "pos": [
+      384,
+      -264
+     ],
+     "cible": [
+      470,
+      -270
+     ]
+    }
+   ]
   }
  ],
  "fichiers": {
@@ -1558,10 +1581,5 @@
    556.0,
    -316.0
   ]
- ],
- "voisins_en_sommeil": [
-  {
-   "espace": "corridor"
-  }
  ]
 }
