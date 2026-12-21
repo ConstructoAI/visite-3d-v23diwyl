@@ -1,0 +1,301 @@
+{
+ "espace": "garage_dehors",
+ "pose": 1.0,
+ "kelvin": 6500,
+ "teinte": 10,
+ "developpements": {
+  "a": {
+   "table": "table_a.bin",
+   "pose": 1.0
+  },
+  "b": {
+   "table": "table_b.bin",
+   "pose": 0.6
+  }
+ },
+ "glb": "garage_dehors.glb",
+ "collision": "garage_dehors_collision.glb",
+ "pages": [
+  {
+   "classe": "sol",
+   "l": 2680,
+   "h": 2680,
+   "rapport": 2,
+   "couleur": "garage_dehors_c00.webp",
+   "lumiere": "garage_dehors_l00.exr",
+   "iles_lissees": 3571,
+   "lum_moy": [
+    1.60538911819458,
+    1.9010812044143677,
+    2.4757304191589355
+   ],
+   "couleur_demi": "garage_dehors_c00_m.webp",
+   "lumiere_legere": "garage_dehors_l00_l.exr"
+  },
+  {
+   "classe": "mur",
+   "l": 3384,
+   "h": 3384,
+   "rapport": 2,
+   "couleur": "garage_dehors_c01.webp",
+   "lumiere": "garage_dehors_l01.exr",
+   "iles_lissees": 7803,
+   "lum_moy": [
+    1.2316173315048218,
+    1.3883482217788696,
+    1.6866182088851929
+   ],
+   "couleur_demi": "garage_dehors_c01_m.webp",
+   "lumiere_legere": "garage_dehors_l01_l.exr"
+  }
+ ],
+ "matieres": {
+  "bardeau": {
+   "genre": "cuit",
+   "rug": 0.8999999761581421,
+   "metal": 0.0,
+   "couleur": [
+    0.061246052384376526,
+    0.05780543014407158,
+    0.05448027700185776
+   ],
+   "spec": 0.07999999821186066,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "beton": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "moulure": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bois_teint": {
+   "genre": "cuit",
+   "rug": 0.550000011920929,
+   "metal": 0.0,
+   "couleur": [
+    0.3915724754333496,
+    0.28744083642959595,
+    0.1946178376674652
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "lampe_ext": {
+   "genre": "cuit",
+   "rug": 0.07999999821186066,
+   "metal": 0.0,
+   "couleur": [
+    0.029999999329447746,
+    0.029999999329447746,
+    0.029999999329447746
+   ],
+   "spec": 0.20000000298023224,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "metal": {
+   "genre": "metal",
+   "rug": 0.3499999940395355,
+   "metal": 0.8999999761581421,
+   "couleur": [
+    0.2746773064136505,
+    0.28314873576164246,
+    0.2917706370353699
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "noir": {
+   "genre": "cuit",
+   "rug": 0.44999998807907104,
+   "metal": 0.0,
+   "couleur": [
+    0.007499032188206911,
+    0.007499032188206911,
+    0.007499032188206911
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "paillasson": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.07421357184648514,
+    0.0423114113509655,
+    0.019382361322641373
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "perron": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "perron_clair": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "reflet": "garage_dehors_reflet.exr",
+ "dehors": {
+  "a": "garage_dehors_dehors_a.webp",
+  "b": "garage_dehors_dehors_b.webp",
+  "bande_a": "garage_dehors_bande_a.webp",
+  "bande_b": "garage_dehors_bande_b.webp",
+  "bande": [
+   -22.0,
+   23.0
+  ],
+  "centre": [
+   150,
+   -300,
+   16.200000000000003
+  ],
+  "terrain": -53.0,
+  "rayon": 32.0
+ },
+ "marche": [
+  15,
+  -430,
+  338,
+  -150
+ ],
+ "sol": -46.8,
+ "lieux": [],
+ "depart": [
+  150,
+  -300
+ ],
+ "parcours": [],
+ "essai": "",
+ "annexes": [],
+ "pages_voisines": [],
+ "arrivees": [],
+ "tremies": [],
+ "escaliers": [
+  {
+   "nom": "E1",
+   "vers_le_haut": "e1"
+  }
+ ],
+ "boite_reflet": [
+  9,
+  -460,
+  -46.8,
+  290,
+  -140,
+  68.4
+ ],
+ "reflet_ref": 1.0,
+ "pose_fenetres": 0.25,
+ "part_dehors": [
+  0.03,
+  0.1
+ ],
+ "fond_sol": [
+  0,
+  -470,
+  346,
+  -135
+ ],
+ "rustines": [],
+ "scene": "visite-b (branche claude/014-visite-b) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite ; etat : portes ouvertes",
+ "voisins": [],
+ "fichiers": {
+  "table_a.bin": 331776,
+  "table_b.bin": 331776,
+  "garage_dehors_c00.webp": 787630,
+  "garage_dehors_c01.webp": 1248946,
+  "garage_dehors_c00_m.webp": 210650,
+  "garage_dehors_c01_m.webp": 317412,
+  "garage_dehors_l00.exr": 3548442,
+  "garage_dehors_l01.exr": 6105642,
+  "garage_dehors_l00_l.exr": 1247925,
+  "garage_dehors_l01_l.exr": 1976470
+ }
+}

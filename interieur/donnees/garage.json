@@ -1,0 +1,865 @@
+{
+ "espace": "garage",
+ "pose": 1.0,
+ "kelvin": 6500,
+ "teinte": 10,
+ "developpements": {
+  "a": {
+   "table": "table_a.bin",
+   "pose": 1.0
+  },
+  "b": {
+   "table": "table_b.bin",
+   "pose": 0.6
+  }
+ },
+ "glb": "garage.glb",
+ "collision": "garage_collision.glb",
+ "pages": [
+  {
+   "classe": "sol",
+   "l": 3584,
+   "h": 3608,
+   "rapport": 2,
+   "couleur": "garage_c00.webp",
+   "lumiere": "garage_l00.exr",
+   "couleur_demi": "garage_c00_m.webp",
+   "lumiere_legere": "garage_l00_l.exr",
+   "iles_lissees": 1127,
+   "lum_moy": [
+    0.033478979021310806,
+    0.031074579805135727,
+    0.027487436309456825
+   ]
+  },
+  {
+   "classe": "sol",
+   "l": 3464,
+   "h": 2992,
+   "rapport": 2,
+   "couleur": "garage_c01.webp",
+   "lumiere": "garage_l01.exr",
+   "couleur_demi": "garage_c01_m.webp",
+   "lumiere_legere": "garage_l01_l.exr",
+   "iles_lissees": 102,
+   "lum_moy": [
+    0.7754931449890137,
+    0.9166626930236816,
+    1.0680376291275024
+   ]
+  },
+  {
+   "classe": "sol",
+   "l": 1384,
+   "h": 1384,
+   "rapport": 2,
+   "couleur": "garage_c02.webp",
+   "lumiere": "garage_l02.exr",
+   "couleur_demi": "garage_c02_m.webp",
+   "lumiere_legere": "garage_l02_l.exr",
+   "iles_lissees": 438,
+   "lum_moy": [
+    0.014481669291853905,
+    0.010894443839788437,
+    0.007162144407629967
+   ]
+  },
+  {
+   "classe": "sol",
+   "l": 3816,
+   "h": 3824,
+   "rapport": 2,
+   "couleur": "garage_c03.webp",
+   "lumiere": "garage_l03.exr",
+   "couleur_demi": "garage_c03_m.webp",
+   "lumiere_legere": "garage_l03_l.exr",
+   "iles_lissees": 1337,
+   "lum_moy": [
+    0.012167907319962978,
+    0.014101515524089336,
+    0.01646999642252922
+   ]
+  },
+  {
+   "classe": "sol",
+   "l": 4096,
+   "h": 2208,
+   "rapport": 2,
+   "couleur": "garage_c04.webp",
+   "lumiere": "garage_l04.exr",
+   "couleur_demi": "garage_c04_m.webp",
+   "lumiere_legere": "garage_l04_l.exr",
+   "iles_lissees": 6,
+   "lum_moy": [
+    0.000948845874518156,
+    0.000846184731926769,
+    0.0007491342257708311
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 3240,
+   "h": 3304,
+   "rapport": 2,
+   "couleur": "garage_c05.webp",
+   "lumiere": "garage_l05.exr",
+   "couleur_demi": "garage_c05_m.webp",
+   "lumiere_legere": "garage_l05_l.exr",
+   "iles_lissees": 70,
+   "lum_moy": [
+    0.22325247526168823,
+    0.2249305546283722,
+    0.21628497540950775
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 3784,
+   "h": 3816,
+   "rapport": 2,
+   "couleur": "garage_c06.webp",
+   "lumiere": "garage_l06.exr",
+   "couleur_demi": "garage_c06_m.webp",
+   "lumiere_legere": "garage_l06_l.exr",
+   "iles_lissees": 1190,
+   "lum_moy": [
+    0.8263147473335266,
+    0.9404779672622681,
+    1.0768494606018066
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 2008,
+   "h": 1728,
+   "rapport": 2,
+   "couleur": "garage_c07.webp",
+   "lumiere": "garage_l07.exr",
+   "couleur_demi": "garage_c07_m.webp",
+   "lumiere_legere": "garage_l07_l.exr",
+   "iles_lissees": 34,
+   "lum_moy": [
+    0.24019651114940643,
+    0.2517411410808563,
+    0.25068235397338867
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 1736,
+   "h": 1704,
+   "rapport": 2,
+   "couleur": "garage_c08.webp",
+   "lumiere": "garage_l08.exr",
+   "couleur_demi": "garage_c08_m.webp",
+   "lumiere_legere": "garage_l08_l.exr",
+   "iles_lissees": 108,
+   "lum_moy": [
+    0.20078060030937195,
+    0.2267632931470871,
+    0.25796937942504883
+   ]
+  },
+  {
+   "classe": "meuble",
+   "l": 3240,
+   "h": 3960,
+   "rapport": 3,
+   "couleur": "garage_c09.webp",
+   "lumiere": "garage_l09.exr",
+   "couleur_demi": "garage_c09_m.webp",
+   "lumiere_legere": "garage_l09_l.exr",
+   "iles_lissees": 1,
+   "lum_moy": [
+    1.1142582893371582,
+    1.2154420614242554,
+    1.328429102897644
+   ]
+  },
+  {
+   "classe": "meuble",
+   "l": 3696,
+   "h": 3456,
+   "rapport": 3,
+   "couleur": "garage_c10.webp",
+   "lumiere": "garage_l10.exr",
+   "couleur_demi": "garage_c10_m.webp",
+   "lumiere_legere": "garage_l10_l.exr",
+   "iles_lissees": 84,
+   "lum_moy": [
+    0.5706120133399963,
+    0.5612866878509521,
+    0.5196849703788757
+   ]
+  },
+  {
+   "classe": "meuble",
+   "l": 3336,
+   "h": 2832,
+   "rapport": 3,
+   "couleur": "garage_c11.webp",
+   "lumiere": "garage_l11.exr",
+   "couleur_demi": "garage_c11_m.webp",
+   "lumiere_legere": "garage_l11_l.exr",
+   "iles_lissees": 446,
+   "lum_moy": [
+    0.5745972394943237,
+    0.5948527455329895,
+    0.5920089483261108
+   ]
+  },
+  {
+   "classe": "dessous",
+   "l": 232,
+   "h": 136,
+   "rapport": 2,
+   "couleur": "garage_c12.webp",
+   "lumiere": "garage_l12.exr",
+   "couleur_demi": "garage_c12_m.webp",
+   "iles_lissees": 7,
+   "lum_moy": [
+    0.0005397002678364515,
+    0.00032602075953036547,
+    0.00016043776122387499
+   ]
+  },
+  {
+   "classe": "boiserie",
+   "l": 4024,
+   "h": 4032,
+   "rapport": 2,
+   "couleur": "garage_c13.webp",
+   "lumiere": "garage_l13.exr",
+   "couleur_demi": "garage_c13_m.webp",
+   "lumiere_legere": "garage_l13_l.exr",
+   "iles_lissees": 438,
+   "lum_moy": [
+    0.5787811875343323,
+    0.6487767100334167,
+    0.7347939610481262
+   ]
+  },
+  {
+   "classe": "boiserie",
+   "l": 4040,
+   "h": 4048,
+   "rapport": 2,
+   "couleur": "garage_c14.webp",
+   "lumiere": "garage_l14.exr",
+   "couleur_demi": "garage_c14_m.webp",
+   "lumiere_legere": "garage_l14_l.exr",
+   "iles_lissees": 553,
+   "lum_moy": [
+    1.0424869060516357,
+    1.1055952310562134,
+    1.1728134155273438
+   ]
+  }
+ ],
+ "matieres": {
+  "bb": {
+   "genre": "cuit",
+   "rug": 0.550000011920929,
+   "metal": 0.0,
+   "couleur": [
+    0.05448027700185776,
+    0.0423114113509655,
+    0.024157632142305374
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "cadre_ext": {
+   "genre": "cuit",
+   "rug": 0.4000000059604645,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "blanc": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.8631572127342224,
+    0.8549926280975342,
+    0.8227857351303101
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "clin": {
+   "genre": "cuit",
+   "rug": 0.47999998927116394,
+   "metal": 0.0,
+   "couleur": [
+    0.43415364623069763,
+    0.34670406579971313,
+    0.26635560393333435
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_mur": {
+   "genre": "cuit",
+   "rug": 0.6200000010430813,
+   "metal": 0.0,
+   "couleur": [
+    0.8549926280975342,
+    0.8549926280975342,
+    0.8227857351303101
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_chene": {
+   "genre": "cuit",
+   "rug": 0.4000000059604645,
+   "metal": 0.0,
+   "couleur": [
+    0.38132601976394653,
+    0.2581828534603119,
+    0.14995978772640228
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "beton": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_noir_mat": {
+   "genre": "cuit",
+   "rug": 0.3799999952316284,
+   "metal": 0.0,
+   "couleur": [
+    0.026241222396492958,
+    0.026241222396492958,
+    0.027320891618728638
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_acier_noir": {
+   "genre": "cuit",
+   "rug": 0.4000000022351742,
+   "metal": 0.0,
+   "couleur": [
+    0.026241222396492958,
+    0.026241222396492958,
+    0.027320891618728638
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_inox": {
+   "genre": "metal",
+   "rug": 0.30000000447034836,
+   "metal": 1.0,
+   "couleur": [
+    0.5394794940948486,
+    0.5457244515419006,
+    0.5520114302635193
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_tole": {
+   "genre": "metal",
+   "rug": 0.41999998688697815,
+   "metal": 0.550000011920929,
+   "couleur": [
+    0.38642942905426025,
+    0.3967552185058594,
+    0.40724021196365356
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_boiserie": {
+   "genre": "cuit",
+   "rug": 0.31999998912215233,
+   "metal": 0.0,
+   "couleur": [
+    0.8796223998069763,
+    0.8713670969009399,
+    0.838798999786377
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_cuir": {
+   "genre": "cuit",
+   "rug": 0.5299999862909317,
+   "metal": 0.0,
+   "couleur": [
+    0.15592646598815918,
+    0.06847816705703735,
+    0.03310476616024971
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_del": {
+   "genre": "emissif",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    1.0,
+    0.9215818643569946,
+    0.8069522380828857
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    3.0,
+    2.1299999356269836,
+    1.3199999928474426
+   ]
+  },
+  "int_feutre": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.03560131415724754,
+    0.09305896610021591,
+    0.1441284716129303
+   ],
+   "spec": 0.10000000149011612,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_plafond": {
+   "genre": "cuit",
+   "rug": 0.7499999962747097,
+   "metal": 0.0,
+   "couleur": [
+    0.8713670969009399,
+    0.8713670969009399,
+    0.8549926280975342
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_plancher": {
+   "genre": "cuit",
+   "rug": 0.4300000071525574,
+   "metal": 0.0,
+   "couleur": [
+    0.38132601976394653,
+    0.2581828534603119,
+    0.14995978772640228
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_tapis_gris": {
+   "genre": "cuit",
+   "rug": 1.0,
+   "metal": 0.0,
+   "couleur": [
+    0.2746773064136505,
+    0.26635560393333435,
+    0.23839756846427917
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_velours": {
+   "genre": "cuit",
+   "rug": 0.8999999761581421,
+   "metal": 0.0,
+   "couleur": [
+    0.109461709856987,
+    0.12213877588510513,
+    0.09530746936798096
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "moulure": {
+   "genre": "cuit",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.28314873576164246,
+    0.20863686501979828
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_gres": {
+   "genre": "cuit",
+   "rug": 0.6000000238418579,
+   "metal": 0.0,
+   "couleur": [
+    0.366252601146698,
+    0.33716362714767456,
+    0.2917706370353699
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "int_joint": {
+   "genre": "cuit",
+   "rug": 0.8999999724328518,
+   "metal": 0.0,
+   "couleur": [
+    0.15896083414554596,
+    0.1441284716129303,
+    0.12213877588510513
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "verre": {
+   "genre": "verre",
+   "rug": 0.5,
+   "metal": 0.0,
+   "couleur": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "reflet": "garage_reflet.exr",
+ "dehors": {
+  "a": "garage_dehors_a.webp",
+  "b": "garage_dehors_b.webp",
+  "bande_a": "garage_bande_a.webp",
+  "bande_b": "garage_bande_b.webp",
+  "bande": [
+   -22.0,
+   23.0
+  ],
+  "centre": [
+   150,
+   -300,
+   16.200000000000003
+  ],
+  "terrain": -53.0,
+  "rayon": 32.0
+ },
+ "marche": [
+  15,
+  -430,
+  338,
+  -150
+ ],
+ "sol": -46.8,
+ "lieux": [
+  {
+   "nom": "Garage",
+   "pos": [
+    150,
+    -300
+   ],
+   "cible": [
+    150,
+    -440
+   ]
+  },
+  {
+   "nom": "Etabli",
+   "pos": [
+    230,
+    -235
+   ],
+   "cible": [
+    262,
+    -170
+   ]
+  },
+  {
+   "nom": "Coin du golf",
+   "pos": [
+    80,
+    -235
+   ],
+   "cible": [
+    60,
+    -170
+   ]
+  }
+ ],
+ "depart": [
+  150,
+  -300
+ ],
+ "parcours": [
+  [
+   "vers les portes ouvertes",
+   150,
+   -400,
+   "atteint"
+  ],
+  [
+   "retour au milieu",
+   150,
+   -290,
+   "atteint"
+  ],
+  [
+   "vers le coin du golf",
+   80,
+   -235,
+   "atteint"
+  ],
+  [
+   "retour au milieu",
+   150,
+   -290,
+   "atteint"
+  ],
+  [
+   "vers l'etabli",
+   230,
+   -235,
+   "atteint"
+  ],
+  [
+   "vers la porte de l'escalier",
+   262,
+   -373,
+   "atteint"
+  ]
+ ],
+ "essai": "",
+ "annexes": [
+  "garage_dehors"
+ ],
+ "pages_voisines": [],
+ "arrivees": [],
+ "tremies": [],
+ "escaliers": [
+  {
+   "nom": "E1",
+   "vers_le_haut": "e1"
+  }
+ ],
+ "boite_reflet": [
+  9,
+  -460,
+  -46.8,
+  290,
+  -140,
+  68.4
+ ],
+ "reflet_ref": 1.0,
+ "pose_fenetres": 0.25,
+ "part_dehors": [
+  0.03,
+  0.1
+ ],
+ "fond_sol": [
+  2,
+  -430,
+  334,
+  -146
+ ],
+ "rustines": [],
+ "scene": "visite-b (branche claude/014-visite-b) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite ; etat : portes ouvertes",
+ "voisins": [],
+ "fichiers": {
+  "garage.glb": 5549148,
+  "garage_collision.glb": 1061100,
+  "garage_reflet.exr": 1369091,
+  "garage_dehors_a.webp": 311510,
+  "garage_dehors_b.webp": 341718,
+  "garage_bande_a.webp": 1615122,
+  "garage_bande_b.webp": 1617048,
+  "table_a.bin": 331776,
+  "table_b.bin": 331776,
+  "garage_c00.webp": 996190,
+  "garage_c01.webp": 149232,
+  "garage_c02.webp": 125138,
+  "garage_c03.webp": 1062956,
+  "garage_c04.webp": 16142,
+  "garage_c05.webp": 87382,
+  "garage_c06.webp": 548566,
+  "garage_c07.webp": 29584,
+  "garage_c08.webp": 160104,
+  "garage_c09.webp": 3834176,
+  "garage_c10.webp": 375668,
+  "garage_c11.webp": 384170,
+  "garage_c12.webp": 600,
+  "garage_c13.webp": 233188,
+  "garage_c14.webp": 147856,
+  "garage_c00_m.webp": 165676,
+  "garage_c01_m.webp": 47132,
+  "garage_c02_m.webp": 25376,
+  "garage_c03_m.webp": 216162,
+  "garage_c04_m.webp": 4080,
+  "garage_c05_m.webp": 16378,
+  "garage_c06_m.webp": 168588,
+  "garage_c07_m.webp": 9394,
+  "garage_c08_m.webp": 24332,
+  "garage_c09_m.webp": 551020,
+  "garage_c10_m.webp": 61754,
+  "garage_c11_m.webp": 56810,
+  "garage_c12_m.webp": 286,
+  "garage_c13_m.webp": 80598,
+  "garage_c14_m.webp": 61130,
+  "garage_l00_l.exr": 1263264,
+  "garage_l01_l.exr": 686990,
+  "garage_l02_l.exr": 171341,
+  "garage_l03_l.exr": 1200137,
+  "garage_l04_l.exr": 134887,
+  "garage_l05_l.exr": 791779,
+  "garage_l06_l.exr": 1432831,
+  "garage_l07_l.exr": 330304,
+  "garage_l08_l.exr": 301980,
+  "garage_l09_l.exr": 411850,
+  "garage_l10_l.exr": 652081,
+  "garage_l11_l.exr": 691222,
+  "garage_l13_l.exr": 1709504,
+  "garage_l14_l.exr": 2203226,
+  "garage_l00.exr": 3871631,
+  "garage_l01.exr": 2007236,
+  "garage_l02.exr": 498621,
+  "garage_l03.exr": 3634617,
+  "garage_l04.exr": 323516,
+  "garage_l05.exr": 2406758,
+  "garage_l06.exr": 4015795,
+  "garage_l07.exr": 1007201,
+  "garage_l08.exr": 896910,
+  "garage_l09.exr": 1327221,
+  "garage_l10.exr": 2109219,
+  "garage_l11.exr": 2181492,
+  "garage_l12.exr": 5954,
+  "garage_l13.exr": 4950036,
+  "garage_l14.exr": 6437733
+ },
+ "voisins_en_sommeil": [
+  {
+   "espace": "e1"
+  }
+ ]
+}
