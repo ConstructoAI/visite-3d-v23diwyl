@@ -14,7 +14,7 @@
    "fichier": "dehors_tuile_herbe.webp",
    "repete": true,
    "macro": "macro_herbe",
-   "echelle": 0.2762786865234375,
+   "echelle": 0.2760223388671875,
    "gain": 2.5,
    "fondu": [
     5.0,
@@ -130,7 +130,7 @@
    "fichier": "dehors_tuile_herbe.webp",
    "repete": true,
    "macro": "macro_rue_herbe",
-   "echelle": 0.282072514295578,
+   "echelle": 0.27823516726493835,
    "gain": 2.5,
    "fondu": [
     5.0,
@@ -138,13 +138,13 @@
    ],
    "rampe": [
     1.5,
-    27.0,
-    3.6
+    16.7,
+    2.55
    ],
    "teinte": [
-    1.22,
+    1.185,
     1.0,
-    0.8
+    0.831
    ]
   },
   "macro_large_herbe": {
@@ -154,7 +154,7 @@
    "fichier": "dehors_tuile_herbe.webp",
    "repete": true,
    "macro": "macro_large_herbe",
-   "echelle": 0.277248352766037,
+   "echelle": 0.27601534128189087,
    "gain": 2.5,
    "fondu": [
     5.0,
@@ -162,13 +162,13 @@
    ],
    "rampe": [
     1.5,
-    27.0,
-    3.6
+    16.7,
+    2.55
    ],
    "teinte": [
-    1.22,
+    1.185,
     1.0,
-    0.8
+    0.831
    ]
   },
   "tuile_pave": {
@@ -194,8 +194,8 @@
   }
  },
  "fichiers": {
-  "dehors_macro_herbe.webp": 2234512,
-  "dehors_macro_dur.webp": 332160,
+  "dehors_macro_herbe.webp": 2224042,
+  "dehors_macro_dur.webp": 331636,
   "dehors_tuile_herbe.webp": 2154504,
   "dehors_tuile_asphalte.webp": 308568,
   "dehors_tuile_asphalte_rue.webp": 174732,
@@ -203,9 +203,9 @@
   "dehors_tuile_pave.webp": 302,
   "dehors_blanc.webp": 38,
   "dehors_sombre.webp": 38,
-  "dehors_macro_rue_herbe.webp": 69386,
+  "dehors_macro_rue_herbe.webp": 69212,
   "dehors_macro_rue_dur.webp": 158744,
-  "dehors_macro_large_herbe.webp": 504718,
-  "dehors_sol.glb": 4083720
+  "dehors_macro_large_herbe.webp": 504888,
+  "dehors_sol.glb": 4083704
  }
 }

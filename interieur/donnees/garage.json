@@ -755,8 +755,57 @@
  "annexes": [
   "garage_dehors"
  ],
- "pages_voisines": [],
- "arrivees": [],
+ "pages_voisines": [
+  {
+   "nom": "Dehors : l'entree de garage",
+   "page": "../dehors/index.html",
+   "espace": "dehors",
+   "lieu": "P101",
+   "seuil": [
+    42,
+    -432,
+    140,
+    -418
+   ]
+  },
+  {
+   "nom": "Dehors : l'entree de garage",
+   "page": "../dehors/index.html",
+   "espace": "dehors",
+   "lieu": "P102",
+   "seuil": [
+    172,
+    -432,
+    272,
+    -418
+   ],
+   "sans_bouton": true
+  }
+ ],
+ "arrivees": [
+  {
+   "nom": "P101",
+   "pos": [
+    90,
+    -392
+   ],
+   "cible": [
+    90,
+    -300
+   ]
+  },
+  {
+   "nom": "P102",
+   "pos": [
+    222,
+    -392
+   ],
+   "cible": [
+    222,
+    -300
+   ]
+  }
+ ],
  "tremies": [],
  "escaliers": [
   {

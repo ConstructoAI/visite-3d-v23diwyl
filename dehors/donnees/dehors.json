@@ -1180,6 +1180,40 @@
     23.0
    ],
    "z": 0
+  },
+  {
+   "nom": "P101",
+   "cles": [
+    "porte de garage de gauche",
+    "garage gauche"
+   ],
+   "pos": [
+    90.0,
+    -466.0
+   ],
+   "cible": [
+    90.0,
+    -832.0,
+    -24.0
+   ],
+   "z": -47
+  },
+  {
+   "nom": "P102",
+   "cles": [
+    "porte de garage de droite",
+    "garage droite"
+   ],
+   "pos": [
+    222.0,
+    -466.0
+   ],
+   "cible": [
+    222.0,
+    -832.0,
+    -24.0
+   ],
+   "z": -47
   }
  ],
  "ombre": {
@@ -1247,7 +1281,13 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": "porte_P101"
+   "noeud": "porte_P101",
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "garage",
+    "lieu": "P101",
+    "nom": "le garage"
+   }
   },
   {
    "nom": "P102",
@@ -1269,7 +1309,13 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": "porte_P102"
+   "noeud": "porte_P102",
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "garage",
+    "lieu": "P102",
+    "nom": "le garage"
+   }
   },
   {
    "nom": "P103",
@@ -1440,7 +1486,7 @@
  ],
  "fichiers": {
   "dehors.glb": 8650908,
-  "dehors_collision.glb": 2261756,
+  "dehors_collision.glb": 2261804,
   "dehors_reflet.exr": 2797568,
   "dehors_pano_a.webp": 250850,
   "dehors_bande_a.webp": 585162,

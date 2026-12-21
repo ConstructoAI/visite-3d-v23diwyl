@@ -477,6 +477,7 @@ function sol(p) {          // la hauteur du plancher sous le visiteur
   const h = bvh.raycastFirst(rayon, THREE.DoubleSide);
   return h && h.distance < 1.6 ? h.point.y : solY;
 }
+const sonde = new THREE.Vector3();
 function deplacer(dx, dz) {          // un deplacement horizontal, par petits pas ; rend la distance vraiment parcourue
   const d = Math.hypot(dx, dz); if (d < 1e-6) return 0; const n = Math.ceil(d / 0.05), ax = vue.pos.x, az = vue.pos.z;
   // [dehors] on ne tombe de nulle part : un vide de plus de 45 cm arrete. Le vide se mesure d'un petit pas (5 cm) au suivant, pas contre la
@@ -485,7 +486,12 @@ function deplacer(dx, dz) {          // un deplacement horizontal, par petits pa
   let ys = M.zone ? sol(vue.pos) : 0;
   for (let i = 0; i < n; i++) {
     const px = vue.pos.x, pz = vue.pos.z; vue.pos.x += dx / n; vue.pos.z += dz / n; pousser(vue.pos); dansLaZone(vue.pos);
-    if (M.zone) { const s2 = sol(vue.pos); if (s2 < ys - 0.45) { vue.pos.x = px; vue.pos.z = pz; break; } ys = s2; vue.pos.y += (s2 + YEUX - vue.pos.y) * Math.min(1, 0.35 / n * 3); }
+    if (M.zone) { let s2 = sol(vue.pos);
+      if (s2 < ys - 0.45) {          // un vide... ou une FENTE : entre le bord d'un platelage et le haut d'une volee de marches il peut manquer 4 cm de sol ; selon ou tombait le petit pas, le visiteur y voyait un vide et s'arretait en haut de l'escalier (une fois sur quatre au trajet). On regarde 12 cm plus loin : si le sol y reprend, c'est une fente, on passe.
+        const l = Math.hypot(dx, dz) || 1, av = sonde.set(vue.pos.x + dx / l * 0.12, vue.pos.y, vue.pos.z + dz / l * 0.12), s3 = sol(av);
+        if (s3 < ys - 0.45) { vue.pos.x = px; vue.pos.z = pz; break; }
+        s2 = ys; }
+      ys = s2; vue.pos.y += (s2 + YEUX - vue.pos.y) * Math.min(1, 0.35 / n * 3); }
   }
   const y = sol(vue.pos) + YEUX; vue.pos.y += (y - vue.pos.y) * 0.35;
   seuils(dx, dz);
@@ -528,9 +534,10 @@ function entrer(p) {
   allerVers(px, pz, (mot) => { if (mot !== 'interrompu') franchir(p); });
 }
 async function voisinsPresents() {          // au chargement : chaque voisin repond-il ? S'il repond, sa porte se clique et a son bouton au menu (« Entrer : ... »)
+  const boutons = new Set();          // (un seul bouton par espace voisin : les deux portes de garage menent au meme garage)
   for (const p of (M.portes || [])) { if (!p.voisin) continue;
     try { p.la = (await fetch(p.voisin.page + 'donnees/' + p.voisin.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { p.la = false; }
-    if (p.la) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entrer : ' + (p.voisin.nom || p.voisin.espace); b.addEventListener('click', () => entrer(p)); $('lieux').appendChild(b); }
+    if (p.la && !boutons.has(p.voisin.espace)) { boutons.add(p.voisin.espace); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entrer : ' + (p.voisin.nom || p.voisin.espace); b.addEventListener('click', () => entrer(p)); $('lieux').appendChild(b); }
     console.log('voisin de ' + p.nom + ' (' + p.voisin.espace + ') : ' + (p.la ? 'present : la porte se clique, bouton « Entrer : ' + (p.voisin.nom || p.voisin.espace) + ' »' : 'absent')); }
 }
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
