@@ -917,6 +917,8 @@
  "pages_voisines": [],
  "arrivees": [],
  "tremies": [],
+ "decoupe": null,
+ "portes_franchissables": [],
  "voisins_declares": [
   "e1",
   "cuisine",
@@ -1016,11 +1018,11 @@
      "nom": "Salon",
      "pos": [
       640,
-      -290
+      -262
      ],
      "cible": [
       790,
-      -295
+      -300
      ]
     }
    ]

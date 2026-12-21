@@ -1305,11 +1305,11 @@
    "nom": "Salon",
    "pos": [
     640,
-    -290
+    -262
    ],
    "cible": [
     790,
-    -295
+    -300
    ]
   }
  ],
@@ -1405,6 +1405,8 @@
   }
  ],
  "tremies": [],
+ "decoupe": null,
+ "portes_franchissables": [],
  "voisins_declares": [
   "cuisine",
   "vestibule",
@@ -1499,6 +1501,40 @@
      ]
     }
    ]
+  },
+  {
+   "espace": "vestibule",
+   "marche": [
+    342,
+    -462,
+    606,
+    -236
+   ],
+   "sol": 0.4,
+   "lieux": [
+    {
+     "nom": "Vestibule",
+     "pos": [
+      418,
+      -424
+     ],
+     "cible": [
+      434,
+      -330
+     ]
+    },
+    {
+     "nom": "Escalier",
+     "pos": [
+      556,
+      -258
+     ],
+     "cible": [
+      572,
+      -340
+     ]
+    }
+   ]
   }
  ],
  "fichiers": {
@@ -1568,9 +1604,18 @@
   "aire_l12.exr": 3942582,
   "aire_l13.exr": 246004
  },
- "voisins_en_sommeil": [
-  {
-   "espace": "vestibule"
-  }
+ "fermes": [
+  [
+   554.0,
+   -432.0,
+   608.0,
+   -293.0
+  ],
+  [
+   508.0,
+   -432.0,
+   556.0,
+   -316.0
+  ]
  ]
 }

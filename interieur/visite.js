@@ -27,23 +27,47 @@ function avance(n) { etat.recu += n; if (!$('barre')) return;          // la bar
 // Les fichiers deja pris restent dans le cache du navigateur : un retour dans un espace ne retelecharge rien (mot du relecteur 18).
 // L'adresse porte la taille du fichier (lue au manifeste) : un fichier refait, de taille differente, est repris.
 const TAILLES = {};
-async function octets(nom) {
-  const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] : ''), TAILLES[nom] ? { cache: 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
-  const lecteur = r.body.getReader(); const morceaux = []; let n = 0;
-  for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; avance(value.length); }
-  const t = new Uint8Array(n); let o = 0; for (const m of morceaux) { t.set(m, o); o += m.length; }
-  return t.buffer;
+async function octets(nom) {          // un fichier des donnees ; une seconde tentative d'elle-meme si la premiere echoue (un rate du reseau)
+  for (let essai = 0; ; essai++) { let n = 0;
+    try {
+      const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
+      const lecteur = r.body.getReader(); const morceaux = [];
+      for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; avance(value.length); }
+      const t = new Uint8Array(n); let o = 0; for (const m of morceaux) { t.set(m, o); o += m.length; }
+      return t.buffer;
+    } catch (e) { avance(-n); if (essai >= 1) throw e; await new Promise((f) => setTimeout(f, 700)); }
+  }
 }
 // les EXR (la lumiere, le reflet) sont decodes hors du fil principal
 const NB = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2)));
-const ouvriers = []; const attente = new Map(); let tour = 0, numero = 0;
-for (let i = 0; i < NB; i++) {
+// Un ouvrier qui ne demarre pas (son script ou l'un de ses imports n'arrive pas : un rate du reseau) ou qui tombe est RETIRE du tour ; ses travaux en
+// attente repartent sur un autre (le tampon etait transfere : le fichier est relu, il est au cache), sur un ouvrier neuf s'il n'en reste aucun (une
+// fois), et sinon le decodage se fait sur le fil principal. Sans cela ces travaux n'etaient jamais regles et la page restait sur « Chargement… »
+// (mot du relecteur 45). La ligne d'erreur garde son debut « decodeur ».
+const ouvriers = []; const attente = new Map(); let tour = 0, numero = 0, neufs = 0;
+function ouvrier() {
   const w = new Worker('decodeur.js', { type: 'module' });
-  w.onmessage = (e) => { const a = attente.get(e.data.id); attente.delete(e.data.id); e.data.erreur ? a.non(new Error(e.data.erreur)) : a.oui(e.data); };
-  w.onerror = (e) => { console.error('decodeur : ' + e.message); };
-  ouvriers.push(w);
+  w.onmessage = (e) => { const a = attente.get(e.data.id); if (!a) return; attente.delete(e.data.id); e.data.erreur ? a.non(new Error(e.data.erreur)) : a.oui(e.data); };
+  w.onerror = (e) => { console.error('decodeur : ' + e.message); if (e.preventDefault) e.preventDefault();
+    const k = ouvriers.indexOf(w); if (k >= 0) ouvriers.splice(k, 1); try { w.terminate(); } catch (e2) { /* deja arrete */ }
+    if (!ouvriers.length && neufs < 1) { neufs++; ouvrier(); }
+    for (const [id, a] of [...attente]) if (a.w === w) { attente.delete(id); a.relance().then(a.oui, a.non); } };
+  ouvriers.push(w); return w;
 }
-function exr(tampon, demi) { return new Promise((oui, non) => { const id = ++numero; attente.set(id, { oui, non }); ouvriers[tour++ % NB].postMessage({ id, tampon, demi: demi === true ? 1 : (Number(demi) || 0) }, [tampon]); }); }
+for (let i = 0; i < NB; i++) ouvrier();
+let chargeurIci = null;
+async function decoderIci(tampon, demi) {          // le decodage sur le fil principal, quand aucun ouvrier ne vit : plus lent, mais la page se charge
+  if (!chargeurIci) chargeurIci = import('./lib/addons/loaders/EXRLoader.js').then((m) => new m.EXRLoader());
+  const t = (await chargeurIci).parse(tampon); let r = { l: t.width, h: t.height, donnees: t.data };
+  for (let k = 0; k < demi; k++) if (r.l > 64 && r.h > 64 && r.donnees instanceof Uint16Array) { const d = r.donnees, l = r.l, L = r.l >> 1, H = r.h >> 1, o2 = new Uint16Array(L * H * 4), F = THREE.DataUtils;
+    for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) { const a = (2 * y * l + 2 * x) * 4, o = (y * L + x) * 4; for (let c = 0; c < 4; c++) o2[o + c] = F.toHalfFloat(Math.min(65000, (F.fromHalfFloat(d[a + c]) + F.fromHalfFloat(d[a + 4 + c]) + F.fromHalfFloat(d[a + l * 4 + c]) + F.fromHalfFloat(d[a + l * 4 + 4 + c])) / 4)); }
+    r = { l: L, h: H, donnees: o2 }; }
+  return r;
+}
+// un EXR par son nom : lu, puis decode par un ouvrier vivant (ou ici)
+function exrDe(nom, demi) { const d = demi === true ? 1 : (Number(demi) || 0), relance = () => exrDe(nom, d);
+  return octets(nom).then((tampon) => { if (!ouvriers.length) return decoderIci(tampon, d);
+    return new Promise((oui, non) => { const id = ++numero, w = ouvriers[tour++ % ouvriers.length]; attente.set(id, { oui, non, w, relance }); w.postMessage({ id, tampon, demi: d }, [tampon]); }); }); }
 function textureExr(d) {
   const t = new THREE.DataTexture(d.donnees, d.l, d.h, THREE.RGBAFormat, THREE.HalfFloatType);
   t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
@@ -223,6 +247,12 @@ async function demarrer() {
   // les annexes de l'espace (le dehors proche, en vraie geometrie) : memes fichiers, memes regles
   const morceaux = [M];
   for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json'); if (r.ok) morceaux.push(await r.json()); }
+  // LA DECOUPE (cle « decoupe » du manifeste : un rectangle du plan) : quand l'annexe est un autre ESPACE de la maison (la cuisine, annexe du vestibule), les
+  // deux portent en partie les memes murs et les memes planchers. L'espace n'est alors dessine que DANS le rectangle, ses annexes que DEHORS : chacun sa part
+  // de la maison, aucune face en double. C'est le premier pas d'« une seule maison » sans rechargement : la piece voisine deja cuite complete la vue.
+  let decoupeDedans = null, decoupeDehors = null;
+  if (M.decoupe && morceaux.length > 1) { const b = M.decoupe, P = (nx, nz, c) => new THREE.Plane(new THREE.Vector3(nx, 0, nz), c);
+    decoupeDedans = [P(1, 0, -b[0] * PO), P(-1, 0, b[2] * PO), P(0, -1, -b[1] * PO), P(0, 1, b[3] * PO)]; decoupeDehors = decoupeDedans.map((q) => q.clone().negate()); rendu.localClippingEnabled = true; }
   for (const X of morceaux) Object.assign(TAILLES, X.fichiers);
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
   // la carte), l'image s'affiche, puis les pages entieres remplacent les demies une a une. La barre ne compte que le premier temps.
@@ -255,7 +285,7 @@ async function demarrer() {
   // tout part en meme temps
   const pTable = octets(choix.table);
   const pCol = octets(M.collision);
-  const pReflet = M.fichiers[M.reflet] ? octets(M.reflet).then(exr) : null;
+  const pReflet = M.fichiers[M.reflet] ? exrDe(M.reflet, 0) : null;
   const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false) : null;
   const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = !LEGER && bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
   // LE BUDGET DE MEMOIRE (mot du relecteur 39) : la page choisit par la memoire des textures, pas par espace. Au doigt (ou ?leger=1) : jamais plus de
@@ -270,8 +300,12 @@ async function demarrer() {
   const ORDRE = ['loin', 'dessous', 'mur', 'proche', 'boiserie', 'meuble', 'sol'], rang = (c) => { const k = ORDRE.indexOf(c); return k < 0 ? 3 : k; };
   const dcDe = {}, dlDe = {}, classes = [...new Set(morceaux.flatMap((X) => X.pages.map((p) => p.classe)))].sort((a, b) => rang(a) - rang(b));
   const avecBande = !!(bandeNom && M.fichiers[bandeNom]);
+  // une annexe qui est un espace entier (elle a des lieux : une piece voisine, vue de loin) part d'un cran plus bas que l'espace ou l'on est
+  const loinDe = (X) => (X !== M && X.lieux && X.lieux.length && !pleineQualite) ? 2 : 1, divC = (X, p) => Math.min(4, (dcDe[p.classe] || 1) * loinDe(X)), divL = (X, p) => Math.min(4, (dlDe[p.classe] || 1) * loinDe(X));
+  // avec une decoupe, les pages « loin » de l'espace (hors de son rectangle : la part que l'annexe dessine a sa place) ne sont pas chargees
+  const inutile = (X, p) => X === M && !!decoupeDedans && p.classe === 'loin';
   const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) + (!LEGER && avecBande ? 68e6 : 0);          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
-    for (const X of morceaux) for (const p of X.pages) { const dc = dcDe[p.classe] || 1, dl = dlDe[p.classe] || 1;
+    for (const X of morceaux) for (const p of X.pages) { if (inutile(X, p)) continue; const dc = divC(X, p), dl = divL(X, p);
       if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * 4 * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * 8; } return m / 1048576; };
   const pleineQualite = Q.get('leger') === '0' || (Q.get('sansdemi') && !LEGER);          // (« sansdemi » : les controles de mesure, toujours en pleine qualite)
   const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? 250 : 900);          // « ?budget=N » : une autre limite, pour l'essai
@@ -280,15 +314,15 @@ async function demarrer() {
     for (const [table, cran] of [[dcDe, 2], [dlDe, 2], [dcDe, 4], [dlDe, 4]]) for (const c of classes) { if (estime() <= B) break; if (table[c] < cran) table[c] = cran; }
     if (LEGER) for (const c of [...classes].reverse()) for (const table of [dcDe, dlDe]) { const avant = table[c]; if (avant > 1) { table[c] = avant / 2; if (estime() > B) table[c] = avant; } }
   }
-  QUAL.dc = dcDe; QUAL.dl = dlDe; QUAL.estime = estime();
+  QUAL.dc = dcDe; QUAL.dl = dlDe; QUAL.divC = divC; QUAL.estime = estime();
   console.log('budget ' + (pleineQualite ? '(pleine qualite)' : B + ' Mo') + (LEGER ? ', au doigt' : ', a la souris') + ' : estime ' + QUAL.estime.toFixed(0) + ' Mo ; ' + classes.map((c) => c + ' couleur 1/' + dcDe[c] + ' lumiere 1/' + dlDe[c]).join(', '));
   for (const X of morceaux) {
     X.pGlb = octets(X.glb);
     // la couleur : entiere (avec, d'abord, sa demi-taille si elle existe : le second temps la remplace) ; ou, par budget, la demi-taille (son fichier, sinon reduite au decodage), ou le quart
-    X.pCoul = X.pages.map((p) => { if (!X.fichiers[p.couleur]) return null; const dm = p.couleur_demi || p.couleur_legere, aDemi = dm && X.fichiers[dm];
-      const dc = dcDe[p.classe] || 1; if (dc === 1) return (!LEGER && pleine(X, p)) ? image(demiDe(p), true) : image(p.couleur, true);
+    X.pCoul = X.pages.map((p) => { if (!X.fichiers[p.couleur] || inutile(X, p)) return null; const dm = p.couleur_demi || p.couleur_legere, aDemi = dm && X.fichiers[dm];
+      const dc = divC(X, p); if (dc === 1) return (!LEGER && pleine(X, p)) ? image(demiDe(p), true) : image(p.couleur, true);
       return aDemi ? image(dm, true, dc / 2) : image(p.couleur, true, dc); });
-    X.pLum = X.pages.map((p) => { const dl = dlDe[p.classe] || 1; return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? octets(p.lumiere_legere).then((b) => exr(b, dl === 4 ? 1 : 0)) : X.fichiers[p.lumiere] ? octets(p.lumiere).then((b) => exr(b, dl === 4 ? 2 : dl === 2 ? 1 : 0)) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
+    X.pLum = X.pages.map((p) => { if (inutile(X, p)) return null; const dl = divL(X, p); return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? exrDe(p.lumiere_legere, dl === 4 ? 1 : 0) : X.fichiers[p.lumiere] ? exrDe(p.lumiere, dl === 4 ? 2 : dl === 2 ? 1 : 0) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
   }
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -326,7 +360,7 @@ async function demarrer() {
       const l = X.pLum[i] ? textureExr(await X.pLum[i]) : null; if (l) memoire += l.image.width * l.image.height * 8;
       lum.push(l);
     }
-    const gltf = await new Promise((oui, non) => X.pGlb.then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', oui, non)));
+    const gltf = await new Promise((oui, non) => X.pGlb.then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', oui, non), non));          // (un .glb qui n'arrive pas : l'echec remonte au chargeur)
     const mats = new Map(); X.matsDePage = X.pages.map(() => []); X.coul = coul;
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
@@ -339,7 +373,8 @@ async function demarrer() {
       const cle = page + '|' + nom + (dehors ? '|d' : ''); let m = mats.get(cle);
       if (!m) {
         const o2 = { dehors };
-        if (page >= 0) {
+        // (un verre clair du DEDANS — un garde-corps, une cloison vitree — arrive cuit dans une page : opaque et noir, il bouchait la haute baie de la cage ; c'est un verre, mot 46, 2)
+        if (page >= 0 && !/verre_clair/.test(nom)) {
           // une seule face, sauf les matieres minces (rideaux, feuilles, tissus poses) : deux faces dos a dos dans le meme plan (le dessus d'un caisson contre le plafond) se disputaient les pixels
           const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
           m = developpe(new THREE.MeshStandardMaterial({ map: coul[page], lightMap: lum[page], lightMapIntensity: Math.PI, roughness: p.rug, metalness: 0, side: cote }), o2);
@@ -352,7 +387,7 @@ async function demarrer() {
           if (/rideau|voilage/.test(nom)) m.defines = Object.assign({}, m.defines, { VOILAGE: '' });
           // la joue du foyer : la scene y pose une face de mur dans le meme plan que la pierre (noire, les deux s'ombrant) ; la pierre passe devant
           if (/travertin|pierre_foyer/.test(nom)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
-        } else if (p.genre === 'verre') {
+        } else if (p.genre === 'verre' || /verre_clair/.test(nom)) {
           if (Q.get('sansverre')) { o.visible = false; return; }          // ?sansverre=1 : pour separer, dans un controle, ce qui vient du reflet des vitres
           // (mot du relecteur 17, c : la vitre renvoyait, nette, l'image de la fenetre d'en face : un cadre bleu qui flottait dans les arbres. Le reflet est adouci et baisse de moitie.)
           // le verre des images fixes reflete 4 % de face et 13 % au plus en rasant (vues_int.py retient le reflet rasant) : sans cette borne,
@@ -365,6 +400,7 @@ async function demarrer() {
           m = developpe(new THREE.MeshStandardMaterial({ roughness: p.rug, metalness: p.genre === 'metal' || p.genre === 'miroir' ? 1 : p.metal, side: THREE.DoubleSide }), o2); m.color.setRGB(...p.couleur);
           if (/inox|brosse/.test(nom)) m.defines = Object.assign({}, m.defines, { BROSSE: '' });
         }
+        if (decoupeDedans) { if (X === M) m.clippingPlanes = decoupeDedans; else { m.clippingPlanes = decoupeDehors; m.clipIntersection = true; } }
         m.name = cle; mats.set(cle, m); nMats++;
       }
       if (Q.get('debug')) { m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.color.setHSL(Math.random(), 0.9, 0.3 + 0.4 * Math.random()); console.log('debug ' + o.name + ' #' + m.color.getHexString()); }          // ?debug=1 : une couleur par maillage
@@ -377,7 +413,7 @@ async function demarrer() {
     //  « bande » : le bord d'une face (ses aretes sur le plan axe = bord) prolonge jusqu'a « vers » (le rampant du salon jusqu'au mur de la cuisine).
     //     Options : zmin, zmax, de, a (bornes sur l'autre axe du plan), tol, deux (les deux sens de la face, quand la normale du bord ne dit pas le cote vu).
     //  « plaque » : un rectangle de plancher, a la teinte du sommet de plancher le plus proche.
-    for (const R of (X === M ? (M.rustines || []) : [])) {
+    for (const R of (X.rustines || [])) {
       const pos = [], nor = [], uv = []; let mat = null, parent = null; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
       const quad = (P4, U4, N) => { e1.subVectors(P4[1], P4[0]); e2.subVectors(P4[3], P4[0]); const o = e1.cross(e2).dot(N) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
         for (const i of o) { pos.push(P4[i].x, P4[i].y, P4[i].z); nor.push(N.x, N.y, N.z); uv.push(U4[i][0], U4[i][1]); } };
@@ -398,9 +434,18 @@ async function demarrer() {
     }
   }
   // la collision
-  const gc = await new Promise((oui, non) => pCol.then((b) => new GLTFLoader().parse(b, '', oui, non)));
+  const gc = await new Promise((oui, non) => pCol.then((b) => new GLTFLoader().parse(b, '', oui, non), non));
   let geo = null; gc.scene.traverse((o) => { if (o.isMesh) geo = o.geometry; });
-  bvh = new MeshBVH(geo); solY = M.sol * PO;
+  // Ajout local du relecteur (cle « colonnes_fantomes » du manifeste, posee par son montage : des rectangles du plan). La collision porte, sous les luminaires
+  // du plafond, des colonnes de 20 cm du plancher au plafond que rien ne montre : le visiteur s y cogne et ses clics au sol s y perdent. Dans ces rectangles,
+  // les triangles etroits (moins de 22 cm en plan, donc les faces d une colonne) sont otes avant le tri ; le plancher et les murs, plus grands, restent.
+  if ((M.colonnes_fantomes || []).length && geo) { const gp = geo.getAttribute('position'), gi = geo.index, nt = (gi ? gi.count : gp.count) / 3, garde = []; let otes = 0;
+    for (let k = 0; k < nt; k++) { const s3 = [0, 1, 2].map((j) => gi ? gi.getX(3 * k + j) : 3 * k + j), xs = s3.map((s) => gp.getX(s) / PO), ys = s3.map((s) => -gp.getZ(s) / PO);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); let fantome = false;
+      if (x1 - x0 < 8.7 && y1 - y0 < 8.7) for (const r of M.colonnes_fantomes) if (x0 >= r[0] && x1 <= r[2] && y0 >= r[1] && y1 <= r[3]) { fantome = true; break; }
+      if (fantome) otes++; else garde.push(s3[0], s3[1], s3[2]); }
+    if (otes) { geo.setIndex(garde); console.log('collision : ' + otes + ' triangles de colonnes fantomes otes sur ' + nt); } }
+  bvh = new MeshBVH(geo); solY = M.sol * PO; FRANCHIR = M.portes_franchissables || [];
 
   // la pose de depart
   if (Q.has('pos') && Q.has('cible')) viser(nombres(Q.get('pos')), nombres(Q.get('cible')), Q.has('f') ? Number(Q.get('f')) : null);
@@ -423,7 +468,7 @@ async function demarrer() {
   // le second temps de la couleur : les pages entieres, une a une, a la place des demies
   (async () => {
     for (const X of morceaux) for (let i = 0; i < X.pages.length; i++) {
-      const p = X.pages[i]; if (LEGER || (QUAL.dc[p.classe] || 1) > 1 || !pleine(X, p) || !X.coul[i]) continue;
+      const p = X.pages[i]; if (LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul[i]) continue;
       try {
         let t; try { t = await image(p.couleur, true); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); t = await image(p.couleur, true); }          // sous pression de memoire le decodage peut echouer une fois : une seconde tentative, puis la demi-taille reste
         const anc = X.coul[i]; t.anisotropy = anc.anisotropy; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
@@ -456,11 +501,23 @@ function dansLaZone(p) {          // la limite invisible de l'essai (pouces du p
       if (dans(v.marche) && Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8) { passer(v.espace, null); return false; } }
     if (Math.abs(pieds - M.sol) < 12) for (const v of (M.pages_voisines || [])) if (v.seuil && dans(v.seuil)) { sortir(v); return false; }
   }
-  if (x < m[0] || x > m[2] || y < m[1] || y > m[3]) for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) > 30 || Math.abs(pieds - M.sol) > 30) continue; if (dans(v.marche)) { passer(v.espace, null); return false; } }
+  // Ajout local du relecteur : une CIBLE (un clic) posee chez un voisin de plain-pied ne change plus la page sur-le-champ — le visiteur restait sur place, hors de la
+  // zone du voisin, et son premier pas le renvoyait d ou il venait. On y marche : la page change quand le visiteur lui-meme sort de notre zone, et il passe alors
+  // chez le voisin ou va sa marche (deux voisins peuvent se recouvrir).
+  if (x < m[0] || x > m[2] || y < m[1] || y > m[3]) { let choix = null, fond = -1e9;
+    for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) > 30 || Math.abs(pieds - M.sol) > 30) continue; if (!dans(v.marche)) continue;
+      if (p !== vue.pos) return false;
+      const w = v.marche, bx = but ? but.x / PO : 0, by = but ? -but.z / PO : 0, pf = Math.min(bx - w[0], w[2] - bx, by - w[1], w[3] - by);          // la profondeur de la destination dans la zone de ce voisin (negative : hors de sa zone) : on passe chez celui ou elle est le plus au fond
+      if (!choix || (but && pf > fond)) { choix = v; fond = pf; } }
+    if (choix) { passer(choix.espace, null); return false; } }
   if (x < m[0]) { p.x = m[0] * PO; hors = true; } if (x > m[2]) { p.x = m[2] * PO; hors = true; }
   if (y < m[1]) { p.z = -m[1] * PO; hors = true; } if (y > m[3]) { p.z = -m[3] * PO; hors = true; }
-  return hors;
+  // Ajout local du relecteur (cle « fermes » du manifeste, posee par son montage) : des rectangles du plan fermes au visiteur tant que ce
+  // qu ils menent a voir n est pas pret (un escalier dont l etage n est pas monte). Le visiteur, et la cible d un clic, sont ramenes au bord.
+  for (const f of (M.fermes || [])) { const fx = p.x / PO, fy = -p.z / PO; if (fx > f[0] && fx < f[2] && fy > f[1] && fy < f[3]) { const d = [fx - f[0], f[2] - fx, fy - f[1], f[3] - fy], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); if (k === 0) p.x = f[0] * PO; else if (k === 1) p.x = f[2] * PO; else if (k === 2) p.z = -f[1] * PO; else p.z = -f[3] * PO; hors = true; } }
+  return hors;          // (fermes)
 }
+let FRANCHIR = [];
 function pousser(p) {          // sort la capsule du visiteur de tout ce qu'elle touche (a l'horizontale)
   const y0 = p.y - YEUX;
   seg.start.set(p.x, y0 + 0.30 + RAYON, p.z); seg.end.set(p.x, y0 + 1.75 - RAYON, p.z);
@@ -469,6 +526,9 @@ function pousser(p) {          // sort la capsule du visiteur de tout ce qu'elle
     intersectsBounds: (b) => b.intersectsBox(boite),
     intersectsTriangle: (tri) => {
       const d = tri.closestPointToSegment(seg, pt, pc);
+      // Une porte FRANCHISSABLE (cle « portes_franchissables » du manifeste : des rectangles du plan) : le vantail d'une porte laissee entrouverte dans
+      // la scene n'arrete pas le visiteur — il la « pousse » (on passe au travers du vantail). Les jambages, hors du rectangle, arretent toujours.
+      if (d < RAYON && FRANCHIR.length) { const fx = pt.x / PO, fy = -pt.z / PO; for (const w of FRANCHIR) if (fx >= w[0] && fx <= w[2] && fy >= w[1] && fy <= w[3]) return; }
       if (d < RAYON) { pc.sub(pt); pc.y = 0; const n = pc.length(); if (n > 1e-6) { pc.multiplyScalar((RAYON - d) / n); seg.start.add(pc); seg.end.add(pc); } }
     },
   });
@@ -485,8 +545,32 @@ function deplacer(dx, dz) {          // un deplacement horizontal, par petits pa
   const y = sol(vue.pos) + YEUX; vue.pos.y += (y - vue.pos.y) * 0.35;
   return Math.hypot(vue.pos.x - ax, vue.pos.z - az);
 }
+// UN CHEMIN QUI CONTOURNE (mot du relecteur 45, 2) : de la place du visiteur a un point, par les cases libres d'une grille de 20 cm lue dans la collision
+// (une case est libre si la capsule y tient : rien a moins d'un rayon, a 0,6 et a 1,2 m des pieds). Recherche A* a huit voisins, bornee a la zone de
+// marche ; rend les points ou le chemin tourne, ou null s'il n'y en a pas. Sert au clic sur une porte : un meuble sur la ligne droite ne laisse plus
+// le visiteur sans reponse.
+function chemin(bx, bz) {
+  const pas = 0.2, m = M.marche, x0 = m[0] * PO, z0 = -m[3] * PO, nx = Math.ceil((m[2] - m[0]) * PO / pas) + 1, nz = Math.ceil((m[3] - m[1]) * PO / pas) + 1; if (nx * nz > 40000) return null;
+  const ia = Math.round((vue.pos.x - x0) / pas), ja = Math.round((vue.pos.z - z0) / pas);
+  const etat2 = new Int8Array(nx * nz).fill(-1), q = new THREE.Vector3(), c = { point: new THREE.Vector3(), distance: 0 }, y = vue.pos.y - YEUX;
+  const libre = (i, j) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return false; const k = j * nx + i; if (etat2[k] < 0) { let ok = 1; for (const hh of [0.6, 1.2]) { q.set(x0 + i * pas, y + hh, z0 + j * pas); bvh.closestPointToPoint(q, c); if (c.distance < RAYON - 0.01) { ok = 0; break; } } etat2[k] = ok; } return etat2[k] === 1 || (Math.abs(i - ia) <= 1 && Math.abs(j - ja) <= 1); };          // (les cases autour du depart : on y est deja)
+  let ib = Math.round((bx - x0) / pas), jb = Math.round((bz - z0) / pas);
+  if (!libre(ib, jb)) { let best = null; for (let r = 1; r <= 4 && !best; r++) for (let di = -r; di <= r; di++) for (let dj = -r; dj <= r; dj++) if (libre(ib + di, jb + dj)) { const d = di * di + dj * dj; if (!best || d < best[0]) best = [d, ib + di, jb + dj]; } if (!best) return null; ib = best[1]; jb = best[2]; }
+  const N = nx * nz, g = new Float32Array(N).fill(1e9), de = new Int32Array(N).fill(-1), ferme = new Uint8Array(N), ouvert = [[0, ja * nx + ia]]; g[ja * nx + ia] = 0;
+  const V = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]]; let trouve = false;
+  for (let tours = 0; ouvert.length && tours < 60000; tours++) { let bi = 0; for (let k = 1; k < ouvert.length; k++) if (ouvert[k][0] < ouvert[bi][0]) bi = k; const [, k0] = ouvert.splice(bi, 1)[0]; if (ferme[k0]) continue; ferme[k0] = 1;
+    const i = k0 % nx, j = (k0 - i) / nx; if (i === ib && j === jb) { trouve = true; break; }
+    for (const [di, dj, cout] of V) { const i2 = i + di, j2 = j + dj; if (!libre(i2, j2)) continue; if (di && dj && (!libre(i + di, j) || !libre(i, j + dj))) continue; const k2 = j2 * nx + i2, g2 = g[k0] + cout; if (g2 < g[k2]) { g[k2] = g2; de[k2] = k0; ouvert.push([g2 + Math.hypot(ib - i2, jb - j2), k2]); } } }
+  if (!trouve) return null;
+  const pts = []; for (let k = jb * nx + ib; k >= 0 && k !== ja * nx + ia; k = de[k]) pts.unshift([x0 + (k % nx) * pas, z0 + Math.floor(k / nx) * pas]);
+  const coins = []; for (let n = 0; n < pts.length; n++) { const a = pts[n - 1] || [vue.pos.x, vue.pos.z], b = pts[n], d = pts[n + 1]; if (!d || Math.abs((b[0] - a[0]) * (d[1] - b[1]) - (b[1] - a[1]) * (d[0] - b[0])) > 1e-6) coins.push(b); }
+  return coins;
+}
+function allerPar(points, fin) { const suite = (n) => { if (n >= points.length) { if (fin) fin('atteint'); return; } allerVers(points[n][0], points[n][1], (mot) => { if (mot === 'atteint') suite(n + 1); else if (fin) fin(mot); }); }; suite(0); }
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
 function avancer(dt) {
+  // la hauteur des yeux finit de rejoindre le sol meme a l'arret (sur une marche, elle restait quelques pouces en retard apres le dernier pas)
+  if (pret && bvh) { const ys = sol(vue.pos) + YEUX, ey = ys - vue.pos.y; if (Math.abs(ey) > 0.002) { vue.pos.y += ey * (1 - Math.exp(-dt / 0.12)); sale = true; } }
   let dx = 0, dz = 0; const av = (touches.has('KeyW') || touches.has('ArrowUp') ? 1 : 0) - (touches.has('KeyS') || touches.has('ArrowDown') ? 1 : 0), co = (touches.has('KeyD') ? 1 : 0) - (touches.has('KeyA') ? 1 : 0);
   const tr = (touches.has('ArrowRight') ? 1 : 0) - (touches.has('ArrowLeft') ? 1 : 0);
   if (tr) { vue.cap += tr * 1.4 * dt; relacher(); sale = true; }
@@ -522,17 +606,34 @@ function lever(e) {
   if (glisse >= 5 || !pret || e.type === 'pointercancel') return;
   const r = toile.getBoundingClientRect(); viseur.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
   const o = viseur.ray.origin, v = viseur.ray.direction, h = bvh.raycastFirst(viseur.ray, THREE.DoubleSide);
-  // Une PORTE qui mene a une page voisine (mot 44, 3 : le visiteur clique la porte, pas le plancher a son pied) : le regard traverse le volume de la
-  // porte (le rectangle du seuil elargi de 14 po, de 20 po a 8 pi du sol) sans rien toucher avant : on va au milieu du seuil, donc dehors.
+  // Une PORTE qui mene a une page voisine (mots 44 et 45 : le visiteur clique la porte, pas le plancher a son pied) : le regard traverse le volume de la
+  // porte (le rectangle du seuil elargi de 14 po, de 20 po a 8 pi du sol) et la porte est VUE — rien de visible n'est touche avant ce volume (un meuble bas
+  // de la collision, plus gros que ce qu'on voit, ne compte pas : on regarde la geometrie affichee). On y va alors en deux temps : d'abord l'arrivee de
+  // cette porte, dans son axe, a 35 po en dedans, puis le seuil. La marche contourne ou s'arrete, mais ne reste pas sans reponse.
   if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue;
     const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]), pt2 = viseur.ray.intersectBox(bp, new THREE.Vector3());
-    if (pt2 && (!h || h.distance > pt2.distanceTo(o) - 0.3)) { allerVers((w[0] + w[2]) / 2 * PO, -(w[1] + w[3]) / 2 * PO); return; } }
+    if (!pt2) continue; const dp = pt2.distanceTo(o); let vue2 = !h || h.distance > dp - 0.3;
+    if (!vue2) {          // la collision barre : et ce qu'on VOIT ? (un seul regard dans la geometrie affichee, coupes de la decoupe respectees)
+      const cibles = []; scene.traverse((m) => { if (m.isMesh && m.visible && m.name !== 'voile' && m.name !== 'dehors_lointain' && m.name !== 'fond_sol' && m.name !== 'lit_du_plancher' && !(m.material && m.material.transparent)) cibles.push(m); });
+      const touches2 = viseur.intersectObjects(cibles, false); let premier = null;
+      for (const t2 of touches2) { const cp = t2.object.material.clippingPlanes; if (cp && cp.length) { const dh = cp.map((q) => q.distanceToPoint(t2.point) < 0); if (t2.object.material.clipIntersection ? dh.every(Boolean) : dh.some(Boolean)) continue; } premier = t2; break; }
+      vue2 = !premier || premier.distance > dp - 0.3; }
+    if (vue2) { const cx = (w[0] + w[2]) / 2 * PO, cz = -(w[1] + w[3]) / 2 * PO, a = (M.arrivees || []).find((q) => String(q.nom) === String(pv.lieu));
+      const loin = a ? Math.hypot(vue.pos.x - a.pos[0] * PO, vue.pos.z + a.pos[1] * PO) > 0.5 : false;
+      // par l'arrivee de la porte (dans son axe), en contournant ce qui barre la ligne droite ; puis le seuil
+      const but1 = a && loin ? [a.pos[0] * PO, -a.pos[1] * PO] : null, route = but1 ? (chemin(but1[0], but1[1]) || [but1]) : [];
+      if (Q.get('dev')) console.log('porte : chemin de ' + route.length + ' point(s) : ' + route.map((r2) => (r2[0] / PO).toFixed(0) + ',' + (-r2[1] / PO).toFixed(0)).join(' > '));
+      allerPar(route, (mot) => { if (mot !== 'interrompu') allerVers(cx, cz); });
+      return; } }
   if (Math.abs(v.y) < 0.02) return;
   const t = (solY - o.y) / v.y;
   // Le clic tombe sur une surface de la collision : si l'on peut y marcher (elle regarde vers le haut, a 0,3 m au moins sous les yeux : la regle de la
   // page du dehors, mot 44, 4 — une volee d'escalier se monte ainsi en deux ou trois clics), on y va, la hauteur suit le sol ; sinon on ne bouge pas.
   if (h && (t < 0 || h.distance < t - 0.08)) {
     const nn = h.face ? Math.abs(h.face.normal.y) : 0;
+    // Ajout local du relecteur : un clic sur le vantail d une porte FRANCHISSABLE (une surface debout, dans un rectangle de « portes_franchissables » elargi de 14 po)
+    // la franchit : on marche 1 m au-dela du point clique, dans la direction ou l on regarde la porte.
+    if (nn < 0.3 && FRANCHIR.length && h.point.y > solY + 0.05 && h.point.y < solY + 2.2) { const hx = h.point.x / PO, hy = -h.point.z / PO; for (const w of FRANCHIR) if (hx >= w[0] - 14 && hx <= w[2] + 14 && hy >= w[1] - 14 && hy <= w[3] + 14) { const ux = h.point.x - vue.pos.x, uz = h.point.z - vue.pos.z, ul = Math.hypot(ux, uz) || 1, q = new THREE.Vector3(h.point.x + ux / ul, 0, h.point.z + uz / ul); dansLaZone(q); allerVers(q.x, q.z); return; } }
     if (nn > 0.7 && h.point.y < vue.pos.y - 0.3 && Math.abs(h.point.y - solY) > 0.03) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
   if (t < 0) return;
   const p = new THREE.Vector3(o.x + v.x * t, 0, o.z + v.z * t); dansLaZone(p); allerVers(p.x, p.z);
@@ -585,7 +686,7 @@ async function parcourir() {
   let bon = 0;
   for (let i = 0; i < M.parcours.length; i++) {
     const [nom, x, y, attendu, hauteur] = M.parcours[i];
-    const mot = await new Promise((fin) => allerVers(x * PO, -y * PO, fin));
+    const mot = await new Promise((fin) => allerVers(x * PO, -y * PO, fin)); for (let k = 0; k < 40; k++) { await new Promise((f) => setTimeout(f, 100)); if (k >= 3 && Math.abs(sol(vue.pos) + YEUX - vue.pos.y) < 0.01) break; }          // le temps que la hauteur se pose (4 s au plus, sur une machine chargee)
     const pd = (vue.pos.y - YEUX) / PO, ok = mot === attendu && (hauteur === undefined || hauteur === null || Math.abs(pd - hauteur) < 3); bon += ok ? 1 : 0;
     console.log('parcours ' + (i + 1) + '/' + M.parcours.length + ' : ' + nom + ' : ' + mot + ' (attendu : ' + attendu + ') ' + (ok ? 'OK' : 'ECART') + ' ; position ' + (vue.pos.x / PO).toFixed(0) + ', ' + (-vue.pos.z / PO).toFixed(0) + (hauteur === undefined || hauteur === null ? '' : ' ; pieds a ' + pd.toFixed(1) + ' po (attendu : ' + hauteur + ')'));
   }
@@ -647,4 +748,15 @@ function boucle(t) {
   if (!sale) return; sale = false;
   poser(); sale = false; rendu.render(scene, cam);
 }
-demarrer().catch((e) => { console.error(e); $('etat').textContent = 'La visite ne peut pas se charger : ' + e.message; });
+// TOUT echec du premier temps (un fichier qui ne vient pas apres deux essais, un decodage qui echoue, une promesse rejetee que rien n'attendait) arrive
+// ici : la page se recharge d'elle-meme UNE fois, puis ecrit son mot avec un lien pour recharger. Jamais un « Chargement… » sans fin (mot 45).
+let echoue = false;
+function echec(e) {
+  if (pret || echoue) return; echoue = true; console.error(e);
+  let deja = 0; try { deja = Number(sessionStorage.getItem('visite_echec') || 0); sessionStorage.setItem('visite_echec', String(deja + 1)); } catch (e2) { deja = 1; }
+  if (deja < 1) { $('etat').textContent = 'Nouvel essai…'; setTimeout(() => location.reload(), 600); return; }
+  const m = (e && e.message) ? e.message : String(e); $('etat').textContent = 'La visite ne peut pas se charger : ' + m + '. ';
+  const a = document.createElement('a'); a.href = location.href; a.textContent = 'Recharger la page'; a.style.color = '#fff'; a.addEventListener('click', (ev) => { ev.preventDefault(); try { sessionStorage.removeItem('visite_echec'); } catch (e2) { /* rien */ } location.reload(); }); $('etat').appendChild(a);
+}
+window.addEventListener('unhandledrejection', (ev) => { if (!pret) echec(ev.reason); });
+demarrer().then(() => { try { sessionStorage.removeItem('visite_echec'); } catch (e) { /* rien */ } }, echec);

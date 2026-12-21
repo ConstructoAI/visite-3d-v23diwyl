@@ -1292,10 +1292,10 @@
    "fermee": true,
    "entree": true,
    "noeud": null,
-   "voisin_en_sommeil": {
+   "voisin": {
     "page": "../interieur/",
     "espace": "vestibule",
-    "lieu": null,
+    "lieu": "P103",
     "nom": "le vestibule"
    }
   },

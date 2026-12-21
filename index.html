@@ -24,7 +24,7 @@
   .rang.grande a.carte div { padding: 22px 26px; }
   .rang.grande a.carte b { font-size: 24px; margin-bottom: 8px; }
   .rang.grande a.carte span { font-size: 15.5px; }
-  .rang.grande a.carte i { display: inline-block; margin-top: 14px; padding: 9px 16px; border-radius: 7px; background: #2f7d4f; font-style: normal; font-weight: 600; font-size: 15px; }
+  .rang.grande a.carte i { display: block; width: fit-content; margin-top: 14px; padding: 9px 16px; border-radius: 7px; background: #2f7d4f; font-style: normal; font-weight: 600; font-size: 15px; }
   @media (max-width: 760px) { .rang.grande a.carte { grid-template-columns: 1fr; } .rang.grande a.carte b { font-size: 20px; } .rang { grid-template-columns: 1fr; } main { padding: 22px 14px 34px; } }
   ul.notes { margin: 30px 0 0; padding: 16px 20px 16px 36px; background: #232323; border-radius: 10px; font-size: 14px; line-height: 1.6; opacity: .88; }
 </style>
@@ -36,11 +36,12 @@
 
 <h2>D'un seul trait, à pied</h2>
 <div class="rang grande">
-  <a class="carte" href="dehors/?pos=760,560,10&amp;cible=540,40,40"><img src="images/trait.jpg" alt=""><div><b>Du jardin à la cuisine</b><span>Départ dans la cour, face à la maison. Suivez l'allée, montez l'escalier de la galerie en cliquant une marche, puis entrez par la porte-patio en cliquant la porte : le salon, la salle à dîner, la cuisine. La suite (le vestibule, l'étage, le sous-sol) s'y ajoute bientôt.</span><i>Commencer la visite</i></div></a>
+  <a class="carte" href="dehors/?lieu=1"><img src="images/trait.jpg" alt=""><div><b>Le rez-de-chaussée, de la porte d'entrée au jardin</b><span>Départ devant la porte d'entrée. Cliquez la porte : le vestibule. Cliquez la porte entrouverte du fond : le hall et l'escalier, la cuisine, puis la salle à dîner et le salon. Sortez par la porte-patio (un clic sur elle) : la galerie, son escalier, le jardin. L'escalier de la maison se voit déjà ; il s'ouvrira avec l'étage et le sous-sol, qui s'ajoutent bientôt.</span><i>Commencer la visite</i></div></a>
 </div>
 
 <h2>Aller droit à une pièce</h2>
 <div class="rang">
+  <a class="carte" href="interieur/?espace=vestibule"><img src="images/vestibule.jpg" alt=""><div><b>Le vestibule et le hall</b><span>La porte d'entrée, la patère, le hall et l'escalier. On passe à pied à la cuisine ; par la porte d'entrée, on sort sur le perron.</span></div></a>
   <a class="carte" href="interieur/"><img src="images/cuisine.jpg" alt=""><div><b>La cuisine</b><span>On y marche, et l'on passe à pied à la salle à dîner et au salon.</span></div></a>
   <a class="carte" href="interieur/?espace=aire&amp;lieu=1"><img src="images/salon.jpg" alt=""><div><b>La salle à dîner et le salon</b><span>Le plafond cathédrale, les poutres, le foyer. On revient à pied à la cuisine ; par la porte-patio, on sort sur la galerie.</span></div></a>
   <a class="carte" href="interieur/?espace=jeux"><img src="images/jeux.jpg" alt=""><div><b>La salle de jeux</b><span>Au-dessus du garage : le billard, le coin salon, le comptoir. On revient à la cuisine par les boutons.</span></div></a>
@@ -48,7 +49,7 @@
 
 <h2>Dehors, à pied</h2>
 <div class="rang">
-  <a class="carte" href="dehors/"><img src="images/dehors.jpg" alt=""><div><b>Autour de la maison</b><span>L'entrée, les deux côtés, la cour, la galerie et le spa : on marche sur le terrain, jusqu'au bord de la rue. Par la porte-patio de la galerie, on entre dans la maison, du côté du salon : un clic sur la porte, ou le bouton « Entrer : le salon ».</span></div></a>
+  <a class="carte" href="dehors/"><img src="images/dehors.jpg" alt=""><div><b>Autour de la maison</b><span>L'entrée, les deux côtés, la cour, la galerie et le spa : on marche sur le terrain, jusqu'au bord de la rue. On entre dans la maison par la porte d'entrée ou par la porte-patio de la galerie : un clic sur la porte, ou le bouton « Entrer ».</span></div></a>
 </div>
 
 <h2>Photo à 360°</h2>
@@ -57,12 +58,12 @@
 </div>
 
 <ul class="notes">
-  <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; pour monter un escalier, cliquer une marche. Les boutons en haut à gauche mènent d'un lieu à l'autre.</li>
+  <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; pour monter l'escalier de la galerie ou du perron, cliquer une marche. Une porte se franchit d'un clic sur elle. Les boutons en haut à gauche mènent d'un lieu à l'autre.</li>
   <li>Le bouton « Accueil » de chaque page ramène ici.</li>
   <li>Sur un téléphone : la visite à pied s'allège d'elle-même ; préférer tout de même le Wi-Fi.</li>
-  <li>Dehors : la rue, les haies, les arbres et les voisins sont une mise en scène. On entre par la porte-patio de la galerie : un clic sur la porte, ou le bouton « Entrer : le salon ». Pour ressortir : le bouton « Dehors : la galerie », ou, face à la porte, un clic sur elle ou au sol à son pied. La porte d'entrée s'ouvrira avec le vestibule.</li>
+  <li>Dehors : la rue, les haies, les arbres et les voisins sont une mise en scène. On entre par la porte d'entrée ou par la porte-patio de la galerie : un clic sur la porte, ou le bouton « Entrer ». Pour ressortir : le bouton « Dehors », ou, face à la porte, un clic sur elle ou au sol à son pied.</li>
   <li>D'une pièce à l'autre, et entre le dehors et le dedans, la page se recharge : une dizaine de secondes. Si elle reste sur « Chargement », elle se recharge d'elle-même.</li>
-  <li>Ce qui n'y est pas encore : le vestibule, l'étage, le sous-sol, les escaliers et le garage.</li>
+  <li>Ce qui n'y est pas encore : l'étage, le sous-sol et le garage. L'escalier de la maison se voit, mais on ne le monte pas encore.</li>
 </ul>
 </main>
 </body>
