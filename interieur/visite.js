@@ -223,7 +223,7 @@ let M = null, bvh = null, solY = 0, pret = false, sale = true;
 // LES BLOCS (outils/patch_blocs.py) : la cle « bloc » du manifeste nomme les espaces d un meme etage (le rez-de-chaussee ; le garage et la salle de jeux). Apres la premiere image, la
 // page charge les autres espaces du bloc et les garde : passer de l un a l autre ne recharge plus rien. PIECES : ce qu un espace pret a en propre (son reflet, sa collision) ; ACTIFS :
 // les morceaux montres dans l espace ou l on est ; « installer » remet d un coup l etat d un espace. « ?bloc=0 » : une piece a la fois, comme avant.
-let PORTES = null;          // (portes.js ea890ecf) les vantaux qui s ouvrent au clic
+let PORTES = null;          // (portes.js 88e23c6a) les vantaux qui s ouvrent au clic
 let BLOC = null, COMP = null, ACTIFS = new Set(), installer = null, enAttente = null, choisirLointain = null; const PIECES = {};
 // (les portes vitrees, outils/patch_vitrees.py) la vitre d une porte reste un panneau blanc uni tant que tout ce qu on voit d ici n est pas monte : sinon elle montrerait le jardin a la place de la piece d en face
 const vitrer = () => { const la = [...ACTIFS].every((X) => X.groupe); for (const X of ACTIFS) if (X.vitrees && X.groupe) X.groupe.traverse((o) => { if (/^attente_vitree_/.test(o.name)) o.visible = !la; else if (/^x_vitree_/.test(o.name)) o.visible = la; }); };
@@ -644,7 +644,7 @@ function tenir(p) { if (!tenu.length) return; const fx = p.x / PO, fy = -p.z / P
   for (const r of tenu) { const cx = Math.min(Math.max(fx, r[0]), r[2]), cy = Math.min(Math.max(fy, r[1]), r[3]), d = (cx - fx) * (cx - fx) + (cy - fy) * (cy - fy); if (!mieux || d < mieux[0]) mieux = [d, cx, cy]; }
   if (mieux[0] > 0) { p.x = mieux[1] * PO; p.z = -mieux[2] * PO; } }
 function noteSuite(texte, lien) { let d = document.getElementById('suite'); if (!texte) { if (d) d.remove(); return; }
-  if (!d) { d = document.createElement('div'); d.id = 'suite'; d.className = 'ui'; d.style.cssText = 'left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;text-align:center;font-size:13px;line-height:1.4;background:rgba(20,20,20,.55);border-radius:8px;padding:7px 14px;pointer-events:none'; document.body.appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'suite'; d.className = 'ui'; d.style.cssText = 'left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;text-align:center;font-size:13px;line-height:1.4;background:rgba(20,20,20,.26);text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7);border-radius:8px;padding:7px 14px;pointer-events:none'; document.body.appendChild(d); }
   d.textContent = texte;
   if (lien) { const a = document.createElement('a'); a.href = location.href; a.textContent = 'Recharger la page'; a.style.cssText = 'color:#fff;text-decoration:underline;cursor:pointer;pointer-events:auto'; a.addEventListener('click', (ev) => { ev.preventDefault(); location.reload(); }); d.appendChild(a); } }
 function dansLaZone(p) {          // la limite invisible de l'essai (pouces du plan)
@@ -803,7 +803,7 @@ function lever(e) {          // (le clic dans un escalier)
   // porte (le rectangle du seuil elargi de 14 po, de 20 po a 8 pi du sol) et la porte est VUE — rien de visible n'est touche avant ce volume (un meuble bas
   // de la collision, plus gros que ce qu'on voit, ne compte pas : on regarde la geometrie affichee). On y va alors en deux temps : d'abord l'arrivee de
   // cette porte, dans son axe, a 35 po en dedans, puis le seuil. La marche contourne ou s'arrete, mais ne reste pas sans reponse.
-  if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue;
+  if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue; if (PORTES && PORTES.barre(pv.lieu)) continue;
     const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]);
     // Ajout local du relecteur : de TOUT PRES (l oeil deja dans ce volume elargi), « intersectBox » rend le point de SORTIE, derriere la porte, et le clic etait perdu. On vise alors le volume du seuil lui-meme, sans les 14 po.
     const bq = bp.containsPoint(o) ? new THREE.Box3().setFromPoints([versPage(w[0], w[1], M.sol + 20), versPage(w[2], w[3], M.sol + 96)]) : bp, pt2 = bq.containsPoint(o) ? null : viseur.ray.intersectBox(bq, new THREE.Vector3());

@@ -10,39 +10,41 @@
   canvas#vue { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
   canvas#vue.vise { cursor: pointer; }
   canvas#vue.tire { cursor: grabbing; }
-  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; width: max-content; max-width: 92vw; box-sizing: border-box; }
+  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .2); text-shadow: 0 0 3px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; width: max-content; max-width: 92vw; box-sizing: border-box; }
   #nom { top: 12px; font-size: 16px; font-weight: 600; max-width: calc(100vw - 290px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #nom small { display: block; font-size: 12px; font-weight: 400; opacity: .82; }
   #attente { top: 45%; font-size: 17px; z-index: 3; }
   #voile { position: fixed; inset: 0; background: #1c1c1c; opacity: 0; pointer-events: none; transition: opacity .22s; }
   #voile.mis { opacity: 1; }
   #ronds { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-  #ronds span { position: absolute; left: 0; top: 0; color: #fff; background: rgba(30, 30, 30, .62); border-radius: 5px; padding: 2px 8px 3px; font-size: 13px; line-height: 17px; white-space: nowrap; }
-  #ronds span.vise { background: rgba(20, 90, 60, .92); }
+  #ronds span { position: absolute; left: 0; top: 0; color: #fff; background: rgba(30, 30, 30, .24); text-shadow: 0 0 3px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); border-radius: 5px; padding: 2px 8px 3px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+  #ronds span.vise { background: rgba(20, 90, 60, .6); }
   #aide { bottom: 128px; transition: opacity .6s; }
   #aide.efface { opacity: 0; }
-  .b { position: fixed; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font: inherit; font-size: 14px; line-height: 19px; cursor: pointer; text-decoration: none; }
+  .b { position: fixed; background: rgba(30, 30, 30, .16); color: #fff; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); text-shadow: 0 0 3px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); border-radius: 5px; padding: 8px 13px; font: inherit; font-size: 14px; line-height: 19px; cursor: pointer; text-decoration: none; }
   #face { left: 12px; top: 12px; }
-  #casque { left: 12px; top: 54px; background: rgba(20, 90, 60, .85); }
+  #casque { left: 12px; top: 54px; background: rgba(20, 90, 60, .34); }
   #casque[hidden], #gyro[hidden], #lunettes[hidden], #finir[hidden], #tourner[hidden] { display: none; }
   #gyro { left: 12px; top: 54px; }
-  #gyro[aria-pressed="true"] { background: rgba(20, 90, 60, .92); }
+  #gyro[aria-pressed="true"] { background: rgba(20, 90, 60, .5); }
   #lunettes { left: 12px; top: 96px; }
   body.vr .b:not(#finir), body.vr .mot:not(#tourner), body.vr #bande, body.vr #choix, body.vr #ronds { display: none; }
   #finir { left: 50%; top: 8px; transform: translateX(-50%); z-index: 4; opacity: .8; }
   #tourner { top: 58%; z-index: 4; font-size: 16px; }
   #plein { right: 12px; top: 12px; }
   #accueil { right: 12px; top: 54px; }
-  #choix { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: rgba(30, 30, 30, .72); border-radius: 7px; }
+  #choix { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: rgba(30, 30, 30, .22); text-shadow: 0 0 3px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); border-radius: 7px; }
   #choix[hidden] { display: none; }
   #choix button { background: transparent; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; font: inherit; font-size: 14px; line-height: 19px; white-space: nowrap; cursor: pointer; }
-  #choix button[aria-pressed="true"] { background: #fff; color: #1c1c1c; font-weight: 600; }
+  #choix button[aria-pressed="true"] { background: rgba(255, 255, 255, .62); color: #1c1c1c; text-shadow: none; font-weight: 600; }
   #choix.attend button[aria-pressed="true"] { opacity: .6; }
-  #bande { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 10px; background: rgba(20, 20, 20, .55); scrollbar-width: thin; scrollbar-color: #888 transparent; }
-  #bande button { flex: 0 0 auto; width: 128px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(30, 30, 30, .8); color: #fff; font: inherit; font-size: 12.5px; line-height: 17px; cursor: pointer; overflow: hidden; text-align: center; }
+  #bande { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 10px; background: rgba(20, 20, 20, .1); text-shadow: 0 0 3px rgba(0,0,0,.85), 0 1px 2px rgba(0,0,0,.7); scrollbar-width: thin; scrollbar-color: #888 transparent; }
+  #bande button { flex: 0 0 auto; width: 128px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(30, 30, 30, .3); color: #fff; font: inherit; font-size: 12.5px; line-height: 17px; cursor: pointer; overflow: hidden; text-align: center; }
   #bande .etage { flex: 0 0 auto; align-self: center; color: #fff; font-size: 12.5px; line-height: 15px; max-width: 74px; padding: 0 2px 0 8px; border-left: 1px solid rgba(255, 255, 255, .35); }
   #bande .etage:first-child { border-left: 0; padding-left: 0; }
-  #bande button img { display: block; width: 100%; height: 70px; object-fit: cover; }
+  #bande button img { display: block; width: 100%; height: 70px; object-fit: cover; opacity: .62; transition: opacity .2s; }
+  #bande button[aria-current="true"] img { opacity: .95; }
+  @media (hover: hover) { #bande button:hover img { opacity: 1; } .b:hover { background: rgba(30, 30, 30, .5); } }
   #bande button span { display: block; padding: 3px 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #bande button[aria-current="true"] { border-color: #7fd0a8; }
   button:focus-visible, a:focus-visible { outline: 3px solid #9fe0c0; outline-offset: 1px; }
