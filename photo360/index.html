@@ -24,7 +24,13 @@
   .b { position: fixed; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font: inherit; font-size: 14px; line-height: 19px; cursor: pointer; text-decoration: none; }
   #face { left: 12px; top: 12px; }
   #casque { left: 12px; top: 54px; background: rgba(20, 90, 60, .85); }
-  #casque[hidden] { display: none; }
+  #casque[hidden], #gyro[hidden], #lunettes[hidden], #finir[hidden], #tourner[hidden] { display: none; }
+  #gyro { left: 12px; top: 54px; }
+  #gyro[aria-pressed="true"] { background: rgba(20, 90, 60, .92); }
+  #lunettes { left: 12px; top: 96px; }
+  body.vr .b:not(#finir), body.vr .mot:not(#tourner), body.vr #bande, body.vr #choix, body.vr #ronds { display: none; }
+  #finir { left: 50%; top: 8px; transform: translateX(-50%); z-index: 4; opacity: .8; }
+  #tourner { top: 58%; z-index: 4; font-size: 16px; }
   #plein { right: 12px; top: 12px; }
   #accueil { right: 12px; top: 54px; }
   #choix { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: rgba(30, 30, 30, .72); border-radius: 7px; }
@@ -40,7 +46,7 @@
   #bande button span { display: block; padding: 3px 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #bande button[aria-current="true"] { border-color: #7fd0a8; }
   button:focus-visible, a:focus-visible { outline: 3px solid #9fe0c0; outline-offset: 1px; }
-  @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } #choix { top: 154px; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
+  @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } body.tel #nom { top: 138px; } #choix { top: 154px; } body.tel #choix { top: 196px; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
   @media (max-height: 420px) { #choix { top: 62px; } #choix button { padding: 4px 10px; font-size: 13px; } #bande button { width: 92px; font-size: 11.5px; } #bande button img { height: 40px; } #aide { bottom: 88px; } }
 </style>
 </head>
@@ -53,6 +59,10 @@
 <div id="aide" class="mot"><span id="gestes">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.</span><br><span id="mot_rond">Un rond blanc au sol : touchez-le pour passer à la photo voisine.<br></span>Maquette préliminaire, d'après un plan sans sceau.</div>
 <button id="face" class="b">Revenir en face</button>
 <button id="casque" class="b" hidden>Casque (relief)</button>
+<button id="gyro" class="b" aria-pressed="false" hidden>Gyroscope</button>
+<button id="lunettes" class="b" hidden>Lunettes VR</button>
+<button id="finir" class="b" hidden>Quitter</button>
+<div id="tourner" class="mot" hidden>Tournez le téléphone sur le côté, puis glissez-le dans les lunettes.</div>
 <button id="plein" class="b">Plein écran</button>
 <a id="accueil" class="b" href="../">Accueil</a>
 <div id="choix" role="group" aria-label="Ce que montre la photo" hidden><button type="button" data-v="plan">Selon le plan</button><button type="button" data-v="decor">Idée de décor</button></div>
@@ -72,12 +82,13 @@ let lon = FACE, lat = 0, champ = 72, a_dessiner = true, ici = -1, voulu = -1, ma
 const mono = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x1c1c1c })); monde.add(mono);
 const tactile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 if (tactile) $('gestes').textContent = 'Glissez pour regarder tout autour, en haut et en bas. Deux doigts : approcher ou reculer.';
-function cadrer() { if (rendu.xr.isPresenting) return; const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; }
+function cadrer() { if (rendu.xr.isPresenting) return; const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; if (deux) $('tourner').hidden = l > h; }
 function dessiner() {
   if (rendu.xr.isPresenting) { rendu.render(scene, cam); return; }          // dans le casque : la tete commande, on dessine toujours
   if (marche) { const k = Math.min(1, (performance.now() - marche.t) / marche.ms), e = 1 - (1 - k) * (1 - k); champ = marche.c0 + (marche.c1 - marche.c0) * e; lon = marche.l0 + (marche.l1 - marche.l0) * e * 0.5; a_dessiner = true; if (k >= 1) marche = null; }
-  if (!a_dessiner) return; a_dessiner = false;
+  if (!a_dessiner) return; a_dessiner = false; if (deux) { dessinerDeux(); return; }
   lat = Math.max(-89, Math.min(89, lat)); cam.fov = champ; cam.updateProjectionMatrix();
+  if (gyro.mis && gyro.lu) { cam.position.set(0, 0, 0); cam.quaternion.copy(regardTelephone()); cam.updateMatrixWorld(); rendu.render(scene, cam); suivre(); return; }
   const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon);
   cam.position.set(0, 0, 0); cam.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
   rendu.render(scene, cam); suivre();
@@ -118,7 +129,7 @@ function viser(g) {
 }
 function passer(g) {          // vers la photo voisine : un pas dans cette direction, puis la photo, le regard tourne du meme cote du plan
   const p = PHOTOS[ici], q = PHOTOS[g.userData.k], but = Math.atan2(-g.position.z, -g.position.x) / RAD; let d = (but - (lon - FACE)) % 360; if (d > 180) d -= 360; if (d < -180) d += 360;
-  marche = { t: performance.now(), ms: 260, c0: champ, c1: champ * 0.8, l0: lon, l1: lon + (Math.abs(d) < 60 ? d : 0) }; a_dessiner = true;
+  marche = { t: performance.now(), ms: 260, c0: champ, c1: champ * 0.8, l0: lon, l1: lon + (!gyro.mis && Math.abs(d) < 60 ? d : 0) }; a_dessiner = true;
   montrer(g.userData.k, () => ({ cap: p.cap + (lon - FACE), champ: marche ? marche.c0 : Math.max(60, champ / 0.8), lat: ouvre(PHOTOS[g.userData.k]).lat + (lat - ouvre(p).lat) * 0.5 }));
 }
 
@@ -161,7 +172,7 @@ function montrer(i, suite) {          // suite() : le regard a garder ({ cap du 
     if (voulu !== i) { t.dispose(); return; }
     regler(t); window.__image = f;
     const m = mono.material, avant = m.map; m.map = t; m.color.set(0xffffff); if (!avant) m.needsUpdate = true; else avant.dispose();
-    const garde = suite && PHOTOS[i].cap !== undefined ? suite() : null, o = ouvre(PHOTOS[i]); marche = null; lon = garde ? FACE + garde.cap - PHOTOS[i].cap : FACE + o.lon; lat = garde ? garde.lat : o.lat; champ = garde ? garde.champ : o.champ;
+    const garde = suite && PHOTOS[i].cap !== undefined ? suite() : null, o = ouvre(PHOTOS[i]); marche = null; lon = garde ? FACE + garde.cap - PHOTOS[i].cap : FACE + o.lon; lat = garde ? garde.lat : o.lat; champ = garde ? garde.champ : o.champ; calerTelephone();
     ici = i; clearTimeout(delai); $('attente').style.display = 'none'; $('voile').classList.remove('mis'); zone.style.visibility = ''; poserRonds(i); $('mot_rond').hidden = !ronds.children.length; a_dessiner = true; avance(i); if (f !== imageDe(PHOTOS[i])) rafraichir(i);
     const q = new URLSearchParams(location.search); q.set('photo', PHOTOS[i].id); history.replaceState(null, '', location.pathname + '?' + q.toString());
     window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize]; window.__photo = PHOTOS[i].id;
@@ -175,6 +186,79 @@ function avance(i) {          // les photos voisines, d'avance dans la reserve d
   (async () => { for (const q of L) { await new Promise((r) => setTimeout(r, 1200)); if (ici !== i) return; venues.add(q.id); try { await (await fetch(imageDe(q), { priority: 'low' })).blob(); } catch (e) { venues.delete(q.id); } } })();
 }
 
+// LE TELEPHONE COMMANDE LE REGARD (son gyroscope) : on le tourne, la photo suit. Le doigt garde le tour (a gauche, a droite) et l'approche. Sur un iPhone, le navigateur demande d'abord la permission.
+// Le tour de depart est cale sur ce que l'on regardait : le bouton ne fait pas sauter la photo.
+const gyro = { mis: false, lu: false, cap: 0, q: new THREE.Quaternion(), douce: new THREE.Quaternion(), brute: null, mode: 'absent' }, eul = new THREE.Euler(), qEcran = new THREE.Quaternion(), qDevant = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), qTour = new THREE.Quaternion(), axeY = new THREE.Vector3(0, 1, 0), axeZ = new THREE.Vector3(0, 0, 1), dir = new THREE.Vector3();
+const tourEcran = () => { const a = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation || 0; return a * RAD; };
+function poseTelephone() { const b = gyro.brute; eul.set(b.beta * RAD, b.alpha * RAD, -b.gamma * RAD, 'YXZ'); gyro.q.setFromEuler(eul).multiply(qDevant).multiply(qEcran.setFromAxisAngle(axeZ, -tourEcran())); return gyro.q; }
+function regardTelephone() { return new THREE.Quaternion().copy(qTour.setFromAxisAngle(axeY, gyro.cap)).multiply(gyro.douce); }
+const lonDe = (q) => { dir.set(0, 0, -1).applyQuaternion(q); return { lon: Math.atan2(dir.z, dir.x) / RAD, lat: Math.asin(Math.max(-1, Math.min(1, dir.y))) / RAD }; };          // (la meme convention que « dessiner »)
+function tourner(e) {
+  if (e.alpha === null || e.beta === null || e.gamma === null || e.alpha === undefined) return; gyro.brute = { alpha: e.alpha, beta: e.beta, gamma: e.gamma }; poseTelephone();
+  if (!gyro.lu) { gyro.lu = true; gyro.douce.copy(gyro.q); gyro.cap = 0; gyro.cap = -(lon - lonDe(regardTelephone()).lon) * RAD; }          // le tour qui garde le regard ou il etait
+  const a = gyro.douce.angleTo(gyro.q); gyro.douce.slerp(gyro.q, Math.min(1, 0.35 + a * 6));          // le tremblement de la main s'efface, un vrai mouvement passe tout droit
+  const r = lonDe(regardTelephone()); if (!tire) { let d = (r.lon - lon) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; lon += d; lat = r.lat; } a_dessiner = true;
+}
+function calerTelephone() { if (gyro.lu) { const r = lonDe(regardTelephone()); gyro.cap -= (lon - r.lon) * RAD; a_dessiner = true; } }          // le doigt, ou « Revenir en face », a tourne le regard : le telephone repart de la
+async function mettreGyro(oui) {
+  if (oui === gyro.mis) return true; const b = $('gyro');
+  if (oui) {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { let r = 'denied'; try { r = await DeviceOrientationEvent.requestPermission(); } catch (e) { r = String(e); } if (r !== 'granted') { b.textContent = 'Gyroscope : refusé'; dire('Le téléphone a refusé l’accès au mouvement. Fermez cet onglet, rouvrez la page et touchez « Autoriser ».'); return false; } }
+    gyro.lu = false; gyro.mis = true; window.addEventListener('deviceorientation', tourner); b.setAttribute('aria-pressed', 'true');
+    setTimeout(() => { if (gyro.mis && !gyro.lu) { mettreGyro(false); b.textContent = 'Gyroscope : absent'; dire('Ce téléphone ne donne pas son mouvement au navigateur. Glissez du doigt pour regarder.'); if (deux) lunettes(false); } }, 2500);
+  } else { gyro.mis = false; window.removeEventListener('deviceorientation', tourner); b.setAttribute('aria-pressed', 'false'); a_dessiner = true; }
+  return true;
+}
+let motPasse = 0; function dire(mot) { const a = $('attente'); a.textContent = mot; a.style.display = ''; clearTimeout(motPasse); motPasse = setTimeout(() => { if (a.textContent === mot) a.style.display = 'none'; }, 5200); }
+
+// LES LUNETTES : un telephone glisse dans des lunettes (carton ou plastique). L'ecran se coupe en deux, un oeil par moitie ; le telephone commande le regard. Une photo en relief montre a chaque oeil son image ; les autres, la meme aux deux.
+// Toucher l'ecran (le bouton des lunettes) : vers le rond que l'on regarde, sinon la photo suivante.
+// Chaque moitie est dessinee pour la lentille qui est devant : centree sur elle (64 mm d'un oeil a l'autre ; un point de l'ecran d'un telephone mesure 0,16 mm) et bombee a l'inverse de ce qu'elle deforme (le modele « Cardboard » :
+// tan(angle vu) = r (1 + k1 r2 + k2 r4), r : la distance au centre de la lentille sur les 39 mm qui la separent de l'ecran). La photo est lue directement, point par point : rien n'est dessine deux fois.
+let deux = false, veille = null; const LENTILLE = { ecart: 64, distance: 39, k1: 0.34, k2: 0.55, mm: 0.16 }, sceneDeux = new THREE.Scene(), camDeux = new THREE.Camera(), VIDE = new THREE.Vector4(0, 0, 0, 0);
+const mDeux = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false,
+  uniforms: { image: { value: null }, relief: { value: 0 }, taille: { value: new THREE.Vector2(1, 1) }, tete: { value: new THREE.Matrix3() }, foyer: { value: 244 }, demi: { value: 200 }, k: { value: new THREE.Vector2(LENTILLE.k1, LENTILLE.k2) }, ronds: { value: Array.from({ length: 8 }, () => VIDE.clone()) }, vise: { value: -1 } },
+  vertexShader: 'void main() { gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
+  fragmentShader: `uniform sampler2D image; uniform float relief, foyer, demi; uniform vec2 taille, k; uniform mat3 tete; uniform vec4 ronds[ 8 ]; uniform int vise;
+void main() {
+  vec2 p = gl_FragCoord.xy; float droit = step( taille.x * 0.5, p.x ), signe = droit * 2.0 - 1.0; vec2 c = vec2( taille.x * 0.5 + signe * demi, taille.y * 0.5 ), q = ( p - c ) / foyer; float r2 = dot( q, q ), g = 1.0 + k.x * r2 + k.y * r2 * r2;
+  vec3 d = normalize( tete * vec3( q * g, - 1.0 ) ), o = tete * vec3( signe * 0.0325, 0.0, 0.0 );
+  vec2 uv = vec2( atan( d.z, d.x ) / 6.283185307 , 0.5 + asin( clamp( d.y, - 1.0, 1.0 ) ) / 3.141592654 ); uv.x = fract( uv.x ); if ( relief > 0.5 ) uv.y = clamp( uv.y, 0.0006, 0.9994 ) * 0.5 + 0.5 * ( 1.0 - droit );
+  vec2 dx = dFdx( uv ), dy = dFdy( uv ); dx.x -= floor( dx.x + 0.5 ); dy.x -= floor( dy.x + 0.5 ); dx = clamp( dx, - 0.01, 0.01 ); dy = clamp( dy, - 0.01, 0.01 ); vec3 rvb = textureGrad( image, uv, dx, dy ).rgb;
+  for ( int i = 0; i < 8; i ++ ) { vec4 m = ronds[ i ]; if ( m.w <= 0.0 || abs( d.y ) < 1e-4 ) continue; float t = ( m.y - o.y ) / d.y; if ( t <= 0.0 ) continue; float e = length( ( o + d * t ).xz - m.xz ) / m.w, f = max( fwidth( e ), 1e-4 ); if ( e > 1.0 + f ) continue; vec3 teinte = i == vise ? vec3( 0.27, 0.76, 0.49 ) : vec3( 1.0 ); float a = mix( i == vise ? 0.5 : 0.22, 0.92, smoothstep( 0.74 - f, 0.74 + f, e ) ) * ( 1.0 - smoothstep( 1.0 - f, 1.0 + f, e ) ); rvb = mix( rvb, teinte, a ); }
+  float bord = smoothstep( 0.0, 3.0, abs( p.x - taille.x * 0.5 ) ) * ( 1.0 - smoothstep( 1.25, 1.42, sqrt( r2 ) ) ); gl_FragColor = vec4( rvb * bord, 1.0 );
+  #include <colorspace_fragment>
+}` });
+{ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const m = new THREE.Mesh(g, mDeux); m.frustumCulled = false; sceneDeux.add(m); }
+const m4 = new THREE.Matrix4(), rondVise = (q) => { const v = new THREE.Vector3(0, 0, -1).applyQuaternion(q); let k = -1, a0 = 14 * RAD; ronds.children.forEach((m, i) => { const a = m.position.angleTo(v); if (a < a0) { a0 = a; k = i; } }); return k; };          // le rond le plus pres du regard, a moins de 14 degres
+function dessinerDeux() {
+  if (ici < 0) return; const l = window.innerWidth, h = window.innerHeight, n = rendu.getPixelRatio(), q = gyro.lu ? regardTelephone() : cam.quaternion, U = mDeux.uniforms, avec = !!PHOTOS[ici].relief;
+  if (avec && reliefDe !== ici && reliefVoulu !== ici) chargerRelief(ici, 4096).then(() => { a_dessiner = true; }, () => {});
+  const oui = avec && relief && reliefDe === ici; U.image.value = oui ? relief.userData.mat.map : mono.material.map; U.relief.value = oui ? 1 : 0; U.taille.value.set(l * n, h * n); U.tete.value.setFromMatrix4(m4.makeRotationFromQuaternion(q)); U.foyer.value = LENTILLE.distance / LENTILLE.mm * n; U.demi.value = LENTILLE.ecart / 2 / LENTILLE.mm * n;
+  U.ronds.value.forEach((v, i) => { const m = ronds.children[i]; if (m) v.set(m.position.x, m.position.y, m.position.z, m.userData.r); else v.copy(VIDE); }); U.vise.value = rondVise(q); rendu.render(sceneDeux, camDeux); window.__casque.deux = oui ? 'relief' : 'la meme image aux deux yeux';
+}
+async function lunettes(oui) {
+  if (oui === deux) return;
+  if (oui) {
+    if (!await mettreGyro(true)) return; deux = true; marche = null; document.body.classList.add('vr'); $('finir').hidden = false; $('aide').classList.add('efface'); viser(null);
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* (un iPhone : la page reste dans son onglet) */ }
+    try { await screen.orientation.lock('landscape'); } catch (e) { /* (on demande de le tourner a la main) */ }
+    try { veille = await navigator.wakeLock.request('screen'); } catch (e) { veille = null; }          // l'ecran ne s'eteint pas dans les lunettes
+    cadrer(); setTimeout(() => { if (deux) $('finir').style.opacity = 0.25; }, 4000);
+  } else {
+    deux = false; document.body.classList.remove('vr'); $('finir').hidden = true; $('finir').style.opacity = ''; $('tourner').hidden = true; if (veille) { veille.release().catch(() => {}); veille = null; }
+    try { screen.orientation.unlock(); } catch (e) { /* rien a rendre */ } if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); cadrer();
+  }
+  window.__lunettes = deux; a_dessiner = true;
+}
+function toucherLunettes() {          // le bouton des lunettes touche l'ecran
+  if (voulu !== ici || ici < 0) return; const p = PHOTOS[ici], g = ronds.children[rondVise(gyro.lu ? regardTelephone() : cam.quaternion)], k = g ? g.userData.k : (ici + 1) % PHOTOS.length; montrer(k, g && p.cap !== undefined ? () => ({ cap: p.cap + (lon - FACE), champ, lat }) : undefined);
+}
+document.addEventListener('fullscreenchange', () => { if (deux && !document.fullscreenElement) lunettes(false); });
+$('finir').addEventListener('click', () => lunettes(false)); $('lunettes').addEventListener('click', () => lunettes(true)); $('gyro').addEventListener('click', () => mettreGyro(!gyro.mis));
+if (tactile && window.isSecureContext && typeof DeviceOrientationEvent !== 'undefined') { $('gyro').hidden = false; $('lunettes').hidden = false; document.body.classList.add('tel'); $('gestes').textContent = 'Glissez pour regarder tout autour. Deux doigts : approcher ou reculer. « Gyroscope » : la photo suit le téléphone.'; }
+if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => { cadrer(); if (gyro.lu) { poseTelephone(); gyro.douce.copy(gyro.q); calerTelephone(); } });
+
 // Regarder : un doigt ou la souris tourne ; deux doigts ou la molette approchent.
 let tire = null, pince = null, touche = null; const doigts = new Map();
 const ecart = () => { const p = [...doigts.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; };
@@ -185,15 +269,16 @@ toile.addEventListener('pointerdown', (e) => {
 });
 toile.addEventListener('pointermove', (e) => {
   if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pince && doigts.size === 2) { champ = Math.max(25, Math.min(100, pince.champ * pince.d / ecart())); a_dessiner = true; return; }
+  if (pince && doigts.size === 2 && !deux) { champ = Math.max(25, Math.min(100, pince.champ * pince.d / ecart())); a_dessiner = true; return; }
   if (touche && Math.hypot(e.clientX - touche.x, e.clientY - touche.y) > 7) touche = null;
-  if (!tire) { if (e.pointerType === 'mouse') viser(sousLeDoigt(e.clientX, e.clientY)); return; } const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true;
+  if (deux) return;
+  if (!tire) { if (e.pointerType === 'mouse') viser(sousLeDoigt(e.clientX, e.clientY)); return; } const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; calerTelephone(); a_dessiner = true;
 });
 const lacher = (e) => {
   doigts.delete(e.pointerId); pince = null; tire = null; toile.classList.remove('tire');
   if (doigts.size === 1) { const p = [...doigts.values()][0]; tire = { x: p.x, y: p.y, lon, lat }; }
 };
-toile.addEventListener('pointerup', (e) => { const g = touche && performance.now() - touche.t < 600 && voulu === ici && ici >= 0 ? sousLeDoigt(e.clientX, e.clientY) : null; touche = null; lacher(e); if (g) passer(g); });
+toile.addEventListener('pointerup', (e) => { if (deux) { const oui = touche && performance.now() - touche.t < 900; touche = null; lacher(e); if (oui) toucherLunettes(); return; } const g = touche && performance.now() - touche.t < 600 && voulu === ici && ici >= 0 ? sousLeDoigt(e.clientX, e.clientY) : null; touche = null; lacher(e); if (g) passer(g); });
 toile.addEventListener('pointercancel', (e) => { touche = null; lacher(e); }); toile.addEventListener('pointerleave', () => viser(null));
 toile.addEventListener('wheel', (e) => { e.preventDefault(); champ = Math.max(25, Math.min(100, champ + e.deltaY * 0.03)); a_dessiner = true; }, { passive: false });
 window.addEventListener('keydown', (e) => {
@@ -202,7 +287,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'PageDown') montrer((voulu + 1) % PHOTOS.length); else if (e.key === 'PageUp') montrer((voulu + PHOTOS.length - 1) % PHOTOS.length); else return;
   e.preventDefault(); a_dessiner = true;
 });
-$('face').addEventListener('click', () => { const o = ouvre(PHOTOS[ici]); lon = FACE + o.lon; lat = o.lat; champ = o.champ; a_dessiner = true; });
+$('face').addEventListener('click', () => { const o = ouvre(PHOTOS[ici]); lon = FACE + o.lon; lat = o.lat; champ = o.champ; calerTelephone(); a_dessiner = true; });
 $('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
 setTimeout(() => $('aide').classList.add('efface'), 12000);
 
@@ -214,15 +299,15 @@ function demiSphere(haut) {
   return g;
 }
 let relief = null, reliefDe = -1, reliefVoulu = -1;
-async function texRelief(i) {          // la pleine taille si l'appareil la porte, sinon la meme image reduite a 4096
-  const max = rendu.capabilities.maxTextureSize, grand = max >= 5760 && (navigator.deviceMemory === undefined || navigator.deviceMemory >= 6);
+async function texRelief(i, plus) {          // la pleine taille si l'appareil la porte, sinon la meme image reduite a 4096 (« plus » : jamais davantage, pour un telephone dans des lunettes)
+  const max = rendu.capabilities.maxTextureSize, grand = !(plus <= 4096) && max >= 5760 && (navigator.deviceMemory === undefined || navigator.deviceMemory >= 6);
   const f = PHOTOS[i].relief || PHOTOS[i].image, r = await fetch(f); if (!r.ok) throw new Error(f + ' : ' + r.status); const n = Math.min(4096, max), b = await r.blob();
   let im; if (PHOTOS[i].relief) im = await createImageBitmap(b, Object.assign({ imageOrientation: 'flipY' }, grand ? {} : { resizeWidth: n, resizeHeight: n, resizeQuality: 'high' }));
   else { const un = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: n, resizeHeight: n / 2, resizeQuality: 'high' }), c = new OffscreenCanvas(n, n), x = c.getContext('2d'); x.drawImage(un, 0, 0); x.drawImage(un, 0, n / 2); un.close(); im = c.transferToImageBitmap(); }          // (son relief n'est pas encore fait : la meme image aux deux yeux)
   const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-async function chargerRelief(i) {
-  if (reliefDe === i) return relief; reliefVoulu = i; const t = await texRelief(i); if (reliefVoulu !== i) { t.dispose(); return relief; }
+async function chargerRelief(i, plus) {
+  if (reliefDe === i) return relief; reliefVoulu = i; const t = await texRelief(i, plus); if (reliefVoulu !== i) { t.dispose(); return relief; }
   if (!relief) {
     const mat = new THREE.MeshBasicMaterial({ map: t }), g = new THREE.Mesh(demiSphere(true), mat), d = new THREE.Mesh(demiSphere(false), mat);
     g.layers.set(1); d.layers.set(2);          // three.js montre la couche 1 a l'oeil gauche, la couche 2 a l'oeil droit
@@ -259,7 +344,7 @@ async function entrerCasque() {
 if (navigator.xr && navigator.xr.isSessionSupported) {
   navigator.xr.isSessionSupported('immersive-vr').then((oui) => {
     if (!oui) { window.__casque.etat = 'non offert par ce navigateur'; return; }
-    bCasque.hidden = false; window.__casque.etat = 'offert'; bCasque.addEventListener('click', entrerCasque);
+    bCasque.hidden = false; $('gyro').style.top = '96px'; $('lunettes').hidden = true; window.__casque.etat = 'offert'; bCasque.addEventListener('click', entrerCasque);
   }).catch(() => { window.__casque.etat = 'non offert par ce navigateur'; });
 }
 window.addEventListener('resize', cadrer); cadrer(); rendu.setAnimationLoop(dessiner);
@@ -267,6 +352,7 @@ window.__ronds = () => ronds.children.map((g) => { const e = ecran(g); return { 
 window.__etat = () => ({ photo: ici >= 0 ? PHOTOS[ici].id : null, cap: ici >= 0 && PHOTOS[ici].cap !== undefined ? ((PHOTOS[ici].cap + lon - FACE) % 360 + 360) % 360 : null, lat, champ });
 window.__regarder = (o, a, c) => { lon = FACE + o; lat = a; if (c) champ = c; a_dessiner = true; };
 window.__decor = (v) => { if (v !== undefined) choisirDecor(v); return { decor, image: window.__image, montre: !$('choix').hidden }; };          // (pour les essais)
+window.__gyro = () => ({ mis: gyro.mis, lu: gyro.lu, deux, lon, lat, vu: gyro.lu ? lonDe(regardTelephone()) : null });          // (pour les essais)
 window.__tourne = () => monde.rotation.y;          // (pour les essais : la rotation du monde dans le casque)
 window.__casque.sortir = () => { const s = rendu.xr.getSession(); if (s) s.end(); };
 marquerDecor(); montrer(Math.max(0, PHOTOS.findIndex((p) => p.id === Q.get('photo'))));
