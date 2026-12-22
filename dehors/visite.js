@@ -426,7 +426,7 @@ async function demarrer() {
   }
   else aller(M.lieux[0], false);
   // l'interface
-  voisinsPresents();
+  ouvrirGarage(false); voisinsPresents();
   for (const l of M.lieux) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => aller(l, true)); $('lieux').appendChild(b); }
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
@@ -447,7 +447,7 @@ async function demarrer() {
 
 // ------------------------------------------------------------------------------------------------ marcher
 const seg = new THREE.Line3(), boite = new THREE.Box3(), pt = new THREE.Vector3(), pc = new THREE.Vector3(), rayon = new THREE.Ray(), bas = new THREE.Vector3(0, -1, 0);
-let but = null, arrive = null, bloque = 0;          // la destination d'un clic ; ce qu'on appelle a l'arrivee ; le temps passe sans avancer
+let but = null, arrive = null, bloque = 0, mieux = Infinity;          // la destination d'un clic ; ce qu'on appelle a l'arrivee ; le temps passe sans avancer
 const touches = new Set();
 function dansLaZone(p) {          // la limite invisible de l'essai (pouces du plan)
   if (M.zone) {          // [dehors] le terrain : des polygones (pouces du plan) ; hors d'eux, le visiteur est ramene au bord le plus proche
@@ -523,7 +523,7 @@ function seuils(dx, dz) {
   });
 }
 async function franchir(p) {
-  const v = p.voisin, url = v.page + '?espace=' + encodeURIComponent(v.espace) + (v.lieu !== undefined && v.lieu !== null ? '&lieu=' + encodeURIComponent(v.lieu) : '');
+  const v = p.voisin, url = v.page + '?espace=' + encodeURIComponent(v.espace) + (v.lieu !== undefined && v.lieu !== null ? '&lieu=' + encodeURIComponent(v.lieu) : '') + (Q.has('leger') ? '&leger=' + encodeURIComponent(Q.get('leger')) : '');
   if (enPassage) return; enPassage = true; let la = false;
   try { la = (await fetch(v.page + 'donnees/' + v.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { la = false; }
   console.log('seuil ' + p.nom + ' : franchi au pas, vers ' + url + (la ? '' : ' ; le voisin manque : le seuil ne fait rien'));
@@ -539,11 +539,19 @@ function entrer(p) {
   if (!pres) { franchir(p); return; }
   allerVers(px, pz, (mot) => { if (mot !== 'interrompu') franchir(p); });
 }
+// [dehors] LE GARAGE OUVERT (mot 29 du relecteur) : quand le voisin « garage » repond, ses portes sont ouvertes dans la page du dedans ; du
+// dehors la page cache alors les vantaux (les noeuds nommes au manifeste, « garage_ouvert.cacher ») et montre le dedans du garage (le noeud
+// « garage_ouvert » : un panorama de Cycles plaque sur le relief du garage). Sans voisin, les portes restent fermees.
+function ouvrirGarage(voir) {
+  const g = M.garage_ouvert; if (!g) return;
+  scene.traverse((o) => { if (o.name === g.noeud) o.visible = voir; else if (g.cacher.includes(o.name)) o.visible = !voir; }); sale = true;
+}
 async function voisinsPresents() {          // au chargement : chaque voisin repond-il ? S'il repond, sa porte se clique et a son bouton au menu (« Entrer : ... »)
   const boutons = new Set();          // (un seul bouton par espace voisin : les deux portes de garage menent au meme garage)
   for (const p of (M.portes || [])) { if (!p.voisin) continue;
     try { p.la = (await fetch(p.voisin.page + 'donnees/' + p.voisin.espace + '.json', { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { p.la = false; }
     if (p.la && !boutons.has(p.voisin.espace)) { boutons.add(p.voisin.espace); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entrer : ' + (p.voisin.nom || p.voisin.espace); b.addEventListener('click', () => entrer(p)); $('lieux').appendChild(b); }
+    if (M.garage_ouvert && p.la && p.voisin.espace === M.garage_ouvert.espace && !M.garage_ouvert.ouvert) { M.garage_ouvert.ouvert = true; ouvrirGarage(true); console.log('garage ouvert : les portes de garage sont cachees, le dedans est montre'); }
     console.log('voisin de ' + p.nom + ' (' + p.voisin.espace + ') : ' + (p.la ? 'present : la porte se clique, bouton « Entrer : ' + (p.voisin.nom || p.voisin.espace) + ' »' : 'absent')); }
 }
 function finir(mot) { const f = arrive; but = null; arrive = null; bloque = 0; if (f) f(mot); }
@@ -559,12 +567,12 @@ function avancer(dt) {
     const ex = but.x - vue.pos.x, ez = but.z - vue.pos.z, e = Math.hypot(ex, ez), pas = Math.min(e, PAS * dt);
     if (e < 0.03) { finir('atteint'); return; }
     const fait = deplacer(ex / e * pas, ez / e * pas), reste = Math.hypot(but.x - vue.pos.x, but.z - vue.pos.z);
-    bloque = (e - reste) < 0.25 * pas ? bloque + dt : 0; sale = true;
+    if (reste < mieux - 0.25 * pas) { mieux = reste; bloque = 0; } else bloque += dt; sale = true;
     if (reste < 0.03) finir('atteint'); else if (bloque > 0.45) finir('arrete');
   }
 }
 function relacher() { if (vue.focale) { vue.site = Math.atan(vue.decentre * 36 / vue.focale); vue.focale = null; vue.decentre = 0; cadrer(); } }          // on quitte la pose d'une image fixe
-function allerVers(x, z, fin) { if (but) finir('interrompu'); relacher(); but = new THREE.Vector3(x, 0, z); arrive = fin || null; bloque = 0; }
+function allerVers(x, z, fin) { if (but) finir('interrompu'); relacher(); but = new THREE.Vector3(x, 0, z); arrive = fin || null; bloque = 0; mieux = Infinity; }
 
 // regarder : glisser ; avancer : un clic ou un toucher sur le plancher
 const doigts = new Map(); let glisse = 0;
@@ -673,6 +681,8 @@ function boucle(t) {
   requestAnimationFrame(boucle);
   const dt = Math.min(0.1, (t - avant) / 1000) * vite; avant = t;
   const n = Math.max(1, Math.round(vite)); for (let i = 0; i < n; i++) avancer(dt / n);
+  // Ajout local du relecteur (2026-12-21) : au nord du mur arriere du garage, les portes de devant ne se voient pas ; les vitres de l arriere y restent sombres (dehors v12).
+  { const g = M.garage_ouvert; if (g && g.ouvert) { const devant = -vue.pos.z / PO < -146; if (devant !== g.devant) { g.devant = devant; ouvrirGarage(devant); } } }
   adapter(t, Math.min(0.1, dt / vite));
   if (!sale) return; sale = false;
   poser(); sale = false; rendu.render(scene, cam);

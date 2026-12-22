@@ -111,6 +111,15 @@
     0.781313955783844,
     0.9207226634025574
    ]
+  },
+  {
+   "classe": "mur",
+   "l": 16,
+   "h": 128,
+   "rapport": 2,
+   "couleur": "etage_cage_coin_de_cage_c.webp",
+   "lumiere": "etage_cage_coin_de_cage_l.exr",
+   "coin_de_cage": "outils/corrections/coin_de_cage_2026-12-21"
   }
  ],
  "matieres": {
@@ -409,7 +418,7 @@
  "scene": "visite-b (branche claude/014-visite-b, partie de visite 1844498) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite",
  "voisins": [],
  "fichiers": {
-  "etage_cage.glb": 1489184,
+  "etage_cage.glb": 1580948,
   "table_6800_a.bin": 331776,
   "table_6800_b.bin": 331776,
   "etage_cage_c00.webp": 800698,
@@ -424,21 +433,23 @@
   "etage_cage_c03_m.webp": 16548,
   "etage_cage_c04_m.webp": 126,
   "etage_cage_c05_m.webp": 38768,
-  "etage_cage_l00_l.exr": 1415199,
-  "etage_cage_l01_l.exr": 534501,
-  "etage_cage_l02_l.exr": 488756,
-  "etage_cage_l03_l.exr": 95284,
-  "etage_cage_l04_l.exr": 9447,
-  "etage_cage_l05_l.exr": 705536,
-  "etage_cage_l00.exr": 4249825,
-  "etage_cage_l01.exr": 1468093,
-  "etage_cage_l02.exr": 1497924,
-  "etage_cage_l03.exr": 288729,
-  "etage_cage_l04.exr": 21835,
-  "etage_cage_l05.exr": 2007818
+  "etage_cage_l00_l.exr": 394068,
+  "etage_cage_l01_l.exr": 628472,
+  "etage_cage_l02_l.exr": 608355,
+  "etage_cage_l03_l.exr": 70605,
+  "etage_cage_l04_l.exr": 4268,
+  "etage_cage_l05_l.exr": 708012,
+  "etage_cage_l00.exr": 638862,
+  "etage_cage_l01.exr": 1275056,
+  "etage_cage_l02.exr": 1324521,
+  "etage_cage_l03.exr": 149467,
+  "etage_cage_l04.exr": 9082,
+  "etage_cage_l05.exr": 1119939,
+  "etage_cage_coin_de_cage_c.webp": 44,
+  "etage_cage_coin_de_cage_l.exr": 1821
  },
  "empreintes": {
-  "etage_cage.glb": "6bfb35c5",
+  "etage_cage.glb": "e686ead3",
   "table_6800_a.bin": "77228756",
   "table_6800_b.bin": "633bfb8d",
   "etage_cage_c00.webp": "6fd2eb56",
@@ -453,17 +464,19 @@
   "etage_cage_c03_m.webp": "7681ba57",
   "etage_cage_c04_m.webp": "0788224f",
   "etage_cage_c05_m.webp": "72d9998b",
-  "etage_cage_l00_l.exr": "7fbc156f",
-  "etage_cage_l01_l.exr": "95026d75",
-  "etage_cage_l02_l.exr": "0b75cffd",
-  "etage_cage_l03_l.exr": "05554777",
-  "etage_cage_l04_l.exr": "f7bc009e",
-  "etage_cage_l05_l.exr": "c6c7637e",
-  "etage_cage_l00.exr": "9be11a84",
-  "etage_cage_l01.exr": "63be4005",
-  "etage_cage_l02.exr": "0cc72ab2",
-  "etage_cage_l03.exr": "0852e9b0",
-  "etage_cage_l04.exr": "00dfcf8e",
-  "etage_cage_l05.exr": "8d649761"
+  "etage_cage_l00_l.exr": "1c4e4d8d",
+  "etage_cage_l01_l.exr": "8898b15a",
+  "etage_cage_l02_l.exr": "44937aab",
+  "etage_cage_l03_l.exr": "b0dcee98",
+  "etage_cage_l04_l.exr": "42a187a7",
+  "etage_cage_l05_l.exr": "c9c8ac24",
+  "etage_cage_l00.exr": "036a4612",
+  "etage_cage_l01.exr": "e76ee543",
+  "etage_cage_l02.exr": "f4d171cc",
+  "etage_cage_l03.exr": "9ede3571",
+  "etage_cage_l04.exr": "fb20f359",
+  "etage_cage_l05.exr": "9045f880",
+  "etage_cage_coin_de_cage_c.webp": "44132ab0",
+  "etage_cage_coin_de_cage_l.exr": "88314fda"
  }
 }

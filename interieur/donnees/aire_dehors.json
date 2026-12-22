@@ -283,8 +283,8 @@
   "table_b.bin": 331776,
   "aire_dehors_c00.webp": 1332870,
   "aire_dehors_c00_l.webp": 296430,
-  "aire_dehors_l00.exr": 3738782,
-  "aire_dehors_l00_l.exr": 1292969
+  "aire_dehors_l00.exr": 3175600,
+  "aire_dehors_l00_l.exr": 1534375
  },
  "empreintes": {
   "aire_dehors.glb": "becda44f",
@@ -292,7 +292,7 @@
   "table_b.bin": "278d14c4",
   "aire_dehors_c00.webp": "64ae84d7",
   "aire_dehors_c00_l.webp": "58115ab0",
-  "aire_dehors_l00.exr": "7dad42d7",
-  "aire_dehors_l00_l.exr": "ed836897"
+  "aire_dehors_l00.exr": "0b93f3e7",
+  "aire_dehors_l00_l.exr": "7abe8e6c"
  }
 }

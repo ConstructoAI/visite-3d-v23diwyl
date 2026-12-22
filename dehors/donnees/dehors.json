@@ -1196,7 +1196,7 @@
     -832.0,
     -24.0
    ],
-   "z": -47
+   "z": -53
   },
   {
    "nom": "P102",
@@ -1213,7 +1213,55 @@
     -832.0,
     -24.0
    ],
+   "z": -53
+  },
+  {
+   "nom": "P106",
+   "cles": [
+    "porte de service arriere du garage"
+   ],
+   "pos": [
+    168.0,
+    -110.0
+   ],
+   "cible": [
+    168.0,
+    256.0,
+    -24.0
+   ],
    "z": -47
+  },
+  {
+   "nom": "P108",
+   "cles": [
+    "porte de service de gauche du garage"
+   ],
+   "pos": [
+    -34.0,
+    -378.0
+   ],
+   "cible": [
+    -400.0,
+    -378.0,
+    -24.0
+   ],
+   "z": -47
+  },
+  {
+   "nom": "P107",
+   "cles": [
+    "porte-patio de la salle a diner"
+   ],
+   "pos": [
+    614.0,
+    -54.0
+   ],
+   "cible": [
+    248.0,
+    -54.0,
+    23.0
+   ],
+   "z": 0
   }
  ],
  "ombre": {
@@ -1224,8 +1272,18 @@
  "essai": "",
  "annexes": [
   "dehors_sol",
-  "dehors_vegetal"
+  "dehors_vegetal",
+  "dehors_garage"
  ],
+ "garage_ouvert": {
+  "noeud": "garage_ouvert",
+  "espace": "garage",
+  "cacher": [
+   "porte_P101",
+   "porte_P102",
+   "garage_dedans"
+  ]
+ },
  "reflet_ref": 1.6,
  "compresser": true,
  "grain": 0.16,
@@ -1387,7 +1445,13 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": null
+   "noeud": null,
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "garage",
+    "lieu": "P106",
+    "nom": "le garage"
+   }
   },
   {
    "nom": "P105",
@@ -1459,7 +1523,13 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": null
+   "noeud": null,
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "garage",
+    "lieu": "P108",
+    "nom": "le garage"
+   }
   },
   {
    "nom": "P107",
@@ -1481,11 +1551,17 @@
    ],
    "fermee": true,
    "entree": true,
-   "noeud": null
+   "noeud": null,
+   "voisin": {
+    "page": "../interieur/",
+    "espace": "aire",
+    "lieu": "P107",
+    "nom": "le salon"
+   }
   }
  ],
  "fichiers": {
-  "dehors.glb": 8650908,
+  "dehors.glb": 8659196,
   "dehors_collision.glb": 2261804,
   "dehors_reflet.exr": 2797568,
   "dehors_pano_a.webp": 250850,
@@ -1520,7 +1596,7 @@
   "dehors_l13.webp": 38
  },
  "empreintes": {
-  "dehors.glb": "e4a2ee95",
+  "dehors.glb": "166fee08",
   "dehors_collision.glb": "d3d111f6",
   "dehors_reflet.exr": "5ce8573b",
   "dehors_pano_a.webp": "9b5ac3fe",

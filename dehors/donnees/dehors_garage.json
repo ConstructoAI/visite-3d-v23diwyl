@@ -1,0 +1,26 @@
+{
+ "espace": "dehors_garage",
+ "glb": "dehors_garage.glb",
+ "pages": [],
+ "matieres": {},
+ "textures": {
+  "garage_pano": {
+   "fichier": "dehors_garage_pano.webp",
+   "gain": 1.0
+  },
+  "garage_coque": {
+   "fichier": "dehors_garage_coque.webp",
+   "gain": 1.0
+  }
+ },
+ "fichiers": {
+  "dehors_garage_pano.webp": 93248,
+  "dehors_garage_coque.webp": 67142,
+  "dehors_garage.glb": 3403264
+ },
+ "empreintes": {
+  "dehors_garage_pano.webp": "0f94349d",
+  "dehors_garage_coque.webp": "36225375",
+  "dehors_garage.glb": "2c3b85d8"
+ }
+}

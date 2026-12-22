@@ -204,8 +204,8 @@
   "table_b.bin": 331776,
   "cuisine_dehors_c00.webp": 711434,
   "cuisine_dehors_c00_l.webp": 164132,
-  "cuisine_dehors_l00.exr": 2977070,
-  "cuisine_dehors_l00_l.exr": 990345
+  "cuisine_dehors_l00.exr": 2884044,
+  "cuisine_dehors_l00_l.exr": 1181030
  },
  "empreintes": {
   "cuisine_dehors.glb": "4dbf3ee4",
@@ -213,7 +213,7 @@
   "table_b.bin": "278d14c4",
   "cuisine_dehors_c00.webp": "61e32f79",
   "cuisine_dehors_c00_l.webp": "bf652ced",
-  "cuisine_dehors_l00.exr": "0d2b5ac3",
-  "cuisine_dehors_l00_l.exr": "a50e9c2d"
+  "cuisine_dehors_l00.exr": "c39ed416",
+  "cuisine_dehors_l00_l.exr": "c456b3cd"
  }
 }
