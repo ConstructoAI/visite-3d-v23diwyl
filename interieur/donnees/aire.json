@@ -1604,18 +1604,101 @@
   "aire_l12.exr": 3942582,
   "aire_l13.exr": 246004
  },
+ "empreintes": {
+  "aire.glb": "8d0167d6",
+  "aire_collision.glb": "a3a6fbde",
+  "aire_reflet.exr": "df0c3a37",
+  "aire_dehors_a.webp": "75a1060d",
+  "aire_dehors_b.webp": "de524c3a",
+  "aire_bande_a.webp": "f48b6314",
+  "aire_bande_b.webp": "c97451e4",
+  "table_a.bin": "f4079c82",
+  "table_b.bin": "278d14c4",
+  "aire_c00.webp": "4cd346b0",
+  "aire_c01.webp": "6a4c855d",
+  "aire_c02.webp": "540ed180",
+  "aire_c03.webp": "c3479866",
+  "aire_c04.webp": "50b50a63",
+  "aire_c05.webp": "538851e4",
+  "aire_c06.webp": "fd81173d",
+  "aire_c07.webp": "a191d22c",
+  "aire_c08.webp": "5bca43b8",
+  "aire_c09.webp": "0c6137c8",
+  "aire_c10.webp": "09e91811",
+  "aire_c11.webp": "7996e58c",
+  "aire_c12.webp": "e32d7832",
+  "aire_c13.webp": "1a2c9842",
+  "aire_c00_m.webp": "2c138094",
+  "aire_c01_m.webp": "0da4392d",
+  "aire_c02_m.webp": "4cf4ee6e",
+  "aire_c03_m.webp": "2345d4d4",
+  "aire_c04_m.webp": "f6de9dd5",
+  "aire_c05_m.webp": "6845eba9",
+  "aire_c06_m.webp": "0d681ff7",
+  "aire_c07_m.webp": "2633d979",
+  "aire_c08_m.webp": "4a20515e",
+  "aire_c09_m.webp": "127bcd13",
+  "aire_c10_m.webp": "75d6f604",
+  "aire_c11_m.webp": "95f1f9e0",
+  "aire_c12_m.webp": "8c8a8b1d",
+  "aire_c13_m.webp": "41b8e498",
+  "aire_l00_l.exr": "a55d8356",
+  "aire_l01_l.exr": "f2e0d7f1",
+  "aire_l02_l.exr": "e8106111",
+  "aire_l03_l.exr": "b5167a05",
+  "aire_l04_l.exr": "68466220",
+  "aire_l05_l.exr": "ee821189",
+  "aire_l06_l.exr": "60ee5727",
+  "aire_l07_l.exr": "f275da33",
+  "aire_l08_l.exr": "ee3fadab",
+  "aire_l09_l.exr": "a2b869a1",
+  "aire_l10_l.exr": "bf3c11e5",
+  "aire_l11_l.exr": "8009f361",
+  "aire_l12_l.exr": "8d85df9c",
+  "aire_l13_l.exr": "fa55a70e",
+  "aire_l00.exr": "197b3482",
+  "aire_l01.exr": "977b8bf7",
+  "aire_l02.exr": "b4f08336",
+  "aire_l03.exr": "efee92cb",
+  "aire_l04.exr": "9134e5bc",
+  "aire_l05.exr": "610c32de",
+  "aire_l06.exr": "7ba1852a",
+  "aire_l07.exr": "b49517e1",
+  "aire_l08.exr": "3fe1f567",
+  "aire_l09.exr": "cd9dd637",
+  "aire_l10.exr": "79f47ad6",
+  "aire_l11.exr": "4674070a",
+  "aire_l12.exr": "d9b3226f",
+  "aire_l13.exr": "9d6644ac"
+ },
  "fermes": [
-  [
-   554.0,
-   -432.0,
-   608.0,
-   -293.0
-  ],
   [
    508.0,
    -432.0,
    556.0,
-   -316.0
+   -316.0,
+   -100.0,
+   40.0
+  ]
+ ],
+ "volees": [
+  [
+   506,
+   -432,
+   608,
+   -294
+  ],
+  [
+   290,
+   -446,
+   343,
+   -150
+  ],
+  [
+   237,
+   -202,
+   296,
+   -150
   ]
  ]
 }

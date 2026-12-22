@@ -921,8 +921,8 @@
   }
  ],
  "fichiers": {
-  "e1.glb": 2918900,
-  "e1_collision.glb": 614044,
+  "e1.glb": 3802524,
+  "e1_collision.glb": 674156,
   "e1_reflet.exr": 1216115,
   "e1_dehors_a.webp": 240940,
   "e1_dehors_b.webp": 259366,
@@ -979,6 +979,65 @@
   "e1_l09_l.exr": 29161,
   "e1_l11_l.exr": 1338570
  },
+ "empreintes": {
+  "e1.glb": "e94afa1f",
+  "e1_collision.glb": "d0ec98d0",
+  "e1_reflet.exr": "26a967be",
+  "e1_dehors_a.webp": "27080484",
+  "e1_dehors_b.webp": "18823915",
+  "e1_bande_a.webp": "a7c0520d",
+  "e1_bande_b.webp": "fa1f3aae",
+  "table_a.bin": "f4079c82",
+  "table_b.bin": "278d14c4",
+  "e1_c00.webp": "df936b40",
+  "e1_c01.webp": "03c9fcb8",
+  "e1_c02.webp": "1b61745d",
+  "e1_c03.webp": "eba68c19",
+  "e1_c04.webp": "b32f565b",
+  "e1_c05.webp": "91ec4aa2",
+  "e1_c06.webp": "bd0c9038",
+  "e1_c07.webp": "293333ce",
+  "e1_c08.webp": "07998528",
+  "e1_c09.webp": "f835c0d7",
+  "e1_c10.webp": "ab697627",
+  "e1_c11.webp": "27169994",
+  "e1_c00_m.webp": "e8c83b7e",
+  "e1_c01_m.webp": "02beb389",
+  "e1_c02_m.webp": "a4f1868c",
+  "e1_c03_m.webp": "0bb5dff7",
+  "e1_c04_m.webp": "443c9fef",
+  "e1_c05_m.webp": "11da6785",
+  "e1_c06_m.webp": "957ac312",
+  "e1_c07_m.webp": "14775d87",
+  "e1_c08_m.webp": "2a826181",
+  "e1_c09_m.webp": "cda1dd9a",
+  "e1_c10_m.webp": "143a72ef",
+  "e1_c11_m.webp": "e2f74fff",
+  "e1_l00_l.exr": "1d9511e3",
+  "e1_l01_l.exr": "d2e6a8cb",
+  "e1_l02_l.exr": "5c10dd6d",
+  "e1_l03_l.exr": "4755bf0f",
+  "e1_l04_l.exr": "c7efd127",
+  "e1_l05_l.exr": "08ff5197",
+  "e1_l06_l.exr": "74cb49f4",
+  "e1_l07_l.exr": "60f9de1c",
+  "e1_l08_l.exr": "69ca03b4",
+  "e1_l10_l.exr": "cd577923",
+  "e1_l00.exr": "a7d22740",
+  "e1_l01.exr": "02123d04",
+  "e1_l02.exr": "c4ebc2bc",
+  "e1_l03.exr": "47f59807",
+  "e1_l04.exr": "e5d435cc",
+  "e1_l05.exr": "08150701",
+  "e1_l06.exr": "313b76c6",
+  "e1_l07.exr": "11df7ddc",
+  "e1_l08.exr": "c62c348f",
+  "e1_l09.exr": "04f8ea16",
+  "e1_l10.exr": "74202eeb",
+  "e1_l11.exr": "8d2d842a",
+  "e1_l09_l.exr": "cb2328be",
+  "e1_l11_l.exr": "894954d3"
+ },
  "decoupe_plus": [
   [
    237,
@@ -1000,5 +1059,25 @@
    288,
    -150
   ]
- }
+ },
+ "volees": [
+  [
+   506,
+   -432,
+   608,
+   -294
+  ],
+  [
+   290,
+   -446,
+   343,
+   -150
+  ],
+  [
+   237,
+   -202,
+   296,
+   -150
+  ]
+ ]
 }

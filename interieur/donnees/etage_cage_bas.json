@@ -23,14 +23,14 @@
    "rapport": 2,
    "couleur": "etage_cage_bas_c00.webp",
    "lumiere": "etage_cage_bas_l00.exr",
+   "couleur_demi": "etage_cage_bas_c00_m.webp",
+   "lumiere_legere": "etage_cage_bas_l00_l.exr",
    "iles_lissees": 99,
    "lum_moy": [
-    0.022226383909583092,
+    0.02222638577222824,
     0.029977060854434967,
-    0.039291299879550934
-   ],
-   "couleur_demi": "etage_cage_bas_c00_m.webp",
-   "lumiere_legere": "etage_cage_bas_l00_l.exr"
+    0.039291296154260635
+   ]
   },
   {
    "classe": "mur",
@@ -39,14 +39,14 @@
    "rapport": 2,
    "couleur": "etage_cage_bas_c01.webp",
    "lumiere": "etage_cage_bas_l01.exr",
+   "couleur_demi": "etage_cage_bas_c01_m.webp",
+   "lumiere_legere": "etage_cage_bas_l01_l.exr",
    "iles_lissees": 255,
    "lum_moy": [
     0.057178471237421036,
-    0.07351619750261307,
+    0.07351619005203247,
     0.09839846193790436
-   ],
-   "couleur_demi": "etage_cage_bas_c01_m.webp",
-   "lumiere_legere": "etage_cage_bas_l01_l.exr"
+   ]
   },
   {
    "classe": "meuble",
@@ -55,14 +55,14 @@
    "rapport": 3,
    "couleur": "etage_cage_bas_c02.webp",
    "lumiere": "etage_cage_bas_l02.exr",
+   "couleur_demi": "etage_cage_bas_c02_m.webp",
+   "lumiere_legere": "etage_cage_bas_l02_l.exr",
    "iles_lissees": 102,
    "lum_moy": [
-    0.08363651484251022,
-    0.077074334025383,
+    0.08363652229309082,
+    0.07707434892654419,
     0.06825345009565353
-   ],
-   "couleur_demi": "etage_cage_bas_c02_m.webp",
-   "lumiere_legere": "etage_cage_bas_l02_l.exr"
+   ]
   },
   {
    "classe": "loin",
@@ -71,14 +71,14 @@
    "rapport": 2,
    "couleur": "etage_cage_bas_c03.webp",
    "lumiere": "etage_cage_bas_l03.exr",
+   "couleur_demi": "etage_cage_bas_c03_m.webp",
+   "lumiere_legere": "etage_cage_bas_l03_l.exr",
    "iles_lissees": 147,
    "lum_moy": [
     0.005472484510391951,
     0.004445081111043692,
     0.0033469542395323515
-   ],
-   "couleur_demi": "etage_cage_bas_c03_m.webp",
-   "lumiere_legere": "etage_cage_bas_l03_l.exr"
+   ]
   },
   {
    "classe": "dessous",
@@ -87,13 +87,13 @@
    "rapport": 2,
    "couleur": "etage_cage_bas_c04.webp",
    "lumiere": "etage_cage_bas_l04.exr",
+   "couleur_demi": "etage_cage_bas_c04_m.webp",
    "iles_lissees": 3,
    "lum_moy": [
     0.0,
     1.6288706206069037e-07,
     1.6288706206069037e-07
-   ],
-   "couleur_demi": "etage_cage_bas_c04_m.webp"
+   ]
   },
   {
    "classe": "boiserie",
@@ -102,14 +102,14 @@
    "rapport": 2,
    "couleur": "etage_cage_bas_c05.webp",
    "lumiere": "etage_cage_bas_l05.exr",
+   "couleur_demi": "etage_cage_bas_c05_m.webp",
+   "lumiere_legere": "etage_cage_bas_l05_l.exr",
    "iles_lissees": 971,
    "lum_moy": [
     0.33431267738342285,
     0.3779781460762024,
     0.44365760684013367
-   ],
-   "couleur_demi": "etage_cage_bas_c05_m.webp",
-   "lumiere_legere": "etage_cage_bas_l05_l.exr"
+   ]
   }
  ],
  "matieres": {
@@ -442,6 +442,7 @@
  "scene": "visite-b (branche claude/014-visite-b, partie de visite 1844498) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite",
  "voisins": [],
  "fichiers": {
+  "etage_cage_bas.glb": 661696,
   "table_6800_a.bin": 331776,
   "table_6800_b.bin": 331776,
   "etage_cage_bas_c00.webp": 17028,
@@ -456,16 +457,44 @@
   "etage_cage_bas_c03_m.webp": 8750,
   "etage_cage_bas_c04_m.webp": 164,
   "etage_cage_bas_c05_m.webp": 34766,
-  "etage_cage_bas_l00.exr": 410455,
-  "etage_cage_bas_l01.exr": 864696,
-  "etage_cage_bas_l02.exr": 1427482,
+  "etage_cage_bas_l00_l.exr": 144235,
+  "etage_cage_bas_l01_l.exr": 322426,
+  "etage_cage_bas_l02_l.exr": 442431,
+  "etage_cage_bas_l03_l.exr": 50229,
+  "etage_cage_bas_l05_l.exr": 722804,
+  "etage_cage_bas_l00.exr": 410446,
+  "etage_cage_bas_l01.exr": 864756,
+  "etage_cage_bas_l02.exr": 1427464,
   "etage_cage_bas_l03.exr": 140957,
   "etage_cage_bas_l04.exr": 4709,
-  "etage_cage_bas_l05.exr": 2039636,
-  "etage_cage_bas_l00_l.exr": 144240,
-  "etage_cage_bas_l01_l.exr": 322435,
-  "etage_cage_bas_l02_l.exr": 442451,
-  "etage_cage_bas_l03_l.exr": 50229,
-  "etage_cage_bas_l05_l.exr": 722804
+  "etage_cage_bas_l05.exr": 2039636
+ },
+ "empreintes": {
+  "etage_cage_bas.glb": "d116f48c",
+  "table_6800_a.bin": "77228756",
+  "table_6800_b.bin": "633bfb8d",
+  "etage_cage_bas_c00.webp": "1b707f88",
+  "etage_cage_bas_c01.webp": "a447d481",
+  "etage_cage_bas_c02.webp": "1f1eaa51",
+  "etage_cage_bas_c03.webp": "acd44243",
+  "etage_cage_bas_c04.webp": "1f804673",
+  "etage_cage_bas_c05.webp": "37d3474f",
+  "etage_cage_bas_c00_m.webp": "e1e2f1a5",
+  "etage_cage_bas_c01_m.webp": "b53e53fb",
+  "etage_cage_bas_c02_m.webp": "6e3f7858",
+  "etage_cage_bas_c03_m.webp": "f7cdf21c",
+  "etage_cage_bas_c04_m.webp": "73cf3f28",
+  "etage_cage_bas_c05_m.webp": "0cc6c8b9",
+  "etage_cage_bas_l00_l.exr": "08adad87",
+  "etage_cage_bas_l01_l.exr": "0cac5521",
+  "etage_cage_bas_l02_l.exr": "5189a355",
+  "etage_cage_bas_l03_l.exr": "3998dd67",
+  "etage_cage_bas_l05_l.exr": "0d7ad04b",
+  "etage_cage_bas_l00.exr": "27d603f4",
+  "etage_cage_bas_l01.exr": "9b2624e9",
+  "etage_cage_bas_l02.exr": "0afce0de",
+  "etage_cage_bas_l03.exr": "f6410603",
+  "etage_cage_bas_l04.exr": "77b81c4a",
+  "etage_cage_bas_l05.exr": "f1b54467"
  }
 }

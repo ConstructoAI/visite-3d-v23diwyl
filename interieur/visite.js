@@ -16,7 +16,7 @@ const PO = 0.0254, YEUX = 1.60, PAS = 1.4, RAYON = 0.22;
 const nombres = (s) => s.split(',').map(Number);
 const versPage = (x, y, z) => new THREE.Vector3(x * PO, z * PO, -y * PO);          // (x, y, z) du plan, en pouces -> metres, Y en haut
 const $ = (id) => document.getElementById(id);
-const DON = 'donnees/';
+const DON = 'donnees/', VERSION = new URL(import.meta.url).search;          // Ajout local du relecteur (outils/poser_empreintes.py) : « ?v=... », pose par index.html : le code ne lit que les manifestes de sa version
 const T0 = performance.now();
 if (Q.get('nu')) document.body.classList.add('nu');
 
@@ -26,11 +26,11 @@ function avance(n) { etat.recu += n; if (!$('barre')) return;          // la bar
   $('barre').firstElementChild.style.width = Math.min(100, 100 * etat.recu / etat.total).toFixed(1) + '%'; }
 // Les fichiers deja pris restent dans le cache du navigateur : un retour dans un espace ne retelecharge rien (mot du relecteur 18).
 // L'adresse porte la taille du fichier (lue au manifeste) : un fichier refait, de taille differente, est repris.
-const TAILLES = {};
+const TAILLES = {}, EMPREINTES = {};          // Ajout local du relecteur (outils/poser_empreintes.py) : et son empreinte (cle « empreintes » du manifeste) : un fichier refait SOUS LA MEME TAILLE est repris aussi
 async function octets(nom) {          // un fichier des donnees ; une seconde tentative d'elle-meme si la premiere echoue (un rate du reseau)
   for (let essai = 0; ; essai++) { let n = 0;
     try {
-      const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
+      const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] + (EMPREINTES[nom] ? '&e=' + EMPREINTES[nom] : '') : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
       const lecteur = r.body.getReader(); const morceaux = [];
       for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; avance(value.length); }
       const t = new Uint8Array(n); let o = 0; for (const m of morceaux) { t.set(m, o); o += m.length; }
@@ -46,7 +46,7 @@ const NB = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2)));
 // (mot du relecteur 45). La ligne d'erreur garde son debut « decodeur ».
 const ouvriers = []; const attente = new Map(); let tour = 0, numero = 0, neufs = 0;
 function ouvrier() {
-  const w = new Worker('decodeur.js', { type: 'module' });
+  const w = new Worker('decodeur.js' + VERSION, { type: 'module' });
   w.onmessage = (e) => { const a = attente.get(e.data.id); if (!a) return; attente.delete(e.data.id); e.data.erreur ? a.non(new Error(e.data.erreur)) : a.oui(e.data); };
   w.onerror = (e) => { console.error('decodeur : ' + e.message); if (e.preventDefault) e.preventDefault();
     const k = ouvriers.indexOf(w); if (k >= 0) ouvriers.splice(k, 1); try { w.terminate(); } catch (e2) { /* deja arrete */ }
@@ -254,10 +254,10 @@ function sphere(tex, bas, bande) {          // un panorama equirectangulaire de 
 
 async function demarrer() {
   const esp = Q.get('espace') || 'cuisine';
-  M = await (await fetch(DON + esp + '.json')).json();
+  M = await (await fetch(DON + esp + '.json' + VERSION)).json();
   // les annexes de l'espace (le dehors proche, en vraie geometrie) : memes fichiers, memes regles
   const morceaux = [M];
-  for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json'); if (r.ok) morceaux.push(await r.json()); }
+  for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json' + VERSION); if (r.ok) morceaux.push(await r.json()); }
   // LA DECOUPE (cle « decoupe » du manifeste : un rectangle du plan) : quand l'annexe est un autre ESPACE de la maison (la cuisine, annexe du vestibule), les
   // deux portent en partie les memes murs et les memes planchers. L'espace n'est alors dessine que DANS le rectangle, ses annexes que DEHORS : chacun sa part
   // de la maison, aucune face en double. C'est le premier pas d'« une seule maison » sans rechargement : la piece voisine deja cuite complete la vue.
@@ -270,7 +270,7 @@ async function demarrer() {
     const plus = (M.decoupe_plus || []).map(rect), ZT = new THREE.Vector2(-1e9, 1e9);
     for (const X of morceaux) { const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : plus.slice(0, 1)), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
       X.dec = { garde: X.decoupe ? rect(X.decoupe) : AUCUN.clone(), trous, nb, plus: X === M && plus.length ? plus[0] : AUCUN.clone(), z: X.decoupe_z ? new THREE.Vector2(X.decoupe_z[0] * PO, X.decoupe_z[1] * PO) : ZT.clone() }; } }
-  for (const X of morceaux) Object.assign(TAILLES, X.fichiers);
+  for (const X of morceaux) { Object.assign(TAILLES, X.fichiers); Object.assign(EMPREINTES, X.empreintes); }
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
   // la carte), l'image s'affiche, puis les pages entieres remplacent les demies une a une. La barre ne compte que le premier temps.
   const DEMI = !Q.get('sansdemi');
@@ -514,6 +514,7 @@ async function demarrer() {
   })();
   console.log('pret : premiere image en ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s ; ' + JSON.stringify(window.__visite.stats()));
   if (Q.get('parcours')) parcourir();
+  else if (Q.has('va')) { const w = nombres(Q.get('va')), q2 = new URLSearchParams(location.search); q2.delete('va'); history.replaceState(null, '', location.pathname + '?' + q2.toString()); if (w.length === 2 && w.every(Number.isFinite)) allerVers(w[0] * PO, -w[1] * PO); }          // (la marche reprend ou le clic menait)
   requestAnimationFrame(boucle);
 }
 
@@ -542,7 +543,7 @@ function dansLaZone(p) {          // la limite invisible de l'essai (pouces du p
   const pieds = p === vue.pos ? (p.y - YEUX) / PO : M.sol, dans = (w) => x >= w[0] && x <= w[2] && y >= w[1] && y <= w[3];
   if (p === vue.pos) {
     for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) <= 30) continue;
-      if (dans(v.marche) && Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8) { passer(v.espace, null); return false; } }
+      if (dans(v.marche) && (v.passe_des === undefined ? Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8 : vs > M.sol ? pieds > v.passe_des : pieds < v.passe_des)) { passer(v.espace, null); return false; } }
     if (Math.abs(pieds - M.sol) < 12) for (const v of (M.pages_voisines || [])) if (v.seuil && dans(v.seuil)) { sortir(v); return false; }
   }
   // Ajout local du relecteur : une CIBLE (un clic) posee chez un voisin de plain-pied ne change plus la page sur-le-champ — le visiteur restait sur place, hors de la
@@ -558,7 +559,7 @@ function dansLaZone(p) {          // la limite invisible de l'essai (pouces du p
   if (y < m[1]) { p.z = -m[1] * PO; hors = true; } if (y > m[3]) { p.z = -m[3] * PO; hors = true; }
   // Ajout local du relecteur (cle « fermes » du manifeste, posee par son montage) : des rectangles du plan fermes au visiteur tant que ce
   // qu ils menent a voir n est pas pret (un escalier dont l etage n est pas monte). Le visiteur, et la cible d un clic, sont ramenes au bord.
-  for (const f of (M.fermes || [])) { const fx = p.x / PO, fy = -p.z / PO; if (fx > f[0] && fx < f[2] && fy > f[1] && fy < f[3]) { const d = [fx - f[0], f[2] - fx, fy - f[1], f[3] - fy], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); if (k === 0) p.x = f[0] * PO; else if (k === 1) p.x = f[2] * PO; else if (k === 2) p.z = -f[1] * PO; else p.z = -f[3] * PO; hors = true; } }
+  for (const f of (M.fermes || [])) { if (f.length > 4 && (p !== vue.pos || pieds < f[4] || pieds > f[5])) continue; const fx = p.x / PO, fy = -p.z / PO; if (fx > f[0] && fx < f[2] && fy > f[1] && fy < f[3]) { const d = [fx - f[0], f[2] - fx, fy - f[1], f[3] - fy], k = d.indexOf(Math.min(d[0], d[1], d[2], d[3])); if (k === 0) p.x = f[0] * PO; else if (k === 1) p.x = f[2] * PO; else if (k === 2) p.z = -f[1] * PO; else p.z = -f[3] * PO; hors = true; } }
   return hors;          // (fermes)
 }
 let FRANCHIR = [];
@@ -581,7 +582,15 @@ function pousser(p) {          // sort la capsule du visiteur de tout ce qu'elle
 function sol(p) {          // la hauteur du plancher sous le visiteur
   rayon.origin.set(p.x, p.y - YEUX + 0.6, p.z); rayon.direction.copy(bas);
   const h = bvh.raycastFirst(rayon, THREE.DoubleSide);
-  return h && h.distance < 1.6 ? h.point.y : solY;
+  if (h && h.distance < 1.6 && h.point.y > p.y - YEUX - 0.35) return h.point.y;
+  // Ajout local du relecteur (2026-12-21) : LE PIED ENJAMBE UNE FENTE. La collision d un escalier peut porter une fente de l epaisseur d un cheveu entre deux
+  // surfaces (lue a outils/hauteurs_sol.py dans le vestibule v04 : a y -375,0, entre la derniere marche de la premiere volee, 62,6 po, et le palier, 70,4 po).
+  // Le rayon du plancher y passait : la page rendait la hauteur du plancher de l espace, le visiteur tombait dans le massif de l escalier, et la capsule le
+  // projetait hors de la cage (outils/trajet.py, t6, pas 3). Sans surface a portee sous le centre, ou si elle est a plus de 35 cm sous les pieds (plus qu une
+  // contremarche), on regarde aussi a 6 cm autour : la plus haute surface a portee porte le pied.
+  let haut = h && h.distance < 1.6 ? h.point.y : null;
+  for (const a of [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]]) { rayon.origin.set(p.x + a[0], p.y - YEUX + 0.6, p.z + a[1]); const g = bvh.raycastFirst(rayon, THREE.DoubleSide); if (g && g.distance < 1.6 && (haut === null || g.point.y > haut)) haut = g.point.y; }
+  return haut === null ? solY : haut;
 }
 function deplacer(dx, dz) {          // un deplacement horizontal, par petits pas ; rend la distance vraiment parcourue
   const d = Math.hypot(dx, dz); if (d < 1e-6) return 0; const n = Math.ceil(d / 0.05), ax = vue.pos.x, az = vue.pos.z;
@@ -650,7 +659,22 @@ toile.addEventListener('pointermove', (e) => {
   relacher(); const k = cam.fov * Math.PI / 180 / toile.clientHeight;          // la scene suit le doigt
   vue.cap -= dx * k; vue.site = Math.max(-1.35, Math.min(1.35, vue.site + dy * k)); sale = true;
 });
-function lever(e) {
+// Ajout local du relecteur (2026-12-21) : LE CLIC DANS UNE CAGE D ESCALIER (cle « volees » du manifeste : des rectangles du plan, en pouces). Hors d elle, rien ne change :
+// le cote d un divan, une bordure, le terrain vu sous la piece voisine ne sont pas des marches.
+const dansVolee = (p) => (M.volees || []).some((r) => { const x = p.x / PO, y = -p.z / PO; return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; });
+// LE NEZ D UNE MARCHE (ou une contremarche) CLIQUE mene a la marche qu il porte (null : ce n en est pas un) ; ces clics restaient sans effet. C en est un si, a 10 cm de chaque
+// cote de la surface touchee, deux surfaces ou l on marche sont a 10 a 24 cm l une de l autre, celle du dessus libre sur 1,2 m.
+function contremarche(h) {
+  if (!dansVolee(h.point)) return null;
+  const n = h.face.normal, l = Math.hypot(n.x, n.z); if (l < 0.7) return null;
+  const s = (n.x * (vue.pos.x - h.point.x) + n.z * (vue.pos.z - h.point.z) < 0 ? -1 : 1) / l, nx = n.x * s, nz = n.z * s;          // de la contremarche vers le visiteur
+  const lire = (d2, y, sens) => { rayon.origin.set(h.point.x + nx * d2, y, h.point.z + nz * d2); rayon.direction.set(0, sens, 0); return bvh.raycastFirst(rayon, THREE.DoubleSide); };
+  const haut = lire(-0.10, h.point.y + 0.24, -1), devant = lire(0.10, h.point.y + 0.05, -1);
+  if (!haut || !devant || !haut.face || Math.abs(haut.face.normal.y) < 0.7) return null;
+  const monte = haut.point.y - devant.point.y; if (haut.point.y < h.point.y - 0.02 || monte < 0.10 || monte > 0.24) return null;
+  const q = haut.point.clone(), libre = lire(-0.10, q.y + 0.05, 1); return libre && libre.distance < 1.2 ? null : q;
+}
+function lever(e) {          // (le clic dans un escalier)
   const d = doigts.get(e.pointerId); if (!d) return; doigts.delete(e.pointerId); toile.classList.remove('glisse');
   if (glisse >= 5 || !pret || e.type === 'pointercancel') return;
   const r = toile.getBoundingClientRect(); viseur.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
@@ -676,8 +700,16 @@ function lever(e) {
       if (Q.get('dev')) console.log('porte : chemin de ' + route.length + ' point(s) : ' + route.map((r2) => (r2[0] / PO).toFixed(0) + ',' + (-r2[1] / PO).toFixed(0)).join(' > '));
       allerPar(route, (mot) => { if (mot !== 'interrompu') allerVers(cx, cz); });
       return; } }
+  // (on s arrete a 3 cm du but : au bord d une marche, on restait sur celle d avant ; dans une cage, le but avance donc de 4 cm, s il reste sur la meme marche)
+  const vers = (g) => { const q = new THREE.Vector3(g.x, 0, g.z), l = Math.hypot(v.x, v.z);
+    if (l > 1e-3 && dansVolee(g)) { rayon.origin.set(g.x + v.x / l * 0.04, g.y + 0.1, g.z + v.z / l * 0.04); rayon.direction.set(0, -1, 0); const s = bvh.raycastFirst(rayon, THREE.DoubleSide); if (s && Math.abs(s.point.y - g.y) < 0.03) { q.x = s.point.x; q.z = s.point.z; } }
+    dansLaZone(q); allerVers(q.x, q.z); }, nh = h && h.face ? Math.abs(h.face.normal.y) : 1;
+  const marche = h && nh < 0.3 ? contremarche(h) : null; if (marche) { vers(marche); return; }
   if (Math.abs(v.y) < 0.02) return;
-  const t = (solY - o.y) / v.y;
+  // Le plan du clic : le plancher de l espace, ou celui des pieds quand ils sont plus bas (une volee marchee sous ce plancher). Dans une cage d escalier, une surface ou l on marche,
+  // vue au-dela de ce plan (une marche plus basse), se prend telle quelle.
+  const pieds = vue.pos.y - YEUX, plan = pieds < solY - 0.1 ? pieds : solY, t = (plan - o.y) / v.y;
+  if (h && h.face && nh > 0.7 && t >= 0 && h.distance >= t - 0.08 && h.point.y < plan - 0.03 && h.point.y < vue.pos.y - 0.3 && dansVolee(h.point)) { vers(h.point); return; }
   // Le clic tombe sur une surface de la collision : si l'on peut y marcher (elle regarde vers le haut, a 0,3 m au moins sous les yeux : la regle de la
   // page du dehors, mot 44, 4 — une volee d'escalier se monte ainsi en deux ou trois clics), on y va, la hauteur suit le sol ; sinon on ne bouge pas.
   if (h && (t < 0 || h.distance < t - 0.08)) {
@@ -685,7 +717,8 @@ function lever(e) {
     // Ajout local du relecteur : un clic sur le vantail d une porte FRANCHISSABLE (une surface debout, dans un rectangle de « portes_franchissables » elargi de 14 po)
     // la franchit : on marche 1 m au-dela du point clique, dans la direction ou l on regarde la porte.
     if (nn < 0.3 && FRANCHIR.length && h.point.y > solY + 0.05 && h.point.y < solY + 2.2) { const hx = h.point.x / PO, hy = -h.point.z / PO; for (const w of FRANCHIR) if (hx >= w[0] - 14 && hx <= w[2] + 14 && hy >= w[1] - 14 && hy <= w[3] + 14) { const ux = h.point.x - vue.pos.x, uz = h.point.z - vue.pos.z, ul = Math.hypot(ux, uz) || 1, q = new THREE.Vector3(h.point.x + ux / ul, 0, h.point.z + uz / ul); dansLaZone(q); allerVers(q.x, q.z); return; } }
-    if (nn > 0.7 && h.point.y < vue.pos.y - 0.3 && Math.abs(h.point.y - solY) > 0.03) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
+    if (nn > 0.7 && h.point.y < vue.pos.y - 0.3 && dansVolee(h.point)) vers(h.point);
+    else if (nn > 0.7 && h.point.y < vue.pos.y - 0.3 && (plan < solY || Math.abs(h.point.y - solY) > 0.03)) { const q = new THREE.Vector3(h.point.x, 0, h.point.z); dansLaZone(q); allerVers(q.x, q.z); } return; }
   if (t < 0) return;
   const p = new THREE.Vector3(o.x + v.x * t, 0, o.z + v.z * t); dansLaZone(p); allerVers(p.x, p.z);
 }
@@ -701,8 +734,8 @@ $('plein').addEventListener('click', () => { if (document.fullscreenElement) doc
 // regard (ou a l'un de ses lieux). Un seul espace tient ainsi dans la carte graphique ; le prix : le temps de chargement, voile tire.
 let enPassage = false;
 function passer(espace, lieu) {
-  if (enPassage || !pret) return; enPassage = true; if (but) finir('interrompu');
-  const q = new URLSearchParams(location.search); q.set('espace', espace); for (const k of ['pos', 'cible', 'f', 'lieu', 'parcours', 'pose']) q.delete(k);
+  if (enPassage || !pret) return; enPassage = true; const va = lieu === null && but ? (but.x / PO).toFixed(1) + ',' + (-but.z / PO).toFixed(1) : null; if (but) finir('interrompu');
+  const q = new URLSearchParams(location.search); q.set('espace', espace); for (const k of ['pos', 'cible', 'f', 'lieu', 'parcours', 'pose', 'va']) q.delete(k); if (va) q.set('va', va);          // (« va » : la destination du clic, reprise a l arrivee)
   if (lieu !== null) q.set('lieu', String(lieu));
   else { const x = vue.pos.x / PO, y = -vue.pos.z / PO, z = vue.pos.y / PO, ch = Math.cos(vue.site);
     q.set('pos', [x.toFixed(1), y.toFixed(1), z.toFixed(1)].join(',')); q.set('cible', [(x + 100 * Math.sin(vue.cap) * ch).toFixed(1), (y + 100 * Math.cos(vue.cap) * ch).toFixed(1), (z + 100 * Math.sin(vue.site)).toFixed(1)].join(',')); }

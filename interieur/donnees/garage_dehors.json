@@ -18,35 +18,83 @@
  "pages": [
   {
    "classe": "sol",
-   "l": 2680,
-   "h": 2680,
+   "l": 4016,
+   "h": 4016,
    "rapport": 2,
    "couleur": "garage_dehors_c00.webp",
    "lumiere": "garage_dehors_l00.exr",
-   "iles_lissees": 3571,
-   "lum_moy": [
-    1.60538911819458,
-    1.9010812044143677,
-    2.4757304191589355
-   ],
    "couleur_demi": "garage_dehors_c00_m.webp",
-   "lumiere_legere": "garage_dehors_l00_l.exr"
+   "lumiere_legere": "garage_dehors_l00_l.exr",
+   "iles_lissees": 7885,
+   "lum_moy": [
+    1.632166862487793,
+    1.932042121887207,
+    2.518615961074829
+   ]
   },
   {
    "classe": "mur",
-   "l": 3384,
-   "h": 3384,
+   "l": 3920,
+   "h": 3920,
    "rapport": 2,
    "couleur": "garage_dehors_c01.webp",
    "lumiere": "garage_dehors_l01.exr",
-   "iles_lissees": 7803,
-   "lum_moy": [
-    1.2316173315048218,
-    1.3883482217788696,
-    1.6866182088851929
-   ],
    "couleur_demi": "garage_dehors_c01_m.webp",
-   "lumiere_legere": "garage_dehors_l01_l.exr"
+   "lumiere_legere": "garage_dehors_l01_l.exr",
+   "iles_lissees": 12495,
+   "lum_moy": [
+    1.1718544960021973,
+    1.366005778312683,
+    1.7403477430343628
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 1928,
+   "h": 1920,
+   "rapport": 2,
+   "couleur": "garage_dehors_c02.webp",
+   "lumiere": "garage_dehors_l02.exr",
+   "couleur_demi": "garage_dehors_c02_m.webp",
+   "lumiere_legere": "garage_dehors_l02_l.exr",
+   "iles_lissees": 1012,
+   "lum_moy": [
+    0.6075681447982788,
+    0.6413801312446594,
+    0.6650840640068054
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 1736,
+   "h": 1704,
+   "rapport": 2,
+   "couleur": "garage_dehors_c03.webp",
+   "lumiere": "garage_dehors_l03.exr",
+   "couleur_demi": "garage_dehors_c03_m.webp",
+   "lumiere_legere": "garage_dehors_l03_l.exr",
+   "iles_lissees": 221,
+   "lum_moy": [
+    1.5224518775939941,
+    1.653172492980957,
+    1.9349685907363892
+   ]
+  },
+  {
+   "classe": "mur",
+   "l": 1384,
+   "h": 1376,
+   "rapport": 2,
+   "couleur": "garage_dehors_c04.webp",
+   "lumiere": "garage_dehors_l04.exr",
+   "couleur_demi": "garage_dehors_c04_m.webp",
+   "lumiere_legere": "garage_dehors_l04_l.exr",
+   "iles_lissees": 401,
+   "lum_moy": [
+    1.3075642585754395,
+    1.4135805368423462,
+    1.6153624057769775
+   ]
   }
  ],
  "matieres": {
@@ -109,6 +157,23 @@
     0.3915724754333496,
     0.28744083642959595,
     0.1946178376674652
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "bois_galerie": {
+   "genre": "cuit",
+   "rug": 0.699999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.35153260827064514,
+    0.23074005544185638,
+    0.11443537473678589
    ],
    "spec": 0.5,
    "vernis": 0.0,
@@ -219,6 +284,40 @@
     0.0,
     0.0
    ]
+  },
+  "spa": {
+   "genre": "cuit",
+   "rug": 0.6000000238418579,
+   "metal": 0.0,
+   "couleur": [
+    0.07818742096424103,
+    0.06847816705703735,
+    0.061246052384376526
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "spa_couvercle": {
+   "genre": "cuit",
+   "rug": 0.699999988079071,
+   "metal": 0.0,
+   "couleur": [
+    0.03433980792760849,
+    0.03189603239297867,
+    0.028426039963960648
+   ],
+   "spec": 0.5,
+   "vernis": 0.0,
+   "emission": [
+    0.0,
+    0.0,
+    0.0
+   ]
   }
  },
  "reflet": "garage_dehors_reflet.exr",
@@ -284,18 +383,56 @@
   -135
  ],
  "rustines": [],
- "scene": "visite-b (branche claude/014-visite-b) ; interieur 6b5d6bc (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite ; etat : portes ouvertes",
+ "scene": "visite-b (branche claude/014-visite-b) ; interieur 90cd630 (ses modules pris tels quels, sans fusion) ; exterieur : celui de la branche de la visite ; etat : portes ouvertes",
  "voisins": [],
  "fichiers": {
+  "garage_dehors.glb": 3996896,
   "table_a.bin": 331776,
   "table_b.bin": 331776,
-  "garage_dehors_c00.webp": 787630,
-  "garage_dehors_c01.webp": 1248946,
-  "garage_dehors_c00_m.webp": 210650,
-  "garage_dehors_c01_m.webp": 317412,
-  "garage_dehors_l00.exr": 3548442,
-  "garage_dehors_l01.exr": 6105642,
-  "garage_dehors_l00_l.exr": 1247925,
-  "garage_dehors_l01_l.exr": 1976470
+  "garage_dehors_c00.webp": 1720436,
+  "garage_dehors_c01.webp": 1593202,
+  "garage_dehors_c02.webp": 272172,
+  "garage_dehors_c03.webp": 233634,
+  "garage_dehors_c04.webp": 213802,
+  "garage_dehors_c00_m.webp": 462128,
+  "garage_dehors_c01_m.webp": 419984,
+  "garage_dehors_c02_m.webp": 90806,
+  "garage_dehors_c03_m.webp": 50658,
+  "garage_dehors_c04_m.webp": 46952,
+  "garage_dehors_l00_l.exr": 2715143,
+  "garage_dehors_l01_l.exr": 2754018,
+  "garage_dehors_l02_l.exr": 530966,
+  "garage_dehors_l03_l.exr": 357327,
+  "garage_dehors_l04_l.exr": 298049,
+  "garage_dehors_l00.exr": 7724792,
+  "garage_dehors_l01.exr": 8500292,
+  "garage_dehors_l02.exr": 1529061,
+  "garage_dehors_l03.exr": 991430,
+  "garage_dehors_l04.exr": 832725
+ },
+ "empreintes": {
+  "garage_dehors.glb": "c0c9f168",
+  "table_a.bin": "f4079c82",
+  "table_b.bin": "278d14c4",
+  "garage_dehors_c00.webp": "0a518f8d",
+  "garage_dehors_c01.webp": "d36ec4d5",
+  "garage_dehors_c02.webp": "71124391",
+  "garage_dehors_c03.webp": "624d34e8",
+  "garage_dehors_c04.webp": "f2cfd304",
+  "garage_dehors_c00_m.webp": "840f8f44",
+  "garage_dehors_c01_m.webp": "09b984aa",
+  "garage_dehors_c02_m.webp": "45d6efa4",
+  "garage_dehors_c03_m.webp": "022c0862",
+  "garage_dehors_c04_m.webp": "d4c7da59",
+  "garage_dehors_l00_l.exr": "1f89cf35",
+  "garage_dehors_l01_l.exr": "5a0d9aa4",
+  "garage_dehors_l02_l.exr": "7b6b7c55",
+  "garage_dehors_l03_l.exr": "ced9a70e",
+  "garage_dehors_l04_l.exr": "2ebf317d",
+  "garage_dehors_l00.exr": "546aa0a6",
+  "garage_dehors_l01.exr": "5fb12009",
+  "garage_dehors_l02.exr": "9c8ed448",
+  "garage_dehors_l03.exr": "df2f997f",
+  "garage_dehors_l04.exr": "0985c375"
  }
 }

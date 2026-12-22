@@ -1568,18 +1568,93 @@
   "cuisine_l10.exr": 4089937,
   "cuisine_l11.exr": 950409
  },
+ "empreintes": {
+  "cuisine.glb": "0ea56178",
+  "cuisine_collision.glb": "3799f171",
+  "cuisine_reflet.exr": "09cb56b4",
+  "cuisine_dehors_a.webp": "1a8231b1",
+  "cuisine_dehors_b.webp": "a1acc19f",
+  "cuisine_bande_a.webp": "fef87a40",
+  "cuisine_bande_b.webp": "4ce1b789",
+  "table_a.bin": "f4079c82",
+  "table_b.bin": "278d14c4",
+  "cuisine_c00.webp": "50276b15",
+  "cuisine_c01.webp": "3065415b",
+  "cuisine_c02.webp": "50b6304e",
+  "cuisine_c03.webp": "33276b2c",
+  "cuisine_c04.webp": "750b789d",
+  "cuisine_c05.webp": "355ff689",
+  "cuisine_c06.webp": "abaf9923",
+  "cuisine_c07.webp": "b60eaead",
+  "cuisine_c08.webp": "61e24e94",
+  "cuisine_c09.webp": "64777d43",
+  "cuisine_c10.webp": "b87926f3",
+  "cuisine_c11.webp": "52125a3f",
+  "cuisine_c00_l.webp": "a196f064",
+  "cuisine_c01_l.webp": "6c7efe51",
+  "cuisine_c02_l.webp": "7aa8aaaa",
+  "cuisine_c03_l.webp": "58b445b0",
+  "cuisine_c04_l.webp": "76dc11f6",
+  "cuisine_c05_l.webp": "4f673e58",
+  "cuisine_c06_l.webp": "ebb2e060",
+  "cuisine_c07_l.webp": "e4198b1d",
+  "cuisine_c08_l.webp": "fab81a86",
+  "cuisine_c09_l.webp": "870d292d",
+  "cuisine_c10_l.webp": "8f82092c",
+  "cuisine_c11_l.webp": "88c7717d",
+  "cuisine_l00_l.exr": "d25aa875",
+  "cuisine_l01_l.exr": "9bd11bf2",
+  "cuisine_l02_l.exr": "fe9c42e6",
+  "cuisine_l03_l.exr": "2eb36407",
+  "cuisine_l04_l.exr": "7d16a03b",
+  "cuisine_l05_l.exr": "b42b780f",
+  "cuisine_l06_l.exr": "f96358fc",
+  "cuisine_l07_l.exr": "a8e0e268",
+  "cuisine_l08_l.exr": "cfc91ea1",
+  "cuisine_l09_l.exr": "1fedad64",
+  "cuisine_l10_l.exr": "146dbc9f",
+  "cuisine_l11_l.exr": "ca0eb6bf",
+  "cuisine_l00.exr": "b6b0eccd",
+  "cuisine_l01.exr": "4cae1e99",
+  "cuisine_l02.exr": "1245279a",
+  "cuisine_l03.exr": "2791bd99",
+  "cuisine_l04.exr": "58d3e19c",
+  "cuisine_l05.exr": "b284dd46",
+  "cuisine_l06.exr": "89d9f57d",
+  "cuisine_l07.exr": "a11c1edb",
+  "cuisine_l08.exr": "6431e233",
+  "cuisine_l09.exr": "3865f94c",
+  "cuisine_l10.exr": "afc9be46",
+  "cuisine_l11.exr": "8e79a972"
+ },
  "fermes": [
-  [
-   554.0,
-   -432.0,
-   608.0,
-   -293.0
-  ],
   [
    508.0,
    -432.0,
    556.0,
-   -316.0
+   -316.0,
+   -100.0,
+   40.0
+  ]
+ ],
+ "volees": [
+  [
+   506,
+   -432,
+   608,
+   -294
+  ],
+  [
+   290,
+   -446,
+   343,
+   -150
+  ],
+  [
+   237,
+   -202,
+   296,
+   -150
   ]
  ]
 }

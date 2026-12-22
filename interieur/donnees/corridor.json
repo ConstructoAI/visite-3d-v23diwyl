@@ -911,7 +911,7 @@
   }
  ],
  "fichiers": {
-  "corridor.glb": 3363840,
+  "corridor.glb": 3364852,
   "corridor_collision.glb": 693796,
   "corridor_reflet.exr": 1029034,
   "corridor_dehors_a.webp": 236460,
@@ -956,5 +956,72 @@
   "corridor_l06_l.exr": 1440198,
   "corridor_l07_l.exr": 460966,
   "corridor_l08_l.exr": 231956
- }
+ },
+ "empreintes": {
+  "corridor.glb": "e8664d7b",
+  "corridor_collision.glb": "68b85e0b",
+  "corridor_reflet.exr": "2fcbc31a",
+  "corridor_dehors_a.webp": "67fa216e",
+  "corridor_dehors_b.webp": "f1634eca",
+  "corridor_bande_a.webp": "1f753e99",
+  "corridor_bande_b.webp": "70e43165",
+  "table_a.bin": "f4079c82",
+  "table_b.bin": "278d14c4",
+  "corridor_c00.webp": "20b604b9",
+  "corridor_c01.webp": "a63b9705",
+  "corridor_c02.webp": "a21429c4",
+  "corridor_c03.webp": "ed0e92fb",
+  "corridor_c04.webp": "c2c291af",
+  "corridor_c05.webp": "9cf39629",
+  "corridor_c06.webp": "b8a43bb1",
+  "corridor_c07.webp": "87d2d801",
+  "corridor_c08.webp": "8628f6ab",
+  "corridor_c00_m.webp": "ec18e6f0",
+  "corridor_c01_m.webp": "7976526e",
+  "corridor_c02_m.webp": "e1f6d3e2",
+  "corridor_c03_m.webp": "12475692",
+  "corridor_c04_m.webp": "c76432a4",
+  "corridor_c05_m.webp": "509101cf",
+  "corridor_c06_m.webp": "0c2cadce",
+  "corridor_c07_m.webp": "e005cc44",
+  "corridor_c08_m.webp": "4dc9f1da",
+  "corridor_l00.exr": "9b9637fe",
+  "corridor_l01.exr": "d59f14f3",
+  "corridor_l02.exr": "85bbb1d9",
+  "corridor_l03.exr": "485cce7a",
+  "corridor_l04.exr": "478fdbfe",
+  "corridor_l05.exr": "9f96783f",
+  "corridor_l06.exr": "9347a6a2",
+  "corridor_l07.exr": "6fa345b1",
+  "corridor_l08.exr": "42cc7928",
+  "corridor_l00_l.exr": "b3d01157",
+  "corridor_l01_l.exr": "ae4271a3",
+  "corridor_l02_l.exr": "6ce1096a",
+  "corridor_l03_l.exr": "ba82d66e",
+  "corridor_l04_l.exr": "8f644409",
+  "corridor_l05_l.exr": "a2387492",
+  "corridor_l06_l.exr": "45ff0f48",
+  "corridor_l07_l.exr": "f99b2e0e",
+  "corridor_l08_l.exr": "ad5e0a3a"
+ },
+ "volees": [
+  [
+   506,
+   -432,
+   608,
+   -294
+  ],
+  [
+   290,
+   -446,
+   343,
+   -150
+  ],
+  [
+   237,
+   -202,
+   296,
+   -150
+  ]
+ ]
 }

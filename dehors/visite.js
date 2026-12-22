@@ -12,15 +12,20 @@ const PO = 0.0254, YEUX = 1.60, PAS = 1.4, RAYON = 0.22;
 const nombres = (s) => s.split(',').map(Number);
 const versPage = (x, y, z) => new THREE.Vector3(x * PO, z * PO, -y * PO);          // (x, y, z) du plan, en pouces -> metres, Y en haut
 const $ = (id) => document.getElementById(id);
-const DON = 'donnees/';
+const DON = 'donnees/', VERSION = new URL(import.meta.url).search;          // Ajout local du relecteur (outils/poser_empreintes.py) : « ?v=... », pose par index.html : le code ne lit que les manifestes de sa version
 const T0 = performance.now();
 if (Q.get('nu')) document.body.classList.add('nu');
 
 // ------------------------------------------------------------------------------------------------ le chargement
 const etat = { recu: 0, total: 1 };
 function avance(n) { etat.recu += n; $('barre').firstElementChild.style.width = Math.min(100, 100 * etat.recu / etat.total).toFixed(1) + '%'; }
+// Ajout local du relecteur (outils/poser_empreintes.py) : l'adresse porte la taille et l'empreinte du contenu (cles « fichiers » et « empreintes » du manifeste). Ce qui est
+// deja au cache sous cette adresse est donc le bon fichier : il est repris sans rien demander (l'hebergeur change l'etiquette de TOUS ses fichiers a chaque mise en ligne).
+// Une reponse d'erreur (un 404 garde du moment d'une mise en ligne), elle, n'est jamais reprise du cache : le fichier est redemande une fois a l'hebergeur.
+const TAILLES = {}, EMPREINTES = {};
 async function octets(nom) {
-  const r = await fetch(DON + nom); if (!r.ok) throw new Error(nom + ' : ' + r.status);
+  const adr = DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] + (EMPREINTES[nom] ? '&e=' + EMPREINTES[nom] : '') : ''); let r = await fetch(adr, EMPREINTES[nom] ? { cache: 'force-cache' } : {});
+  if (!r.ok && EMPREINTES[nom]) r = await fetch(adr, { cache: 'reload' }); if (!r.ok) throw new Error(nom + ' : ' + r.status);
   const lecteur = r.body.getReader(); const morceaux = []; let n = 0;
   for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; avance(value.length); }
   const t = new Uint8Array(n); let o = 0; for (const m of morceaux) { t.set(m, o); o += m.length; }
@@ -30,7 +35,7 @@ async function octets(nom) {
 const NB = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2)));
 const ouvriers = []; const attente = new Map(); let tour = 0, numero = 0;
 for (let i = 0; i < NB; i++) {
-  const w = new Worker('decodeur.js', { type: 'module' });
+  const w = new Worker('decodeur.js' + VERSION, { type: 'module' });
   w.onmessage = (e) => { const a = attente.get(e.data.id); attente.delete(e.data.id); e.data.erreur ? a.non(new Error(e.data.erreur)) : a.oui(e.data); };
   w.onerror = (e) => { console.error('decodeur : ' + e.message); };
   ouvriers.push(w);
@@ -46,7 +51,7 @@ let BC1 = false; const comp = []; const attenteC = new Map(); let tourC = 0;
 function preparerBC1() {
   BC1 = !Q.has('sansbc1') && !!rendu.extensions.get('WEBGL_compressed_texture_s3tc_srgb');
   if (!BC1) return;
-  for (let i = 0; i < NB; i++) { const w = new Worker('compresseur.js');
+  for (let i = 0; i < NB; i++) { const w = new Worker('compresseur.js' + VERSION);
     w.onmessage = (e) => { const a = attenteC.get(e.data.id); attenteC.delete(e.data.id); e.data.erreur ? a.non(new Error(e.data.erreur)) : a.oui(e.data.niveaux); };
     w.onerror = (e) => { console.error('compresseur : ' + e.message); }; comp.push(w); }
 }
@@ -269,10 +274,11 @@ function vitreNette(avecReleve) {
 
 async function demarrer() {
   const esp = Q.get('espace') || 'dehors';          // [dehors] ma copie ouvre le dehors
-  M = await (await fetch(DON + esp + '.json')).json();
+  M = await (await fetch(DON + esp + '.json' + VERSION)).json();
   // les annexes de l'espace (le dehors proche, en vraie geometrie) : memes fichiers, memes regles
   const morceaux = [M];
-  for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json'); if (r.ok) morceaux.push(await r.json()); }
+  for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json' + VERSION); if (r.ok) morceaux.push(await r.json()); }
+  for (const X of morceaux) { Object.assign(TAILLES, X.fichiers); Object.assign(EMPREINTES, X.empreintes); }          // (empreintes)
   etat.total = morceaux.reduce((t, X) => t + Object.values(X.fichiers).reduce((a, b) => a + b, 0), 0) || 1;
   const choix = M.developpements[Q.get('dev') || 'a'] || M.developpements.a;
   STANDARD = choix.table === 'standard';          // [dehors]

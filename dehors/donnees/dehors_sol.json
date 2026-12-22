@@ -207,5 +207,20 @@
   "dehors_macro_rue_dur.webp": 158744,
   "dehors_macro_large_herbe.webp": 504888,
   "dehors_sol.glb": 4083704
+ },
+ "empreintes": {
+  "dehors_macro_herbe.webp": "ca595ad1",
+  "dehors_macro_dur.webp": "9bd906c3",
+  "dehors_tuile_herbe.webp": "13572170",
+  "dehors_tuile_asphalte.webp": "00f2147d",
+  "dehors_tuile_asphalte_rue.webp": "217b8502",
+  "dehors_tuile_paillis.webp": "eee56a18",
+  "dehors_tuile_pave.webp": "bff4799a",
+  "dehors_blanc.webp": "c58b6a65",
+  "dehors_sombre.webp": "c42a16ef",
+  "dehors_macro_rue_herbe.webp": "5fa29ad3",
+  "dehors_macro_rue_dur.webp": "ff5c5d57",
+  "dehors_macro_large_herbe.webp": "d4475fc0",
+  "dehors_sol.glb": "8ae7b310"
  }
 }
