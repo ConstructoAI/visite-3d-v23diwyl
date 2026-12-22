@@ -224,6 +224,8 @@ let M = null, bvh = null, solY = 0, pret = false, sale = true;
 // page charge les autres espaces du bloc et les garde : passer de l un a l autre ne recharge plus rien. PIECES : ce qu un espace pret a en propre (son reflet, sa collision) ; ACTIFS :
 // les morceaux montres dans l espace ou l on est ; « installer » remet d un coup l etat d un espace. « ?bloc=0 » : une piece a la fois, comme avant.
 let BLOC = null, COMP = null, ACTIFS = new Set(), installer = null, enAttente = null, choisirLointain = null; const PIECES = {};
+// (les portes vitrees, outils/patch_vitrees.py) la vitre d une porte reste un panneau blanc uni tant que tout ce qu on voit d ici n est pas monte : sinon elle montrerait le jardin a la place de la piece d en face
+const vitrer = () => { const la = [...ACTIFS].every((X) => X.groupe); for (const X of ACTIFS) if (X.vitrees && X.groupe) X.groupe.traverse((o) => { if (/^attente_vitree_/.test(o.name)) o.visible = !la; else if (/^x_vitree_/.test(o.name)) o.visible = la; }); };
 
 function cadrer() {
   const l = toile.clientWidth, h = toile.clientHeight; if (!l || !h) return;
@@ -469,7 +471,8 @@ async function demarrer() {
           // le verre des images fixes reflete 4 % de face et 13 % au plus en rasant (vues_int.py retient le reflet rasant) : sans cette borne,
           // le vantail d'une porte-patio vu de biais devenait un miroir blanc
           m = developpe(new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.22, metalness: 0, ior: 2.333, specularColor: new THREE.Color(1.92, 1.92, 1.92), specularIntensity: 0.06, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-          m.stencilWrite = true; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.IncrementStencilOp;          // chaque vitre devant un point y compte pour un (voir « voileVitres »)
+          if (!/cloison/.test(nom)) { m.stencilWrite = true; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.IncrementStencilOp; }          // chaque vitre devant un point y compte pour un (voir « voileVitres ») ; le verre d'une cloison du dedans, non (outils/patch_cloison.py)
+          else { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneMinusDstColorFactor; m.blendDst = THREE.OneFactor; }          // (une vitre du dedans : son reflet n eblouit pas le mur clair qui est derriere)
         } else if (p.genre === 'emissif') {
           m = developpe(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), o2); m.color.setRGB(...p.emission.map((v) => Math.min(v, 30)));
         } else {
@@ -485,7 +488,7 @@ async function demarrer() {
       o.userData.matiere = nom; o.material = m; o.matrixAutoUpdate = false; if (p.genre === 'verre' && page < 0) o.renderOrder = 2;
       triangles += o.geometry.index.count / 3;
     });
-    X.groupe = new THREE.Group(); X.groupe.name = 'espace_' + X.espace; X.groupe.visible = ACTIFS.has(X); scene.add(X.groupe); X.groupe.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
+    X.groupe = new THREE.Group(); X.groupe.name = 'espace_' + X.espace; X.groupe.visible = ACTIFS.has(X); scene.add(X.groupe); X.groupe.add(gltf.scene); gltf.scene.updateMatrixWorld(true); vitrer();
     // Les rustines (mot du relecteur 29) : des faces ajoutees a la geometrie exportee, sans recuisson, pour fermer un trou du MODELE.
     // Leurs sommets neufs reprennent les coordonnees de texture des sommets du bord : la rustine prend la couleur et la lumiere cuites du bord.
     //  « bande » : le bord d'une face (ses aretes sur le plan axe = bord) prolonge jusqu'a « vers » (le rampant du salon jusqu'au mur de la cuisine).
@@ -557,7 +560,7 @@ async function demarrer() {
     const c = S.developpements[Q.get('dev') || 'a'] || S.developpements.a; U.poseDehors.value = 0.297 * Math.pow(2, c.pose - S.pose); if (Q.has('pose')) return;
     adapt.active = S.pose_fenetres !== undefined && S.pose_fenetres !== null; adapt.haut = c.pose; adapt.bas = adapt.active ? c.pose - (S.pose - S.pose_fenetres) : c.pose; [adapt.f0, adapt.f1] = S.part_dehors || [0.03, 0.2]; if (!adapt.active) { adapt.pose = c.pose; U.poseDev.value = Math.pow(2, c.pose); } };
   installer = (nom) => { const S = [...LISTES.keys()].find((T) => T.espace === nom), P = PIECES[nom]; M = S; ACTIFS = new Set(LISTES.get(S));
-    for (const X of tout) if (X.groupe) X.groupe.visible = ACTIFS.has(X);
+    for (const X of tout) if (X.groupe) X.groupe.visible = ACTIFS.has(X); vitrer();
     couper(DEC.get(S)); FONDS.forEach((g, T) => { g.visible = T === S; }); LOINS.forEach((m, T) => { m.visible = T === S; }); if (P.reflet) scene.environment = P.reflet; reperes(S);
     bvh = P.bvh; solY = S.sol * PO; FRANCHIR = S.portes_franchissables || []; sale = true;
     const q = new URLSearchParams(location.search); q.set('espace', nom); for (const k of ['pos', 'cible', 'f', 'lieu', 'parcours', 'va']) q.delete(k); try { history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e) { /* l adresse reste celle de l arrivee */ } };
@@ -916,8 +919,9 @@ function masquer(k, cible) { const fond = scene.background; voileVitres.visible 
   rendu.setRenderTarget(null); rendu.setClearColor(0x000000, 1); U.masque.value = 0; scene.background = fond; voileVitres.visible = true; }
 const partDe = (T) => { let n = 0; for (let i = 0; i < T.length; i += 4) n += T[i]; return n / (255 * 64 * 36); };
 function partDehors() { masquer(1, cibleMasque); rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); return partDe(tamponMasque); }
+function debrancher() { const g = rendu.getContext(); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); }          // la lecture qui attend laisse son tampon branche : une lecture immediate lirait dans le vide (outils/patch_lecture.py)
 function mesurer() { mesure = true; const local = !Q.get('sanslocal'), S = M; masquer(1, cibleMasque2); if (local) masquer(2, cibleMasque);
-  Promise.all([rendu.readRenderTargetPixelsAsync(cibleMasque2, 0, 0, 64, 36, tamponMasque2), local ? rendu.readRenderTargetPixelsAsync(cibleMasque, 0, 0, 64, 36, tamponMasque) : null])
+  Promise.all([rendu.readRenderTargetPixelsAsync(cibleMasque2, 0, 0, 64, 36, tamponMasque2), local ? rendu.readRenderTargetPixelsAsync(cibleMasque, 0, 0, 64, 36, tamponMasque) : null, debrancher()])
     .then(() => { if (M !== S) return; adapt.part = partDe(tamponMasque2); if (local) jugerLumiere(); adapt.but = poseDite(); }).catch(() => { /* la mesure suivante le refera */ }).then(() => { mesure = false; }); }
 // L'ADAPTATION A LA PIECE (mot du relecteur 43) : dans une piece sans grande fenetre, eclairee par ses seuls encastres (3000 K), la page developpee comme
 // la cuisine sortait sombre et beige. Comme l'oeil : la pose monte dans une piece sombre, et le blanc suit EN PARTIE la couleur de la lumiere qui domine

@@ -4,118 +4,235 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Photo à 360° — devant la maison</title>
+<title>Photos à 360°</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1c1c; font-family: "Segoe UI", Arial, sans-serif; }
   canvas#vue { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  canvas#vue.vise { cursor: pointer; }
   canvas#vue.tire { cursor: grabbing; }
-  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; max-width: 92vw; }
-  #aide { bottom: 18px; }
-  #attente { top: 45%; font-size: 17px; }
-  button { position: fixed; top: 12px; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font-size: 14px; cursor: pointer; }
-  #plein { right: 12px; }
-  #accueil { position: fixed; top: 52px; right: 12px; background: rgba(30, 30, 30, .7); color: #fff; border-radius: 5px; padding: 8px 13px; font-size: 14px; text-decoration: none; }
-  #face { left: 12px; }
-  #casque { left: 12px; top: 52px; background: rgba(20, 90, 60, .85); }
+  .mot { position: fixed; left: 50%; transform: translateX(-50%); color: #fff; background: rgba(30, 30, 30, .62); border-radius: 6px; padding: 7px 14px; font-size: 14px; line-height: 1.45; text-align: center; pointer-events: none; width: max-content; max-width: 92vw; box-sizing: border-box; }
+  #nom { top: 12px; font-size: 16px; font-weight: 600; max-width: calc(100vw - 290px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nom small { display: block; font-size: 12px; font-weight: 400; opacity: .82; }
+  #attente { top: 45%; font-size: 17px; z-index: 3; }
+  #voile { position: fixed; inset: 0; background: #1c1c1c; opacity: 0; pointer-events: none; transition: opacity .22s; }
+  #voile.mis { opacity: 1; }
+  #ronds { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  #ronds span { position: absolute; left: 0; top: 0; color: #fff; background: rgba(30, 30, 30, .62); border-radius: 5px; padding: 2px 8px 3px; font-size: 13px; line-height: 17px; white-space: nowrap; }
+  #ronds span.vise { background: rgba(20, 90, 60, .92); }
+  #aide { bottom: 128px; transition: opacity .6s; }
+  #aide.efface { opacity: 0; }
+  .b { position: fixed; background: rgba(30, 30, 30, .7); color: #fff; border: 0; border-radius: 5px; padding: 8px 13px; font: inherit; font-size: 14px; line-height: 19px; cursor: pointer; text-decoration: none; }
+  #face { left: 12px; top: 12px; }
+  #casque { left: 12px; top: 54px; background: rgba(20, 90, 60, .85); }
   #casque[hidden] { display: none; }
+  #plein { right: 12px; top: 12px; }
+  #accueil { right: 12px; top: 54px; }
+  #bande { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 10px; background: rgba(20, 20, 20, .55); scrollbar-width: thin; scrollbar-color: #888 transparent; }
+  #bande button { flex: 0 0 auto; width: 128px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(30, 30, 30, .8); color: #fff; font: inherit; font-size: 12.5px; line-height: 17px; cursor: pointer; overflow: hidden; text-align: center; }
+  #bande .etage { flex: 0 0 auto; align-self: center; color: #fff; font-size: 12.5px; line-height: 15px; max-width: 74px; padding: 0 2px 0 8px; border-left: 1px solid rgba(255, 255, 255, .35); }
+  #bande .etage:first-child { border-left: 0; padding-left: 0; }
+  #bande button img { display: block; width: 100%; height: 70px; object-fit: cover; }
+  #bande button span { display: block; padding: 3px 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bande button[aria-current="true"] { border-color: #7fd0a8; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #9fe0c0; outline-offset: 1px; }
+  @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
+  @media (max-height: 420px) { #bande button { width: 92px; font-size: 11.5px; } #bande button img { height: 40px; } #aide { bottom: 88px; } }
 </style>
 </head>
 <body>
 <canvas id="vue"></canvas>
+<div id="ronds" aria-hidden="true"></div>
+<div id="voile"></div>
+<div id="nom" class="mot" role="status" aria-live="polite"></div>
 <div id="attente" class="mot">La photo se charge…</div>
-<div id="aide" class="mot"><span id="gestes">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.</span><br>Maquette préliminaire, d'après un plan sans sceau. On ne se déplace pas : une photo, un endroit.</div>
-<button id="face">Face à la maison</button>
-<button id="casque" hidden>Casque (relief)</button>
-<button id="plein">Plein écran</button>
-<a id="accueil" href="../">Accueil</a>
+<div id="aide" class="mot"><span id="gestes">Glissez pour regarder tout autour, en haut et en bas. Molette : approcher ou reculer.</span><br><span id="mot_rond">Un rond blanc au sol : touchez-le pour passer à la photo voisine.<br></span>Maquette préliminaire, d'après un plan sans sceau.</div>
+<button id="face" class="b">Revenir en face</button>
+<button id="casque" class="b" hidden>Casque (relief)</button>
+<button id="plein" class="b">Plein écran</button>
+<a id="accueil" class="b" href="../">Accueil</a>
+<nav id="bande" aria-label="Les photos"></nav>
 <script type="module">
 import * as THREE from './lib/three.module.js';
-const toile = document.getElementById('vue');
+const PHOTOS = [{"id": "devant", "nom": "Devant la maison", "image": "devant.webp", "relief": "devant_relief.webp", "vignette": "devant_v.jpg", "groupe": "Dehors", "x": 200, "y": -880, "z": 10, "sol": -53, "cap": 25.8, "vers": []}, {"id": "cour", "nom": "La cour", "image": "cour.webp", "relief": null, "vignette": "cour_v.jpg", "groupe": "Dehors", "x": 520, "y": 450, "z": 10, "sol": -53, "cap": 180, "vers": [{"id": "galerie", "x": 540, "y": 118, "z": -30}]}, {"id": "galerie", "nom": "La galerie", "image": "galerie.webp", "relief": "galerie_relief.webp", "vignette": "galerie_v.jpg", "groupe": "Dehors", "x": 530, "y": 40, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "cour"}]}, {"id": "cuisine", "nom": "La cuisine", "image": "cuisine.webp", "relief": null, "vignette": "cuisine_v.jpg", "groupe": "Rez-de-chaussée", "x": 638, "y": -186, "z": 63, "sol": 0, "cap": 271, "vers": [{"id": "salon"}]}, {"id": "salon", "nom": "Le salon", "image": "salon.webp", "relief": null, "vignette": "salon_v.jpg", "groupe": "Rez-de-chaussée", "x": 740, "y": -285, "z": 63, "sol": 0, "cap": 250, "vers": [{"id": "cuisine", "x": 648, "y": -246, "z": 0}], "ouvre_etroit": {"lon": 30}}, {"id": "chambre", "nom": "La chambre", "image": "chambre.webp", "relief": null, "vignette": "chambre_v.jpg", "groupe": "Étage", "x": 498, "y": -218, "z": 188, "sol": 125, "cap": 45, "vers": [], "ouvre_etroit": {"lon": 16}}, {"id": "salle_de_jeux", "nom": "La salle de jeux", "image": "salle_de_jeux.webp", "relief": null, "vignette": "salle_de_jeux_v.jpg", "groupe": "Garage et jeux", "x": 122, "y": -317, "z": 149, "sol": 86, "cap": 330, "vers": []}];          // { id, nom, groupe, image (sans relief), relief (haut-bas : l'oeil gauche en haut ; null : pas encore), vignette, x, y, z (l'oeil, pouces du plan), cap (le milieu de l'image, 0 = nord, 90 = est), vers: [{ id, x, y, z (le rond) }] }
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), toile = $('vue');
 const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(72, 1, 0.1, 1100);
 const monde = new THREE.Group(); scene.add(monde);          // tout ce qui se regarde ; tourne d'un quart de tour dans le casque
 const geo = new THREE.SphereGeometry(500, 96, 48); geo.scale(-1, 1, 1);
-const FACE = 180;                      // le milieu de l'image (la maison) est a 180 degres de la couture
-let lon = FACE, lat = 0, champ = 72, a_dessiner = true, mono = null, relief = null;
+const FACE = 180;                      // le milieu de l'image est a 180 degres de la couture
+const ouvre = (p) => Object.assign({ lon: 0, lat: -5, champ: 72 }, p && p.ouvre, window.innerWidth < window.innerHeight ? p && p.ouvre_etroit : null);          // le regard d'arrivee : un peu vers le bas, la bande des photos couvre le pied de l'image ; « ouvre_etroit » : le sien sur un ecran debout, trois fois plus etroit
+let lon = FACE, lat = 0, champ = 72, a_dessiner = true, ici = -1, voulu = -1, marche = null;
+const mono = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x1c1c1c })); monde.add(mono);
 const tactile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-if (tactile) document.getElementById('gestes').textContent = 'Glissez pour regarder tout autour, en haut et en bas. Deux doigts : approcher ou reculer.';
+if (tactile) $('gestes').textContent = 'Glissez pour regarder tout autour, en haut et en bas. Deux doigts : approcher ou reculer.';
 function cadrer() { if (rendu.xr.isPresenting) return; const l = window.innerWidth, h = window.innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); a_dessiner = true; }
 function dessiner() {
   if (rendu.xr.isPresenting) { rendu.render(scene, cam); return; }          // dans le casque : la tete commande, on dessine toujours
+  if (marche) { const k = Math.min(1, (performance.now() - marche.t) / marche.ms), e = 1 - (1 - k) * (1 - k); champ = marche.c0 + (marche.c1 - marche.c0) * e; lon = marche.l0 + (marche.l1 - marche.l0) * e * 0.5; a_dessiner = true; if (k >= 1) marche = null; }
   if (!a_dessiner) return; a_dessiner = false;
   lat = Math.max(-89, Math.min(89, lat)); cam.fov = champ; cam.updateProjectionMatrix();
   const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon);
   cam.position.set(0, 0, 0); cam.lookAt(500 * Math.sin(phi) * Math.cos(theta), 500 * Math.cos(phi), 500 * Math.sin(phi) * Math.sin(theta));
-  rendu.render(scene, cam);
+  rendu.render(scene, cam); suivre();
 }
-new THREE.TextureLoader().load('devant.jpg', (t) => {
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
-  mono = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t })); monde.add(mono);
-  document.getElementById('attente').style.display = 'none'; a_dessiner = true;
-  window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize];
-  requestAnimationFrame(() => requestAnimationFrame(() => { window.__pret = true; }));
-}, undefined, () => { document.getElementById('attente').textContent = 'La photo ne se charge pas. Rechargez la page.'; });
+
+// LES RONDS : au sol, a la place de la photo voisine (ou du passage qui y mene). Un rond est dessine a sa vraie place, en metres autour de l'oeil ; il parait donc a plat sur le plancher, sans relief comme dans le casque.
+const PO = 0.0254, RAD = Math.PI / 180, ronds = new THREE.Group(), zone = $('ronds'); monde.add(ronds); let vise = null;
+const anneau = new THREE.RingGeometry(0.74, 1, 56), disque = new THREE.CircleGeometry(0.74, 48);
+const mAnneau = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92, depthTest: false, side: THREE.DoubleSide }), mDisque = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthTest: false, side: THREE.DoubleSide });
+const mAnneauV = mAnneau.clone(), mDisqueV = mDisque.clone(); mAnneauV.color.set(0x8fe3ba); mDisqueV.opacity = 0.5; mDisqueV.color.set(0x8fe3ba);
+function poserRonds(i) {          // les passages de la photo i ; un passage vers une photo absente ne se montre pas
+  while (ronds.children.length) ronds.remove(ronds.children[0]); zone.textContent = ''; vise = null; const p = PHOTOS[i]; if (p.cap === undefined) return;
+  for (const v of p.vers || []) {
+    const k = PHOTOS.findIndex((q) => q.id === v.id); if (k < 0) continue; const q = PHOTOS[k], x = v.x === undefined ? q.x : v.x, y = v.y === undefined ? q.y : v.y, z = v.z === undefined ? q.sol : v.z;
+    const dx = (x - p.x) * PO, dy = (y - p.y) * PO, dz = (z - p.z) * PO, D = Math.hypot(dx, dy), a = Math.atan2(dx, dy) - p.cap * RAD, L = Math.hypot(D, dz), r = Math.max(0.24, L * 0.032);          // de loin, un rond plus grand : il reste facile a toucher
+    const g = new THREE.Group(); g.position.set(-D * Math.cos(a), dz, -D * Math.sin(a)); g.rotation.x = -Math.PI / 2; g.scale.setScalar(r);
+    const m1 = new THREE.Mesh(anneau, mAnneau), m2 = new THREE.Mesh(disque, mDisque); m1.renderOrder = 11; m2.renderOrder = 10; g.add(m1, m2);
+    const mot = document.createElement('span'); mot.textContent = q.nom; zone.appendChild(mot); g.userData = { k, mot, r, anneau: m1, disque: m2 }; ronds.add(g);
+  }
+}
+const proj = new THREE.Vector3();
+function ecran(g) {          // la place d'un rond a l'ecran, en pixels, et sa taille ; null : derriere soi
+  proj.copy(g.position).applyMatrix4(cam.matrixWorldInverse); if (proj.z > -0.05) return null; const L = -proj.z; proj.applyMatrix4(cam.projectionMatrix); const l = window.innerWidth, h = window.innerHeight;
+  return { x: (proj.x + 1) / 2 * l, y: (1 - proj.y) / 2 * h, r: g.userData.r / L / Math.tan(cam.fov * RAD / 2) * h / 2 };
+}
+function suivre() {
+  for (const g of ronds.children) {
+    const e = ecran(g), m = g.userData.mot, oui = e && e.x > -20 && e.x < window.innerWidth + 20 && e.y > -20 && e.y < window.innerHeight + 20; m.style.display = oui ? '' : 'none'; if (!oui) continue;
+    m.style.transform = 'translate(' + e.x.toFixed(1) + 'px,' + (e.y + Math.max(8, e.r * 0.5) + 5).toFixed(1) + 'px) translateX(-50%)';
+  }
+}
+function sousLeDoigt(x, y) {          // le rond le plus proche, a portee du doigt (24 px au moins)
+  let mieux = null, d0 = 1e9; for (const g of ronds.children) { const e = ecran(g); if (!e) continue; const d = Math.hypot(e.x - x, (e.y - y) * 1.15), portee = Math.max(26, e.r * 1.1); if (d < portee && d < d0) { d0 = d; mieux = g; } } return mieux;
+}
+function viser(g) {
+  if (g === vise) return; for (const [q, oui] of [[vise, false], [g, true]]) if (q) { q.userData.anneau.material = oui ? mAnneauV : mAnneau; q.userData.disque.material = oui ? mDisqueV : mDisque; q.userData.mot.classList.toggle('vise', oui); }
+  vise = g; toile.classList.toggle('vise', !!g); a_dessiner = true;
+}
+function passer(g) {          // vers la photo voisine : un pas dans cette direction, puis la photo, le regard tourne du meme cote du plan
+  const p = PHOTOS[ici], q = PHOTOS[g.userData.k], but = Math.atan2(-g.position.z, -g.position.x) / RAD; let d = (but - (lon - FACE)) % 360; if (d > 180) d -= 360; if (d < -180) d += 360;
+  marche = { t: performance.now(), ms: 260, c0: champ, c1: champ * 0.8, l0: lon, l1: lon + (Math.abs(d) < 60 ? d : 0) }; a_dessiner = true;
+  montrer(g.userData.k, () => ({ cap: p.cap + (lon - FACE), champ: marche ? marche.c0 : Math.max(60, champ / 0.8), lat: ouvre(PHOTOS[g.userData.k]).lat + (lat - ouvre(p).lat) * 0.5 }));
+}
+
+// LES PHOTOS : une seule en memoire (une photo prend pres de 90 Mo a la carte graphique) ; la neuve remplace l'ancienne quand elle est prete.
+const chargeur = new THREE.TextureLoader();
+PHOTOS.forEach((p, i) => {
+  if (p.groupe && (i === 0 || PHOTOS[i - 1].groupe !== p.groupe)) { const t = document.createElement('div'); t.className = 'etage'; t.textContent = p.groupe; $('bande').appendChild(t); }
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; const im = document.createElement('img'); im.src = p.vignette; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'); s.textContent = p.nom;
+  b.append(im, s); b.addEventListener('click', () => montrer(i)); $('bande').appendChild(b);
+});
+function nommer(i) {
+  $('nom').textContent = PHOTOS[i].nom; if (PHOTOS[i].groupe) { const g = document.createElement('small'); g.textContent = PHOTOS[i].groupe; $('nom').appendChild(g); } document.title = PHOTOS[i].nom + ' — photo à 360°';
+  [...$('bande').querySelectorAll('button')].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); const B = $('bande'); B.scrollTo({ left: b.offsetLeft - (B.clientWidth - b.clientWidth) / 2, behavior: 'smooth' }); } else b.removeAttribute('aria-current'); });
+}
+const VOILE = 230; let delai = 0;
+function montrer(i, suite) {          // suite() : le regard a garder ({ cap du plan, champ, lat }) ; sans elle, la photo s'ouvre de face
+  if (i === voulu) return; const premiere = ici < 0, t0 = performance.now(); voulu = i; nommer(i); $('attente').textContent = 'La photo se charge…'; clearTimeout(delai);
+  if (premiere) $('attente').style.display = ''; else { $('voile').classList.add('mis'); zone.style.visibility = 'hidden'; delai = setTimeout(() => { if (voulu === i && ici !== i) $('attente').style.display = ''; }, 700); }          // (le mot n'apparait que si l'attente dure)
+  chargeur.load(PHOTOS[i].image, (t) => {
+    if (voulu !== i) { t.dispose(); return; }          // le visiteur a deja choisi autre chose
+    const reste = premiere ? 0 : Math.max(0, VOILE - (performance.now() - t0)); setTimeout(() => poser(t), reste);          // (la photo change sous le voile, jamais a la vue)
+  }, undefined, () => { if (voulu === i) { voulu = ici; clearTimeout(delai); $('voile').classList.remove('mis'); zone.style.visibility = ''; if (ici >= 0) nommer(ici); $('attente').style.display = ''; $('attente').textContent = 'La photo ne se charge pas. Touchez sa vignette pour réessayer.'; } });
+  const poser = (t) => {
+    if (voulu !== i) { t.dispose(); return; }
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    const m = mono.material, avant = m.map; m.map = t; m.color.set(0xffffff); if (!avant) m.needsUpdate = true; else avant.dispose();
+    const garde = suite && PHOTOS[i].cap !== undefined ? suite() : null, o = ouvre(PHOTOS[i]); marche = null; lon = garde ? FACE + garde.cap - PHOTOS[i].cap : FACE + o.lon; lat = garde ? garde.lat : o.lat; champ = garde ? garde.champ : o.champ;
+    ici = i; clearTimeout(delai); $('attente').style.display = 'none'; $('voile').classList.remove('mis'); zone.style.visibility = ''; poserRonds(i); $('mot_rond').hidden = !ronds.children.length; a_dessiner = true; avance(i);
+    const q = new URLSearchParams(location.search); q.set('photo', PHOTOS[i].id); history.replaceState(null, '', location.pathname + '?' + q.toString());
+    window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize]; window.__photo = PHOTOS[i].id;
+    requestAnimationFrame(() => requestAnimationFrame(() => { window.__pret = true; }));
+  };
+}
+const venues = new Set();
+function avance(i) {          // les photos voisines, d'avance dans la reserve du navigateur, une a la fois : le passage est alors immediat (rien si le visiteur menage ses donnees)
+  if (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''))) return; venues.add(PHOTOS[i].id);
+  const L = (PHOTOS[i].vers || []).map((v) => PHOTOS.find((q) => q.id === v.id)).filter((q) => q && !venues.has(q.id)).slice(0, 3);
+  (async () => { for (const q of L) { await new Promise((r) => setTimeout(r, 1200)); if (ici !== i) return; venues.add(q.id); try { await (await fetch(q.image, { priority: 'low' })).blob(); } catch (e) { venues.delete(q.id); } } })();
+}
 
 // Regarder : un doigt ou la souris tourne ; deux doigts ou la molette approchent.
-let tire = null, pince = null; const doigts = new Map();
+let tire = null, pince = null, touche = null; const doigts = new Map();
 const ecart = () => { const p = [...doigts.values()]; return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1; };
 toile.addEventListener('pointerdown', (e) => {
+  $('aide').classList.add('efface');
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); toile.setPointerCapture(e.pointerId);
-  if (doigts.size === 2) { pince = { d: ecart(), champ }; tire = null; } else if (doigts.size === 1) { tire = { x: e.clientX, y: e.clientY, lon, lat }; toile.classList.add('tire'); }
+  if (doigts.size === 2) { pince = { d: ecart(), champ }; tire = null; touche = null; } else if (doigts.size === 1) { tire = { x: e.clientX, y: e.clientY, lon, lat }; touche = { x: e.clientX, y: e.clientY, t: performance.now() }; toile.classList.add('tire'); }
 });
 toile.addEventListener('pointermove', (e) => {
   if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pince && doigts.size === 2) { champ = Math.max(25, Math.min(100, pince.champ * pince.d / ecart())); a_dessiner = true; return; }
-  if (!tire) return; const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true;
+  if (touche && Math.hypot(e.clientX - touche.x, e.clientY - touche.y) > 7) touche = null;
+  if (!tire) { if (e.pointerType === 'mouse') viser(sousLeDoigt(e.clientX, e.clientY)); return; } const k = champ / window.innerHeight; lon = tire.lon + (tire.x - e.clientX) * k; lat = tire.lat + (e.clientY - tire.y) * k; a_dessiner = true;
 });
 const lacher = (e) => {
   doigts.delete(e.pointerId); pince = null; tire = null; toile.classList.remove('tire');
   if (doigts.size === 1) { const p = [...doigts.values()][0]; tire = { x: p.x, y: p.y, lon, lat }; }
 };
-toile.addEventListener('pointerup', lacher); toile.addEventListener('pointercancel', lacher);
+toile.addEventListener('pointerup', (e) => { const g = touche && performance.now() - touche.t < 600 && voulu === ici && ici >= 0 ? sousLeDoigt(e.clientX, e.clientY) : null; touche = null; lacher(e); if (g) passer(g); });
+toile.addEventListener('pointercancel', (e) => { touche = null; lacher(e); }); toile.addEventListener('pointerleave', () => viser(null));
 toile.addEventListener('wheel', (e) => { e.preventDefault(); champ = Math.max(25, Math.min(100, champ + e.deltaY * 0.03)); a_dessiner = true; }, { passive: false });
-window.addEventListener('keydown', (e) => { const p = 4; if (e.key === 'ArrowLeft') lon -= p; else if (e.key === 'ArrowRight') lon += p; else if (e.key === 'ArrowUp') lat += p; else if (e.key === 'ArrowDown') lat -= p; else return; a_dessiner = true; });
-document.getElementById('face').addEventListener('click', () => { lon = FACE; lat = 0; champ = 72; a_dessiner = true; });
-document.getElementById('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLButtonElement && e.key === 'Enter') return; const p = 4;
+  if (e.key === 'ArrowLeft') lon -= p; else if (e.key === 'ArrowRight') lon += p; else if (e.key === 'ArrowUp') lat += p; else if (e.key === 'ArrowDown') lat -= p;
+  else if (e.key === 'PageDown') montrer((voulu + 1) % PHOTOS.length); else if (e.key === 'PageUp') montrer((voulu + PHOTOS.length - 1) % PHOTOS.length); else return;
+  e.preventDefault(); a_dessiner = true;
+});
+$('face').addEventListener('click', () => { const o = ouvre(PHOTOS[ici]); lon = FACE + o.lon; lat = o.lat; champ = o.champ; a_dessiner = true; });
+$('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+setTimeout(() => $('aide').classList.add('efface'), 12000);
 
-// Le casque (un telephone dans un casque, ou un casque autonome) : la photo en relief, haut-bas.
-// La moitie du haut de l'image est pour l'oeil gauche, celle du bas pour l'oeil droit.
-const bCasque = document.getElementById('casque'); window.__casque = { etat: 'absent' };
+// LE CASQUE (un telephone dans un casque, ou un casque autonome) : la photo en relief, haut-bas. Un toucher (le bouton du casque) : vers le rond que l'on regarde, sinon la photo suivante.
+const bCasque = $('casque'); window.__casque = { etat: 'absent' };
 function demiSphere(haut) {
   const g = new THREE.SphereGeometry(500, 96, 48); g.scale(-1, 1, 1); const uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 0.5 + (haut ? 0.5 : 0));
   return g;
 }
-function fichierRelief() {          // la pleine taille si l'appareil la porte, sinon la plus legere
-  const grand = rendu.capabilities.maxTextureSize >= 5760 && (navigator.deviceMemory === undefined || navigator.deviceMemory >= 6);
-  return grand ? 'devant_relief_5760.jpg' : 'devant_relief_4096.jpg';
+let relief = null, reliefDe = -1, reliefVoulu = -1;
+async function texRelief(i) {          // la pleine taille si l'appareil la porte, sinon la meme image reduite a 4096
+  const max = rendu.capabilities.maxTextureSize, grand = max >= 5760 && (navigator.deviceMemory === undefined || navigator.deviceMemory >= 6);
+  const f = PHOTOS[i].relief || PHOTOS[i].image, r = await fetch(f); if (!r.ok) throw new Error(f + ' : ' + r.status); const n = Math.min(4096, max), b = await r.blob();
+  let im; if (PHOTOS[i].relief) im = await createImageBitmap(b, Object.assign({ imageOrientation: 'flipY' }, grand ? {} : { resizeWidth: n, resizeHeight: n, resizeQuality: 'high' }));
+  else { const un = await createImageBitmap(b, { imageOrientation: 'flipY', resizeWidth: n, resizeHeight: n / 2, resizeQuality: 'high' }), c = new OffscreenCanvas(n, n), x = c.getContext('2d'); x.drawImage(un, 0, 0); x.drawImage(un, 0, n / 2); un.close(); im = c.transferToImageBitmap(); }          // (son relief n'est pas encore fait : la meme image aux deux yeux)
+  const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-async function chargerRelief() {
-  if (relief) return relief;
-  const t = await new THREE.TextureLoader().loadAsync(fichierRelief());
-  t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
-  const mat = new THREE.MeshBasicMaterial({ map: t });
-  const g = new THREE.Mesh(demiSphere(true), mat), d = new THREE.Mesh(demiSphere(false), mat);
-  g.layers.set(1); d.layers.set(2);          // three.js montre la couche 1 a l'oeil gauche, la couche 2 a l'oeil droit
-  relief = new THREE.Group(); relief.add(g, d); relief.visible = false; monde.add(relief);
-  window.__casque.relief = [t.image.width, t.image.height];
-  return relief;
+async function chargerRelief(i) {
+  if (reliefDe === i) return relief; reliefVoulu = i; const t = await texRelief(i); if (reliefVoulu !== i) { t.dispose(); return relief; }
+  if (!relief) {
+    const mat = new THREE.MeshBasicMaterial({ map: t }), g = new THREE.Mesh(demiSphere(true), mat), d = new THREE.Mesh(demiSphere(false), mat);
+    g.layers.set(1); d.layers.set(2);          // three.js montre la couche 1 a l'oeil gauche, la couche 2 a l'oeil droit
+    relief = new THREE.Group(); relief.add(g, d); relief.visible = false; relief.userData.mat = mat; monde.add(relief);
+  } else { const mat = relief.userData.mat, avant = mat.map; mat.map = t; avant.dispose(); if (avant.image.close) avant.image.close(); }
+  reliefDe = i; window.__casque.relief = [t.image.width, t.image.height]; window.__casque.photo = PHOTOS[i].id; return relief;
+}
+let rondsDe = -1; const oeil = new THREE.Vector3(), vers = new THREE.Vector3(), qx = new THREE.Quaternion();
+async function dansLeCasque(i, tourne) {          // tourne : la rotation du monde qui garde le regard du meme cote du plan
+  try { const r = await chargerRelief(i); if (rendu.xr.isPresenting && r && reliefDe === i) { r.visible = true; mono.visible = false; if (tourne !== undefined) monde.rotation.y = tourne; if (rondsDe !== i) { poserRonds(i); rondsDe = i; } window.__casque.etat = 'entre, relief'; } }
+  catch (e) { window.__casque.etat = 'entre, relief non charge : ' + e; }          // on reste sur ce qui se voit deja
 }
 async function entrerCasque() {
   if (rendu.xr.isPresenting) return;
-  let session;
+  let session, i = Math.max(0, voulu);
   try { session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] }); }          // tout de suite : le navigateur exige le geste
   catch (e) { bCasque.textContent = 'Casque : refusé par le navigateur'; window.__casque.etat = 'refuse : ' + e; return; }
   rendu.xr.enabled = true; rendu.xr.setReferenceSpaceType('local');
-  monde.rotation.y = -Math.PI / 2;          // dans le casque on regarde d'abord vers -Z : la maison y est amenee
-  session.addEventListener('end', () => {
-    rendu.xr.enabled = false; monde.rotation.y = 0; if (relief) relief.visible = false; if (mono) mono.visible = true;
-    bCasque.textContent = 'Casque (relief)'; window.__casque.etat = 'sorti'; cadrer(); a_dessiner = true;
+  monde.rotation.y = -Math.PI / 2;          // dans le casque on regarde d'abord vers -Z : le milieu de la photo y est amene
+  session.addEventListener('select', (e) => {
+    let g = null; try {          // le rayon de la manette, ou celui du regard
+      const pose = e.frame && e.inputSource ? e.frame.getPose(e.inputSource.targetRaySpace, rendu.xr.getReferenceSpace()) : null;
+      if (pose) { const o = pose.transform.position, q = pose.transform.orientation; oeil.set(o.x, o.y, o.z); vers.set(0, 0, -1).applyQuaternion(qx.set(q.x, q.y, q.z, q.w)); } else { const c = rendu.xr.getCamera(); c.getWorldPosition(oeil); c.getWorldDirection(vers); }
+      let a0 = 14 * RAD; for (const m of ronds.children) { m.getWorldPosition(proj); const a = proj.sub(oeil).angleTo(vers); if (a < a0) { a0 = a; g = m; } }
+    } catch (x) { g = null; }
+    const n = g ? g.userData.k : (i + 1) % PHOTOS.length, c0 = PHOTOS[i].cap, c1 = PHOTOS[n].cap, t = g && c0 !== undefined && c1 !== undefined ? monde.rotation.y + (c0 - c1) * RAD : undefined; i = n; window.__casque.vers = g ? 'le rond ' + PHOTOS[n].id : 'la suivante'; dansLeCasque(i, t);
   });
-  await rendu.xr.setSession(session); window.__casque.etat = 'entre, photo sans relief';
-  try { const r = await chargerRelief(); if (rendu.xr.isPresenting) { r.visible = true; if (mono) mono.visible = false; window.__casque.etat = 'entre, relief'; } }
-  catch (e) { window.__casque.etat = 'entre, relief non charge : ' + e; }          // on reste sur la photo sans relief
+  session.addEventListener('end', () => {
+    rendu.xr.enabled = false; monde.rotation.y = 0; if (relief) relief.visible = false; mono.visible = true; zone.style.visibility = ''; rondsDe = -1; if (ici >= 0) poserRonds(ici);
+    bCasque.textContent = 'Casque (relief)'; window.__casque.etat = 'sorti'; cadrer(); a_dessiner = true; if (reliefDe >= 0 && reliefDe !== ici) montrer(reliefDe);
+  });
+  zone.style.visibility = 'hidden'; await rendu.xr.setSession(session); window.__casque.etat = 'entre, photo sans relief'; dansLeCasque(i);
 }
 if (navigator.xr && navigator.xr.isSessionSupported) {
   navigator.xr.isSessionSupported('immersive-vr').then((oui) => {
@@ -124,8 +241,12 @@ if (navigator.xr && navigator.xr.isSessionSupported) {
   }).catch(() => { window.__casque.etat = 'non offert par ce navigateur'; });
 }
 window.addEventListener('resize', cadrer); cadrer(); rendu.setAnimationLoop(dessiner);
+window.__ronds = () => ronds.children.map((g) => { const e = ecran(g); return { id: PHOTOS[g.userData.k].id, ecran: e && [Math.round(e.x), Math.round(e.y), Math.round(e.r)], place: g.position.toArray().map((v) => +v.toFixed(2)) }; });          // (pour les essais)
+window.__etat = () => ({ photo: ici >= 0 ? PHOTOS[ici].id : null, cap: ici >= 0 && PHOTOS[ici].cap !== undefined ? ((PHOTOS[ici].cap + lon - FACE) % 360 + 360) % 360 : null, lat, champ });
 window.__regarder = (o, a, c) => { lon = FACE + o; lat = a; if (c) champ = c; a_dessiner = true; };
+window.__tourne = () => monde.rotation.y;          // (pour les essais : la rotation du monde dans le casque)
 window.__casque.sortir = () => { const s = rendu.xr.getSession(); if (s) s.end(); };
+montrer(Math.max(0, PHOTOS.findIndex((p) => p.id === Q.get('photo'))));
 </script>
 </body>
 </html>
