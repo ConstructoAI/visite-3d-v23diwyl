@@ -27,6 +27,11 @@
   #casque[hidden] { display: none; }
   #plein { right: 12px; top: 12px; }
   #accueil { right: 12px; top: 54px; }
+  #choix { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 3px; padding: 3px; background: rgba(30, 30, 30, .72); border-radius: 7px; }
+  #choix[hidden] { display: none; }
+  #choix button { background: transparent; color: #fff; border: 0; border-radius: 5px; padding: 6px 12px; font: inherit; font-size: 14px; line-height: 19px; white-space: nowrap; cursor: pointer; }
+  #choix button[aria-pressed="true"] { background: #fff; color: #1c1c1c; font-weight: 600; }
+  #choix.attend button[aria-pressed="true"] { opacity: .6; }
   #bande { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px 10px; background: rgba(20, 20, 20, .55); scrollbar-width: thin; scrollbar-color: #888 transparent; }
   #bande button { flex: 0 0 auto; width: 128px; padding: 0; border: 2px solid transparent; border-radius: 6px; background: rgba(30, 30, 30, .8); color: #fff; font: inherit; font-size: 12.5px; line-height: 17px; cursor: pointer; overflow: hidden; text-align: center; }
   #bande .etage { flex: 0 0 auto; align-self: center; color: #fff; font-size: 12.5px; line-height: 15px; max-width: 74px; padding: 0 2px 0 8px; border-left: 1px solid rgba(255, 255, 255, .35); }
@@ -35,8 +40,8 @@
   #bande button span { display: block; padding: 3px 4px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #bande button[aria-current="true"] { border-color: #7fd0a8; }
   button:focus-visible, a:focus-visible { outline: 3px solid #9fe0c0; outline-offset: 1px; }
-  @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
-  @media (max-height: 420px) { #bande button { width: 92px; font-size: 11.5px; } #bande button img { height: 40px; } #aide { bottom: 88px; } }
+  @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } #choix { top: 154px; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
+  @media (max-height: 420px) { #choix { top: 62px; } #choix button { padding: 4px 10px; font-size: 13px; } #bande button { width: 92px; font-size: 11.5px; } #bande button img { height: 40px; } #aide { bottom: 88px; } }
 </style>
 </head>
 <body>
@@ -50,10 +55,11 @@
 <button id="casque" class="b" hidden>Casque (relief)</button>
 <button id="plein" class="b">Plein écran</button>
 <a id="accueil" class="b" href="../">Accueil</a>
+<div id="choix" role="group" aria-label="Ce que montre la photo" hidden><button type="button" data-v="plan">Selon le plan</button><button type="button" data-v="decor">Idée de décor</button></div>
 <nav id="bande" aria-label="Les photos"></nav>
 <script type="module">
 import * as THREE from './lib/three.module.js';
-const PHOTOS = [{"id": "devant", "nom": "Devant la maison", "image": "devant.webp", "relief": "devant_relief.webp", "vignette": "devant_v.jpg", "groupe": "Dehors", "x": 200, "y": -880, "z": 10, "sol": -53, "cap": 25.8, "vers": []}, {"id": "cour", "nom": "La cour", "image": "cour.webp", "relief": null, "vignette": "cour_v.jpg", "groupe": "Dehors", "x": 520, "y": 450, "z": 10, "sol": -53, "cap": 180, "vers": [{"id": "galerie", "x": 540, "y": 118, "z": -30}]}, {"id": "galerie", "nom": "La galerie", "image": "galerie.webp", "relief": "galerie_relief.webp", "vignette": "galerie_v.jpg", "groupe": "Dehors", "x": 530, "y": 40, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "cour"}, {"id": "salle_a_diner", "x": 624, "y": -84, "z": 0}]}, {"id": "cuisine", "nom": "La cuisine", "image": "cuisine.webp", "relief": null, "vignette": "cuisine_v.jpg", "groupe": "Rez-de-chaussée", "x": 638, "y": -186, "z": 63, "sol": 0, "cap": 271, "vers": [{"id": "salle_a_diner"}, {"id": "salon"}]}, {"id": "salle_a_diner", "nom": "La salle à dîner", "image": "salle_a_diner.webp", "relief": null, "vignette": "salle_a_diner_v.jpg", "groupe": "Rez-de-chaussée", "x": 719, "y": -174, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "cuisine"}, {"id": "salon", "x": 764, "y": -240, "z": 0}, {"id": "galerie", "x": 624, "y": -114, "z": 0}]}, {"id": "salon", "nom": "Le salon", "image": "salon.webp", "relief": null, "vignette": "salon_v.jpg", "groupe": "Rez-de-chaussée", "x": 740, "y": -285, "z": 63, "sol": 0, "cap": 250, "vers": [{"id": "cuisine", "x": 648, "y": -246, "z": 0}, {"id": "salle_a_diner", "x": 768, "y": -212, "z": 0}], "ouvre_etroit": {"lon": 30}}, {"id": "chambre", "nom": "La chambre", "image": "chambre.webp", "relief": null, "vignette": "chambre_v.jpg", "groupe": "Étage", "x": 498, "y": -218, "z": 188, "sol": 125, "cap": 45, "vers": [], "ouvre_etroit": {"lon": 16}}, {"id": "salle_de_bain", "nom": "La salle de bain", "image": "salle_de_bain.webp", "relief": null, "vignette": "salle_de_bain_v.jpg", "groupe": "Étage", "x": 400, "y": -265, "z": 188, "sol": 125, "cap": 283, "vers": [], "ouvre": {"lon": -110, "lat": -12, "champ": 78}, "ouvre_etroit": {"lon": -92, "lat": -14}}, {"id": "escalier_du_garage", "nom": "L'escalier du garage", "image": "escalier_du_garage.webp", "relief": null, "vignette": "escalier_du_garage_v.jpg", "groupe": "Garage et jeux", "x": 315, "y": -265, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "salle_de_jeux", "x": 315, "y": -218, "z": 15.6}]}, {"id": "salle_de_jeux", "nom": "La salle de jeux", "image": "salle_de_jeux.webp", "relief": null, "vignette": "salle_de_jeux_v.jpg", "groupe": "Garage et jeux", "x": 122, "y": -317, "z": 149, "sol": 86, "cap": 330, "vers": [{"id": "escalier_du_garage", "x": 236, "y": -178, "z": 86}]}, {"id": "sous_sol", "nom": "Le bas de l'escalier", "image": "sous_sol.webp", "relief": null, "vignette": "sous_sol_v.jpg", "groupe": "Sous-sol", "x": 582, "y": -264, "z": -47.5, "sol": -110.5, "cap": 103, "vers": []}];          // { id, nom, groupe, image (sans relief), relief (haut-bas : l'oeil gauche en haut ; null : pas encore), vignette, x, y, z (l'oeil, pouces du plan), cap (le milieu de l'image, 0 = nord, 90 = est), vers: [{ id, x, y, z (le rond) }] }
+const PHOTOS = [{"id": "devant", "nom": "Devant la maison", "image": "devant.webp", "relief": null, "vignette": "devant_v.jpg", "groupe": "Dehors", "x": 200, "y": -880, "z": 10, "sol": -53, "cap": 25.8, "vers": []}, {"id": "cour", "nom": "La cour", "image": "cour.webp", "relief": null, "vignette": "cour_v.jpg", "groupe": "Dehors", "x": 520, "y": 450, "z": 10, "sol": -53, "cap": 180, "vers": [{"id": "galerie", "x": 540, "y": 118, "z": -30}]}, {"id": "galerie", "nom": "La galerie", "image": "galerie.webp", "relief": "galerie_relief.webp", "vignette": "galerie_v.jpg", "decor": "galerie_decor.webp", "vignette_decor": "galerie_decor_v.jpg", "groupe": "Dehors", "x": 530, "y": 40, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "cour"}, {"id": "salle_a_diner", "x": 624, "y": -84, "z": 0}]}, {"id": "escalier", "nom": "Le hall et l'escalier", "image": "escalier.webp", "relief": null, "vignette": "escalier_v.jpg", "groupe": "Rez-de-chaussée", "x": 545, "y": -266, "z": 63, "sol": 0, "cap": 165, "vers": [{"id": "cuisine", "x": 622, "y": -238, "z": 0}, {"id": "salon", "x": 662, "y": -262, "z": 0}, {"id": "sous_sol", "x": 533, "y": -333, "z": -15.6}]}, {"id": "cuisine", "nom": "La cuisine", "image": "cuisine.webp", "relief": null, "vignette": "cuisine_v.jpg", "decor": "cuisine_decor.webp", "vignette_decor": "cuisine_decor_v.jpg", "groupe": "Rez-de-chaussée", "x": 638, "y": -186, "z": 63, "sol": 0, "cap": 271, "vers": [{"id": "salle_a_diner"}, {"id": "salon"}, {"id": "escalier", "x": 590, "y": -252, "z": 0}]}, {"id": "salle_a_diner", "nom": "La salle à dîner", "image": "salle_a_diner.webp", "relief": null, "vignette": "salle_a_diner_v.jpg", "groupe": "Rez-de-chaussée", "x": 719, "y": -174, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "cuisine"}, {"id": "salon", "x": 764, "y": -240, "z": 0}, {"id": "galerie", "x": 624, "y": -114, "z": 0}]}, {"id": "salon", "nom": "Le salon", "image": "salon.webp", "relief": null, "vignette": "salon_v.jpg", "groupe": "Rez-de-chaussée", "x": 740, "y": -285, "z": 63, "sol": 0, "cap": 250, "vers": [{"id": "cuisine", "x": 648, "y": -246, "z": 0}, {"id": "salle_a_diner", "x": 768, "y": -212, "z": 0}, {"id": "escalier", "x": 618, "y": -268, "z": 0}], "ouvre_etroit": {"lon": 30}}, {"id": "chambre", "nom": "La chambre", "image": "chambre.webp", "relief": null, "vignette": "chambre_v.jpg", "decor": "chambre_decor.webp", "vignette_decor": "chambre_decor_v.jpg", "groupe": "Étage", "x": 498, "y": -218, "z": 188, "sol": 125, "cap": 45, "vers": [], "ouvre_etroit": {"lon": 16}}, {"id": "salle_de_bain", "nom": "La salle de bain", "image": "salle_de_bain.webp", "relief": null, "vignette": "salle_de_bain_v.jpg", "decor": "salle_de_bain_decor.webp", "vignette_decor": "salle_de_bain_decor_v.jpg", "groupe": "Étage", "x": 400, "y": -265, "z": 188, "sol": 125, "cap": 283, "vers": [], "ouvre": {"lon": -110, "lat": -12, "champ": 78}, "ouvre_etroit": {"lon": -92, "lat": -14}}, {"id": "escalier_du_garage", "nom": "L'escalier du garage", "image": "escalier_du_garage.webp", "relief": null, "vignette": "escalier_du_garage_v.jpg", "groupe": "Garage et jeux", "x": 315, "y": -265, "z": 63, "sol": 0, "cap": 0, "vers": [{"id": "garage", "x": 315, "y": -304, "z": -15.6}, {"id": "salle_de_jeux", "x": 315, "y": -218, "z": 15.6}]}, {"id": "garage", "nom": "Le garage", "image": "garage.webp", "relief": null, "vignette": "garage_v.jpg", "groupe": "Garage et jeux", "x": 205, "y": -345, "z": 16.2, "sol": -46.8, "cap": 350, "vers": [{"id": "escalier_du_garage", "x": 274, "y": -372, "z": -46.8}]}, {"id": "salle_de_jeux", "nom": "La salle de jeux", "image": "salle_de_jeux.webp", "relief": null, "vignette": "salle_de_jeux_v.jpg", "decor": "salle_de_jeux_decor.webp", "vignette_decor": "salle_de_jeux_decor_v.jpg", "groupe": "Garage et jeux", "x": 122, "y": -317, "z": 149, "sol": 86, "cap": 330, "vers": [{"id": "escalier_du_garage", "x": 236, "y": -178, "z": 86}]}, {"id": "sous_sol", "nom": "Le bas de l'escalier", "image": "sous_sol.webp", "relief": null, "vignette": "sous_sol_v.jpg", "decor": "sous_sol_decor.webp", "vignette_decor": "sous_sol_decor_v.jpg", "groupe": "Sous-sol", "x": 582, "y": -264, "z": -47.5, "sol": -110.5, "cap": 103, "vers": [{"id": "escalier", "x": 581, "y": -313, "z": -94.9}]}];          // { id, nom, groupe, image (sans relief), relief (haut-bas : l'oeil gauche en haut ; null : pas encore), vignette, x, y, z (l'oeil, pouces du plan), cap (le milieu de l'image, 0 = nord, 90 = est), vers: [{ id, x, y, z (le rond) }], decor (la meme photo, enrichie : des meubles et des details qui ne sont pas au plan), vignette_decor }
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), toile = $('vue');
 const rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true });
 rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -116,31 +122,47 @@ function passer(g) {          // vers la photo voisine : un pas dans cette direc
   montrer(g.userData.k, () => ({ cap: p.cap + (lon - FACE), champ: marche ? marche.c0 : Math.max(60, champ / 0.8), lat: ouvre(PHOTOS[g.userData.k]).lat + (lat - ouvre(p).lat) * 0.5 }));
 }
 
+// « SELON LE PLAN » OU « IDEE DE DECOR » : deux images de la meme place. Le choix se garde d'une photo a l'autre ; le regard ne bouge pas quand on passe de l'une a l'autre.
+let decor = Q.get('decor') !== '0', tourDecor = 0; const imageDe = (p) => (decor && p.decor) || p.image;
+function marquerDecor() { for (const b of $('choix').children) b.setAttribute('aria-pressed', String((b.dataset.v === 'decor') === decor)); for (const b of $('bande').querySelectorAll('button')) { const p = PHOTOS.find((q) => q.id === b.dataset.id), v = (decor && p.vignette_decor) || p.vignette, im = b.querySelector('img'); if (im.getAttribute('src') !== v) im.setAttribute('src', v); } }
+function rafraichir(i) {          // l'autre image de la photo montree, au meme regard
+  const n = ++tourDecor, f = imageDe(PHOTOS[i]); $('choix').classList.add('attend');
+  chargeur.load(f, (t) => { if (n === tourDecor) $('choix').classList.remove('attend'); if (n !== tourDecor || ici !== i || voulu !== i) { t.dispose(); return; } regler(t); const m = mono.material, avant = m.map; m.map = t; if (avant) avant.dispose(); a_dessiner = true; window.__image = f; },
+    undefined, () => { if (n !== tourDecor) return; $('choix').classList.remove('attend'); decor = !decor; marquerDecor(); nommer(i); });
+}
+function choisirDecor(v) {
+  if (v === decor) return; decor = v; marquerDecor(); const q = new URLSearchParams(location.search); if (decor) q.delete('decor'); else q.set('decor', '0'); history.replaceState(null, '', location.pathname + '?' + q.toString());
+  if (voulu >= 0) nommer(voulu); if (ici >= 0 && voulu === ici && PHOTOS[ici].decor) rafraichir(ici);          // (une photo encore en route : « poser » verra le choix neuf)
+}
+$('choix').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choisirDecor(b.dataset.v === 'decor'); });
+const regler = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; };
+
 // LES PHOTOS : une seule en memoire (une photo prend pres de 90 Mo a la carte graphique) ; la neuve remplace l'ancienne quand elle est prete.
 const chargeur = new THREE.TextureLoader();
 PHOTOS.forEach((p, i) => {
   if (p.groupe && (i === 0 || PHOTOS[i - 1].groupe !== p.groupe)) { const t = document.createElement('div'); t.className = 'etage'; t.textContent = p.groupe; $('bande').appendChild(t); }
-  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; const im = document.createElement('img'); im.src = p.vignette; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'); s.textContent = p.nom;
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; const im = document.createElement('img'); im.src = (decor && p.vignette_decor) || p.vignette; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'); s.textContent = p.nom;
   b.append(im, s); b.addEventListener('click', () => montrer(i)); $('bande').appendChild(b);
 });
 function nommer(i) {
-  $('nom').textContent = PHOTOS[i].nom; if (PHOTOS[i].groupe) { const g = document.createElement('small'); g.textContent = PHOTOS[i].groupe; $('nom').appendChild(g); } document.title = PHOTOS[i].nom + ' — photo à 360°';
+  const d = decor && PHOTOS[i].decor; $('choix').hidden = !PHOTOS[i].decor; $('nom').textContent = PHOTOS[i].nom; if (PHOTOS[i].groupe || d) { const g = document.createElement('small'); g.textContent = [PHOTOS[i].groupe, d ? 'décor suggéré' : ''].filter(Boolean).join(' · '); $('nom').appendChild(g); } document.title = PHOTOS[i].nom + ' — photo à 360°';
   [...$('bande').querySelectorAll('button')].forEach((b, k) => { if (k === i) { b.setAttribute('aria-current', 'true'); const B = $('bande'); B.scrollTo({ left: b.offsetLeft - (B.clientWidth - b.clientWidth) / 2, behavior: 'smooth' }); } else b.removeAttribute('aria-current'); });
 }
 const VOILE = 230; let delai = 0;
 function montrer(i, suite) {          // suite() : le regard a garder ({ cap du plan, champ, lat }) ; sans elle, la photo s'ouvre de face
   if (i === voulu) return; const premiere = ici < 0, t0 = performance.now(); voulu = i; nommer(i); $('attente').textContent = 'La photo se charge…'; clearTimeout(delai);
   if (premiere) $('attente').style.display = ''; else { $('voile').classList.add('mis'); zone.style.visibility = 'hidden'; delai = setTimeout(() => { if (voulu === i && ici !== i) $('attente').style.display = ''; }, 700); }          // (le mot n'apparait que si l'attente dure)
-  chargeur.load(PHOTOS[i].image, (t) => {
+  const f = imageDe(PHOTOS[i]); tourDecor++; $('choix').classList.remove('attend');
+  chargeur.load(f, (t) => {
     if (voulu !== i) { t.dispose(); return; }          // le visiteur a deja choisi autre chose
     const reste = premiere ? 0 : Math.max(0, VOILE - (performance.now() - t0)); setTimeout(() => poser(t), reste);          // (la photo change sous le voile, jamais a la vue)
   }, undefined, () => { if (voulu === i) { voulu = ici; clearTimeout(delai); $('voile').classList.remove('mis'); zone.style.visibility = ''; if (ici >= 0) nommer(ici); $('attente').style.display = ''; $('attente').textContent = 'La photo ne se charge pas. Touchez sa vignette pour réessayer.'; } });
   const poser = (t) => {
     if (voulu !== i) { t.dispose(); return; }
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rendu.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+    regler(t); window.__image = f;
     const m = mono.material, avant = m.map; m.map = t; m.color.set(0xffffff); if (!avant) m.needsUpdate = true; else avant.dispose();
     const garde = suite && PHOTOS[i].cap !== undefined ? suite() : null, o = ouvre(PHOTOS[i]); marche = null; lon = garde ? FACE + garde.cap - PHOTOS[i].cap : FACE + o.lon; lat = garde ? garde.lat : o.lat; champ = garde ? garde.champ : o.champ;
-    ici = i; clearTimeout(delai); $('attente').style.display = 'none'; $('voile').classList.remove('mis'); zone.style.visibility = ''; poserRonds(i); $('mot_rond').hidden = !ronds.children.length; a_dessiner = true; avance(i);
+    ici = i; clearTimeout(delai); $('attente').style.display = 'none'; $('voile').classList.remove('mis'); zone.style.visibility = ''; poserRonds(i); $('mot_rond').hidden = !ronds.children.length; a_dessiner = true; avance(i); if (f !== imageDe(PHOTOS[i])) rafraichir(i);
     const q = new URLSearchParams(location.search); q.set('photo', PHOTOS[i].id); history.replaceState(null, '', location.pathname + '?' + q.toString());
     window.__taille = [t.image.width, t.image.height, rendu.capabilities.maxTextureSize]; window.__photo = PHOTOS[i].id;
     requestAnimationFrame(() => requestAnimationFrame(() => { window.__pret = true; }));
@@ -150,7 +172,7 @@ const venues = new Set();
 function avance(i) {          // les photos voisines, d'avance dans la reserve du navigateur, une a la fois : le passage est alors immediat (rien si le visiteur menage ses donnees)
   if (navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''))) return; venues.add(PHOTOS[i].id);
   const L = (PHOTOS[i].vers || []).map((v) => PHOTOS.find((q) => q.id === v.id)).filter((q) => q && !venues.has(q.id)).slice(0, 3);
-  (async () => { for (const q of L) { await new Promise((r) => setTimeout(r, 1200)); if (ici !== i) return; venues.add(q.id); try { await (await fetch(q.image, { priority: 'low' })).blob(); } catch (e) { venues.delete(q.id); } } })();
+  (async () => { for (const q of L) { await new Promise((r) => setTimeout(r, 1200)); if (ici !== i) return; venues.add(q.id); try { await (await fetch(imageDe(q), { priority: 'low' })).blob(); } catch (e) { venues.delete(q.id); } } })();
 }
 
 // Regarder : un doigt ou la souris tourne ; deux doigts ou la molette approchent.
@@ -244,9 +266,10 @@ window.addEventListener('resize', cadrer); cadrer(); rendu.setAnimationLoop(dess
 window.__ronds = () => ronds.children.map((g) => { const e = ecran(g); return { id: PHOTOS[g.userData.k].id, ecran: e && [Math.round(e.x), Math.round(e.y), Math.round(e.r)], place: g.position.toArray().map((v) => +v.toFixed(2)) }; });          // (pour les essais)
 window.__etat = () => ({ photo: ici >= 0 ? PHOTOS[ici].id : null, cap: ici >= 0 && PHOTOS[ici].cap !== undefined ? ((PHOTOS[ici].cap + lon - FACE) % 360 + 360) % 360 : null, lat, champ });
 window.__regarder = (o, a, c) => { lon = FACE + o; lat = a; if (c) champ = c; a_dessiner = true; };
+window.__decor = (v) => { if (v !== undefined) choisirDecor(v); return { decor, image: window.__image, montre: !$('choix').hidden }; };          // (pour les essais)
 window.__tourne = () => monde.rotation.y;          // (pour les essais : la rotation du monde dans le casque)
 window.__casque.sortir = () => { const s = rendu.xr.getSession(); if (s) s.end(); };
-montrer(Math.max(0, PHOTOS.findIndex((p) => p.id === Q.get('photo'))));
+marquerDecor(); montrer(Math.max(0, PHOTOS.findIndex((p) => p.id === Q.get('photo'))));
 </script>
 </body>
 </html>
