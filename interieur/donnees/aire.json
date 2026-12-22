@@ -1538,9 +1538,9 @@
   }
  ],
  "fichiers": {
-  "aire.glb": 15283076,
+  "aire.glb": 15283072,
   "aire_collision.glb": 1130588,
-  "aire_reflet.exr": 1639520,
+  "aire_reflet.exr": 1224651,
   "aire_dehors_a.webp": 252554,
   "aire_dehors_b.webp": 265538,
   "aire_bande_a.webp": 1401968,
@@ -1576,7 +1576,7 @@
   "aire_c12_m.webp": 7010,
   "aire_c13_m.webp": 246,
   "aire_l00_l.exr": 2072283,
-  "aire_l01_l.exr": 1120416,
+  "aire_l01_l.exr": 1120585,
   "aire_l02_l.exr": 1185548,
   "aire_l03_l.exr": 961134,
   "aire_l04_l.exr": 908132,
@@ -1590,7 +1590,7 @@
   "aire_l12_l.exr": 1337130,
   "aire_l13_l.exr": 83210,
   "aire_l00.exr": 6505375,
-  "aire_l01.exr": 3465954,
+  "aire_l01.exr": 3411056,
   "aire_l02.exr": 3617332,
   "aire_l03.exr": 3098043,
   "aire_l04.exr": 2775280,
@@ -1605,9 +1605,9 @@
   "aire_l13.exr": 246004
  },
  "empreintes": {
-  "aire.glb": "8d0167d6",
+  "aire.glb": "31a5c12c",
   "aire_collision.glb": "a3a6fbde",
-  "aire_reflet.exr": "df0c3a37",
+  "aire_reflet.exr": "2ef0b3fa",
   "aire_dehors_a.webp": "75a1060d",
   "aire_dehors_b.webp": "de524c3a",
   "aire_bande_a.webp": "f48b6314",
@@ -1643,7 +1643,7 @@
   "aire_c12_m.webp": "8c8a8b1d",
   "aire_c13_m.webp": "41b8e498",
   "aire_l00_l.exr": "a55d8356",
-  "aire_l01_l.exr": "f2e0d7f1",
+  "aire_l01_l.exr": "485d4731",
   "aire_l02_l.exr": "e8106111",
   "aire_l03_l.exr": "b5167a05",
   "aire_l04_l.exr": "68466220",
@@ -1657,7 +1657,7 @@
   "aire_l12_l.exr": "8d85df9c",
   "aire_l13_l.exr": "fa55a70e",
   "aire_l00.exr": "197b3482",
-  "aire_l01.exr": "977b8bf7",
+  "aire_l01.exr": "3995c78e",
   "aire_l02.exr": "b4f08336",
   "aire_l03.exr": "efee92cb",
   "aire_l04.exr": "9134e5bc",
@@ -1700,5 +1700,8 @@
    296,
    -150
   ]
+ ],
+ "retraits": [
+  "salon"
  ]
 }

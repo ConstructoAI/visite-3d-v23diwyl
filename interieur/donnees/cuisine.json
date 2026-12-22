@@ -1510,9 +1510,9 @@
   }
  ],
  "fichiers": {
-  "cuisine.glb": 13716936,
+  "cuisine.glb": 13716924,
   "cuisine_collision.glb": 2034200,
-  "cuisine_reflet.exr": 1478560,
+  "cuisine_reflet.exr": 1104800,
   "cuisine_dehors_a.webp": 230738,
   "cuisine_dehors_b.webp": 249642,
   "cuisine_bande_a.webp": 1524262,
@@ -1544,7 +1544,7 @@
   "cuisine_c10_l.webp": 43260,
   "cuisine_c11_l.webp": 22376,
   "cuisine_l00_l.exr": 2017824,
-  "cuisine_l01_l.exr": 1530077,
+  "cuisine_l01_l.exr": 1517885,
   "cuisine_l02_l.exr": 275950,
   "cuisine_l03_l.exr": 794902,
   "cuisine_l04_l.exr": 682166,
@@ -1556,7 +1556,7 @@
   "cuisine_l10_l.exr": 1383140,
   "cuisine_l11_l.exr": 326321,
   "cuisine_l00.exr": 6373364,
-  "cuisine_l01.exr": 4853517,
+  "cuisine_l01.exr": 4817944,
   "cuisine_l02.exr": 848909,
   "cuisine_l03.exr": 2477881,
   "cuisine_l04.exr": 2120822,
@@ -1569,9 +1569,9 @@
   "cuisine_l11.exr": 950409
  },
  "empreintes": {
-  "cuisine.glb": "0ea56178",
+  "cuisine.glb": "a470f9f3",
   "cuisine_collision.glb": "3799f171",
-  "cuisine_reflet.exr": "09cb56b4",
+  "cuisine_reflet.exr": "7e2417c8",
   "cuisine_dehors_a.webp": "1a8231b1",
   "cuisine_dehors_b.webp": "a1acc19f",
   "cuisine_bande_a.webp": "fef87a40",
@@ -1603,7 +1603,7 @@
   "cuisine_c10_l.webp": "8f82092c",
   "cuisine_c11_l.webp": "88c7717d",
   "cuisine_l00_l.exr": "d25aa875",
-  "cuisine_l01_l.exr": "9bd11bf2",
+  "cuisine_l01_l.exr": "cbee66b4",
   "cuisine_l02_l.exr": "fe9c42e6",
   "cuisine_l03_l.exr": "2eb36407",
   "cuisine_l04_l.exr": "7d16a03b",
@@ -1615,7 +1615,7 @@
   "cuisine_l10_l.exr": "146dbc9f",
   "cuisine_l11_l.exr": "ca0eb6bf",
   "cuisine_l00.exr": "b6b0eccd",
-  "cuisine_l01.exr": "4cae1e99",
+  "cuisine_l01.exr": "cde05252",
   "cuisine_l02.exr": "1245279a",
   "cuisine_l03.exr": "2791bd99",
   "cuisine_l04.exr": "58d3e19c",
@@ -1656,5 +1656,8 @@
    296,
    -150
   ]
+ ],
+ "retraits": [
+  "salon"
  ]
 }
