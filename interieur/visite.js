@@ -81,7 +81,20 @@ async function image(nom, srgb, div) {          // div : 2 pour reduire de moiti
 }
 
 // ------------------------------------------------------------------------------------------------ le developpement
-const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
+let ESPACES = [];
+const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, yeuxPhoto: { value: [ new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3() ] }, yeuxNb: { value: 0 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
+// (outils/gemini_visite/patch_halos.py) la lueur des lampes allumees, comme sur les photos
+let texLueur = null; const LUEURS = [[1, 0.96, 0.88, 0.42], [1, 0.74, 0.42, 0.72], [1, 0.62, 0.28, 0.8]], matLueurs = [];
+const allumer = (S) => {
+  let G = scene.getObjectByName('halos'); if (!G) { G = new THREE.Group(); G.name = 'halos'; scene.add(G); } G.clear(); if (!S.halos || Q.get('halos') === '0') return;
+  if (!texLueur) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (let k = 0; k <= 24; k++) { const r = k / 24, v = 0.55 * Math.exp(-22 * r * r) + 0.45 * Math.exp(-5 * r * r) - 0.45 * Math.exp(-5) * r, q = Math.round(255 * Math.max(v, 0)); d.addColorStop(r, 'rgb(' + q + ',' + q + ',' + q + ')'); }
+    g.fillStyle = d; g.fillRect(0, 0, 128, 128); texLueur = new THREE.CanvasTexture(c); texLueur.colorSpace = THREE.NoColorSpace;
+    for (const [r, v, b, f] of LUEURS) { const m = new THREE.SpriteMaterial({ map: texLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); m.color.setRGB(r * f, v * f, b * f, THREE.LinearSRGBColorSpace);
+      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - min( 0.3 * scale.x / max( length( mvPosition.xyz ), 1e-3 ), 0.6 ); gl_Position = projectionMatrix * mvPosition;'); }; m.customProgramCacheKey = () => 'lueur'; matLueurs.push(m); } }
+  for (const [x, y, z, r, k] of S.halos) { const s = new THREE.Sprite(matLueurs[k] || matLueurs[0]); s.position.copy(versPage(x, y, z)); s.scale.setScalar(2 * r * PO); s.renderOrder = 3; s.name = 'halo'; G.add(s); }
+};
+const regarderPhotos = (S) => { allumer(S); const L = S.etalon && !Q.get('sansoeil') && S.yeux_photo || []; U.yeuxNb.value = Math.min(L.length, 3); L.slice(0, 3).forEach((p, i) => U.yeuxPhoto.value[i].copy(versPage(p[0], p[1], p[2]))); };          // (outils/gemini_visite/patch_reflet.py)
 const DEV = /* glsl */`
 uniform highp sampler3D tableDev; uniform float poseDev; uniform float masque; uniform vec3 blancLocal;
 #ifdef DECOUPE
@@ -94,7 +107,7 @@ vec3 developper( vec3 c, float pose ) {
 }`;
 function developpe(mat, o = {}) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.tableDev = U.tableDev; sh.uniforms.poseDev = o.dehors ? U.poseDehors : U.poseDev; sh.uniforms.masque = U.masque; sh.uniforms.blancLocal = U.blancLocal;
+    sh.uniforms.tableDev = U.tableDev; sh.uniforms.poseDev = o.dehors ? U.poseDehors : o.pose || U.poseDev; sh.uniforms.masque = U.masque; sh.uniforms.blancLocal = U.blancLocal;
     if (mat.userData.dec) { sh.uniforms.decGarde = { value: mat.userData.dec.garde }; sh.uniforms.decTrous = { value: mat.userData.dec.trous }; sh.uniforms.decNb = mat.userData.dec.nb; sh.uniforms.decPlus = { value: mat.userData.dec.plus }; sh.uniforms.decZ = { value: mat.userData.dec.z }; sh.uniforms.decH = { value: mat.userData.dec.h }; }
     let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + DEV)
       .replace('#include <tonemapping_fragment>', `
@@ -122,6 +135,12 @@ function developpe(mat, o = {}) {
             gl_FragColor = vec4( 0.0 );
           #endif
         }
+        #if defined( OBJET_VERRE )
+          // (« outgoingLight » n'est ici que le reflet : le contour, ou le verre est vu par la tranche, prend un gris de la piece ; un voile trop faible pour etre un eclat ne s'ajoute pas)
+          { float ovB = 1.0 - abs( dot( normalize( geometryNormal ), geometryViewDir ) ); float ovA = 0.06 + 0.64 * ovB * ovB;
+            vec3 ovGris = developper( getIBLIrradiance( geometryNormal ) * RECIPROCAL_PI * 0.34, poseDev ), ovE = max( developper( outgoingLight * 1.3, poseDev ) - 0.30, 0.0 ), ovEclat = dot( ovE, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.0, 0.985, 0.95 );
+            ovGris = mix( dot( ovGris, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.0, 0.99, 0.965 ), ovGris, 0.35 ); gl_FragColor = vec4( ovGris * ovA + ovEclat * 0.55, ovA ); }
+        #endif
         #if defined( ABAT_JOUR )
           // le dedans d'un abat-jour de metal noir (une face vue de dos) : eclaire par son ampoule dans les images fixes
           if ( ! gl_FrontFacing && masque < 0.5 ) gl_FragColor.rgb = vec3( 0.93, 0.90, 0.85 );
@@ -158,15 +177,19 @@ function developpe(mat, o = {}) {
       'reflectedLight.indirectDiffuse += diffuse * cosineWeightedIrradiance;',
       `reflectedLight.indirectDiffuse += diffuse * cosineWeightedIrradiance;
 	vec3 ssA = vec3( 0.0 ), msA = vec3( 0.0 );
-	computeMultiscattering( geometryNormal, geometryNormal, material.specularColor, material.specularF90, material.roughness, ssA, msA );
+	vec3 regA = geometryNormal;
+	#if defined( PHOTO_DEJA ) && defined( USE_LIGHTMAP )
+		if ( dot( oeilP, oeilP ) > 0.5 ) regA = oeilP;          // (la photo : le regard d'ou la couleur a ete lue)
+	#endif
+	computeMultiscattering( geometryNormal, regA, material.specularColor, material.specularF90, material.roughness, ssA, msA );
 	vec3 tsA = ssA + msA;
 	reflectedLight.indirectDiffuse *= ( 1.0 - max( max( totalScattering.r, totalScattering.g ), totalScattering.b ) ) / ( 1.0 - max( max( tsA.r, tsA.g ), tsA.b ) );`));
     // Le reflet d'ambiance vient d'un seul panorama, rendu au centre de l'espace. Deux corrections le rapprochent du reflet de Cycles :
     // (1) il est replace sur les parois de la piece (une boite : murs, plancher, plafond) au lieu d'etre a l'infini : la fenetre se
     //     reflete dans le comptoir la ou elle est ; (2) il est remis a l'echelle de la lumiere cuite : le cote d'un meuble a l'ombre reflete surtout de l'ombre, un plancher
     //     au soleil reflete plus de jour que le centre de la piece n'en voit.
-    sh.uniforms.boiteMin = U.boiteMin; sh.uniforms.boiteMax = U.boiteMax; sh.uniforms.sonde = U.sonde; sh.uniforms.refletRef = U.refletRef;
-    f = f.replace('#include <envmap_physical_pars_fragment>', 'uniform vec3 boiteMin; uniform vec3 boiteMax; uniform vec3 sonde; uniform float refletRef;\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+    sh.uniforms.boiteMin = U.boiteMin; sh.uniforms.boiteMax = U.boiteMax; sh.uniforms.sonde = U.sonde; sh.uniforms.refletRef = U.refletRef; sh.uniforms.yeuxPhoto = U.yeuxPhoto; sh.uniforms.yeuxNb = U.yeuxNb;
+    f = f.replace('#include <envmap_physical_pars_fragment>', 'uniform vec3 boiteMin; uniform vec3 boiteMax; uniform vec3 sonde; uniform float refletRef; uniform vec3 yeuxPhoto[ 3 ]; uniform int yeuxNb; vec3 oeilP = vec3( 0.0 );\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
       'reflectVec = inverseTransformDirection( reflectVec, viewMatrix );\n\t\t\tvec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );',
       `reflectVec = inverseTransformDirection( reflectVec, viewMatrix );
 			vec3 pm = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
@@ -189,13 +212,29 @@ function developpe(mat, o = {}) {
 				nPlie = normalize( mix( nPlie, geometryNormal, pow2( pow2( 1.0 - 0.5 * ( 1.0 - material.roughness ) ) ) ) );
 			}
 			radiance += getIBLRadiance( geometryViewDir, nPlie, material.roughness ) * 0.9;
+			#ifdef NEUTRE
+				radiance = mix( vec3( 0.91, 0.785, 0.63 ) * dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ), radiance, 0.25 );          // (l'inox d'une piece etalonnee : le jardin s'y reflete en gris d'acier, comme dans l'image, pas en vert)
+			#endif
 		#else
 			radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
 		#endif
 		#ifdef USE_LIGHTMAP
 			// le panorama est remis a l'echelle de la lumiere cuite a cet endroit : (lumiere recue ici) / (lumiere que le panorama donnerait a cette face)
 			float lumIci = dot( lightMapTexel.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), lumSonde = dot( getIBLIrradiance( geometryNormal ), vec3( 0.2126, 0.7152, 0.0722 ) ) * RECIPROCAL_PI;
-			radiance *= clamp( refletRef * lumIci / max( lumSonde, 1e-3 ), 0.0, 2.0 );
+			float echR = clamp( refletRef * lumIci / max( lumSonde, 1e-3 ), 0.0, 2.0 );
+			radiance *= echR;
+			#ifdef PHOTO_DEJA
+				// (une piece etalonnee : la photo a deja peint, dans la couleur, le reflet vu de SA place. On ajoute celui d'ici, on ote celui de la : a la place de la photo, exactement la photo ; ailleurs, l'eclat suit le regard)
+				{ vec3 pmP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float dP = 1e9;
+				for ( int k = 0; k < 3; k ++ ) if ( k < yeuxNb ) { vec3 vk = yeuxPhoto[ k ] - pmP; float dk = max( length( vk ), 1e-3 ); vec3 uk = ( viewMatrix * vec4( vk / dk, 0.0 ) ).xyz; if ( dk < dP && dot( uk, geometryNormal ) > 0.03 ) { dP = dk; oeilP = uk; } }
+				if ( dP < 1e8 ) {
+					vec2 fI = DFGApprox( geometryNormal, geometryViewDir, material.roughness ), fP = DFGApprox( geometryNormal, oeilP, material.roughness );
+					vec3 eI = material.specularColor * fI.x + material.specularF90 * fI.y, eP = material.specularColor * fP.x + material.specularF90 * fP.y;
+					radiance = 0.5 * ( radiance - getIBLRadiance( oeilP, geometryNormal, material.roughness ) * echR * eP / max( eI, vec3( 1e-3 ) ) );
+					// (ce que l'on ote ne prend jamais plus du quart de la couleur : un bois sombre, au reflet bleu, tournait au jaune vu d'ailleurs)
+					vec3 difP = material.diffuseColor * irradiance * RECIPROCAL_PI, otP = max( - radiance * eI, vec3( 1e-5 ) ); radiance *= min( 1.0, 0.25 * min( min( difP.r / otP.r, difP.g / otP.g ), difP.b / otP.b ) );
+				} else radiance *= 0.35; }
+			#endif
 		#endif`);
     // Les UV sont interpoles au centre de la partie couverte du pixel (centroid) : au bord d'un triangle vu de biais, l'interpolation
     // ordinaire sort du triangle et va lire le texel d'une autre ile de l'atlas (des points sombres le long des aretes).
@@ -271,7 +310,8 @@ async function demarrer() {
   const MANIFESTES = new Map(), manifeste = (a) => { if (!MANIFESTES.has(a)) MANIFESTES.set(a, fetch(DON + a + '.json' + VERSION).then((r) => (r.ok ? r.json() : null))); return MANIFESTES.get(a); };
   M = await (await fetch(DON + esp + '.json' + VERSION)).json(); MANIFESTES.set(esp, Promise.resolve(M));          // (ces deux lectures, telles quelles : poser_empreintes.py les cherche)
   // les annexes de l'espace (le dehors proche, en vraie geometrie) : memes fichiers, memes regles
-  const avecAnnexes = async (S) => [S].concat((await Promise.all((S.annexes || []).map(manifeste))).filter(Boolean));
+  const annexesDe = (S) => (S.annexes || []).concat(LEGER ? [] : S.annexes_pleines || []);          // (« annexes_pleines » : a l ordinateur seulement ; au doigt, la memoire est comptee)
+  const avecAnnexes = async (S) => [S].concat((await Promise.all(annexesDe(S).map(manifeste))).filter(Boolean));
   // LE BLOC : les manifestes des autres espaces et de leurs annexes, les voisins d abord ; un manifeste qui ne vient pas : cet espace se gagne en rechargeant, comme avant
   const autres = !seule && Q.get('bloc') !== '0' && (M.bloc || []).includes(esp) ? M.bloc.filter((n) => n !== esp) : [];
   const pAutres = Promise.all(autres.map((n) => manifeste(n).then((S) => (S ? avecAnnexes(S) : null)).catch(() => null)));
@@ -279,7 +319,7 @@ async function demarrer() {
   const rangDe = (S) => { const k = (M.voisins || []).findIndex((v) => v.espace === S.espace); return k < 0 ? 99 : k; }, listesDes = (await pAutres).filter(Boolean).sort((a, b) => rangDe(a[0]) - rangDe(b[0]));
   const voisines = listesDes.map((L) => L[0]), LISTES = new Map([[M, morceaux]]); for (const L of listesDes) LISTES.set(L[0], L);
   if (voisines.length) BLOC = M.bloc.filter((n) => n === esp || voisines.some((S) => S.espace === n));
-  const tout = [...new Set([...LISTES.values()].flat())];
+  const tout = [...new Set([...LISTES.values()].flat())]; ESPACES = tout;
   // LA DECOUPE (cle « decoupe » du manifeste : un rectangle du plan) : quand l'annexe est un autre ESPACE de la maison (la cuisine, annexe du vestibule), les
   // deux portent en partie les memes murs et les memes planchers. L'espace n'est alors dessine que DANS le rectangle, ses annexes que DEHORS : chacun sa part
   // de la maison, aucune face en double. C'est le premier pas d'« une seule maison » sans rechargement : la piece voisine deja cuite complete la vue.
@@ -293,8 +333,8 @@ async function demarrer() {
     if (!M.decoupe || morceaux.length < 2) return D; const tous = morceaux.filter((X) => X.decoupe).map((X) => rect(X.decoupe));
     // « decoupe_plus » (un rectangle de plus ou l'espace est dessine, et ou ses annexes ne le sont pas : la cage de E1 vue du corridor par la porte P114) ;
     // « decoupe_z » (deux hauteurs du plan : la garde de l'espace ne vaut qu'entre elles ; le vestibule porte lui-meme ce qu'on voit de l'etage et du sous-sol depuis son escalier).
-    const plus = (M.decoupe_plus || []).map(rect), ZT = new THREE.Vector2(-1e9, 1e9);
-    for (const X of morceaux) { const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : plus.slice(0, 1)), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
+    const plus = (!LEGER && (M.annexes_pleines || []).length ? [] : M.decoupe_plus || []).map(rect), ZT = new THREE.Vector2(-1e9, 1e9);
+    for (const X of morceaux) { if (/_decor$/.test(X.espace)) continue; /* (les objets poses n existent que la : rien a couper) */ const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : plus.slice(0, 1)), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
       D.set(X, { garde: X.decoupe ? rect(X.decoupe) : AUCUN.clone(), trous, nb, plus: X === M && plus.length ? plus[0] : AUCUN.clone(), z: X.decoupe_z ? new THREE.Vector2(X.decoupe_z[0] * PO, X.decoupe_z[1] * PO) : ZT.clone() }); } return D; };
   // les matieres lisent « X.dec », le meme objet tout le long ; changer d espace y recopie la decoupe de cet espace
   const DEC = new Map([...LISTES].map(([S, L]) => [S, decoupesDe(S, L)]));
@@ -304,6 +344,7 @@ async function demarrer() {
   // (portes) les pieces voisines qu'une porte ouverte decouvre (cle « montre » de la porte) : chacune dessinee dans son rectangle seulement, et l'espace ou l'on est y fait un trou ; la vitre de leurs portes est claire
   const MONTRES = new Map();
   const montrerParLaPorte = (m, oui) => { const X = tout.find((T) => T.espace === m.espace); if (!X || !X.groupe || !X.dec) return false; if (oui === undefined || ACTIFS.has(X) || (MONTRES.has(X) === oui && X.groupe.visible === oui)) return true;
+    const XD = tout.find((T) => T.espace === m.espace + '_decor'); if (XD && XD.groupe && !ACTIFS.has(XD)) XD.groupe.visible = oui;          // (et ses objets poses)
     X.groupe.visible = oui; if (oui) { MONTRES.set(X, rect(m.rect)); X.groupe.traverse((o) => { if (/^attente_vitree_/.test(o.name)) o.visible = false; else if (/^x_vitree_/.test(o.name)) o.visible = true; }); } else MONTRES.delete(X);
     couper(DEC.get(M)); const T = M.dec; for (const [Y, r] of MONTRES) { const t = Y.dec; t.garde.copy(r); t.plus.copy(AUCUN); t.trous.forEach((v) => v.copy(AUCUN)); t.nb.value = 0; t.z.set(-1e9, 1e9); t.h.set(-1e9, 1e9, -1e9, 1e9); if (T && T.nb.value < 3) { T.trous[T.nb.value].copy(r); T.nb.value++; } }
     sale = true; return true; };
@@ -331,7 +372,7 @@ async function demarrer() {
   etat.total = premiers.reduce((t, X) => t + Object.entries(X.fichiers).reduce((a, [f, n]) => a + (X.pages.some((p) => (pleine(X, p) && p.couleur === f) || (lumDemi(X, p) && p.lumiere === f)) ? 0 : n), 0), 0) || 1;
   const choix = M.developpements[Q.get('dev') || 'a'] || M.developpements.a;
   U.poseDev.value = Math.pow(2, Q.has('pose') ? Number(Q.get('pose')) : choix.pose);
-  U.poseDehors.value = 0.297 * Math.pow(2, choix.pose - M.pose);
+  U.poseDehors.value = 0.297 * (M.clarte || 1) * Math.pow(2, choix.pose - M.pose);
   const dehorsNom = M.dehors[Q.get('dev') || 'a'] || M.dehors.a;
   if (M.boite_reflet && !Q.get('sansboite')) { const b = M.boite_reflet, p0 = versPage(b[0], b[1], b[2]), p1 = versPage(b[3], b[4], b[5]); U.boiteMin.value.copy(p0).min(p1); U.boiteMax.value.copy(p0).max(p1); }
   const fondDe = (M) => { const scene = new THREE.Group(); scene.name = 'fond_' + M.espace;          // (« scene » : ici, le groupe de cet espace)
@@ -352,7 +393,7 @@ async function demarrer() {
     lit.position.set(pl.position.x, versPage(0, 0, M.sol - 0.45).y, pl.position.z); lit.updateMatrix(); lit.matrixAutoUpdate = false; lit.name = 'lit_du_plancher'; scene.add(lit); if (Q.get('sansfond')) lit.visible = false;
   } return scene; };
   const FONDS = new Map([[M, fondDe(M)]]); scene.add(FONDS.get(M));
-  U.sonde.value.copy(versPage(...M.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (M.reflet_ref || 0.5);
+  regarderPhotos(M); U.sonde.value.copy(versPage(...M.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (M.reflet_ref || 0.5);
   // tout part en meme temps
   const pTable = octets(choix.table);
   const pCol = octets(M.collision);
@@ -372,7 +413,7 @@ async function demarrer() {
   const dcDe = {}, dlDe = {}, classes = [...new Set(tout.flatMap((X) => X.pages.map((p) => p.classe)))].sort((a, b) => rang(a) - rang(b));
   const avecBande = !!(bandeNom && M.fichiers[bandeNom]);
   // une annexe qui est un espace entier (elle a des lieux : une piece voisine, vue de loin) part d'un cran plus bas que l'espace ou l'on est
-  const depart = M, loinDe = (X) => (X !== depart && !(BLOC && LISTES.has(X)) && X.lieux && X.lieux.length && !pleineQualite) ? 2 : 1, divC = (X, p) => Math.min(4, (dcDe[p.classe] || 1) * loinDe(X)), divL = (X, p) => Math.min(4, (dlDe[p.classe] || 1) * loinDe(X));
+  const depart = M, loinDe = (X) => (X !== depart && !(BLOC && LISTES.has(X)) && X.lieux && X.lieux.length && !pleineQualite) ? 2 : 1, pleineDe = (X, p) => { const L = !LEGER && depart.pleines && depart.pleines[X.espace]; return !!L && L.includes(X.pages.indexOf(p)); }, divC = (X, p) => pleineDe(X, p) ? 1 : Math.min(4, (dcDe[p.classe] || 1) * loinDe(X)), divL = (X, p) => pleineDe(X, p) ? 1 : Math.min(4, (dlDe[p.classe] || 1) * loinDe(X));          // (« pleines » : les pages d une annexe a garder entieres, vues d ici ; le foyer, par la porte du palier, etait en gros carres)
   // avec une decoupe, les pages « loin » de l'espace (hors de son rectangle : la part que l'annexe dessine a sa place) ne sont pas chargees
   const inutile = (X, p) => !BLOC && X === depart && decoupeDedans && p.classe === 'loin' && !depart.decoupe_plus && !depart.decoupe_z;          // (sauf si l'espace porte lui-meme une part hors de son rectangle)
   const serre = !seule && Q.get('compresse') !== '0' && !!rendu.getContext().getExtension('EXT_texture_compression_bptc'), oC = serre ? 1 : 4, oL = serre ? 1 : 8;          // des octets par point : la couleur, la lumiere
@@ -389,7 +430,7 @@ async function demarrer() {
   QUAL.dc = dcDe; QUAL.dl = dlDe; QUAL.divC = divC; QUAL.estime = estime();
   console.log('budget ' + (pleineQualite ? '(pleine qualite)' : B + ' Mo') + (LEGER ? ', au doigt' : ', a la souris') + (BLOC ? ', le bloc ' + BLOC.join(' + ') : '') + (serre ? ', images compressees' : '') + ' : estime ' + QUAL.estime.toFixed(0) + ' Mo ; ' + classes.map((c) => c + ' couleur 1/' + dcDe[c] + ' lumiere 1/' + dlDe[c]).join(', '));
   const lancer = (X) => {
-    X.pGlb = octets(X.glb);
+    X.pGlb = octets(X.glb); X.pPhotos = Object.entries(X.textures || {}).filter(([, x]) => X.fichiers[x.fichier]).map(([n, x]) => [n, image(LEGER && x.leger && X.fichiers[x.leger] ? x.leger : x.fichier, false)]);          // (« leger » : l image reduite, au telephone)
     // la couleur : entiere (avec, d'abord, sa demi-taille si elle existe : le second temps la remplace) ; ou, par budget, la demi-taille (son fichier, sinon reduite au decodage), ou le quart
     X.pCoul = X.pages.map((p) => { if (!X.fichiers[p.couleur] || inutile(X, p)) return null; const dm = p.couleur_demi || p.couleur_legere, aDemi = dm && X.fichiers[dm];
       const dc = divC(X, p); if (dc === 1) return (!LEGER && pleine(X, p)) ? image(demiDe(p), true) : image(p.couleur, true);
@@ -436,7 +477,22 @@ async function demarrer() {
   // les modeles
   let triangles = 0, nMats = 0;
   if (tout.some((X) => X.portes)) { PORTES = (await import('./portes.js' + VERSION)).creerPortes({ scene, masque: U.masque, RAYON, YEUX, redessiner: () => { sale = true; }, debut: Q.get('portes'), montrer: montrerParLaPorte }); for (const X of tout) PORTES.lire(X); }
+  // ce qui vient droit des photos (un tableau, une prise, l ombre d un cadre) : la photo porte deja sa lumiere ; dans le masque, comme le reste du dedans
+  const photoDe = (X, genre, nom, sommets) => { const cle = genre + '_' + nom; let m = X.photos.get(cle); if (m) return m; m = new THREE.MeshBasicMaterial({ color: 0xffffff, map: genre === 'fb' ? null : X.tPhotos[nom] || null, vertexColors: sommets, toneMapped: false, side: THREE.DoubleSide });
+    if (genre === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; } if (genre === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
+    m.onBeforeCompile = (sh) => { sh.uniforms.masque = U.masque; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float masque;').replace('#include <colorspace_fragment>', 'if ( masque > 0.5 ) gl_FragColor = vec4( vec3( 0.0 ), masque > 1.5 ? 0.0 : gl_FragColor.a );'); };
+    m.customProgramCacheKey = () => 'photo_' + genre; m.name = cle; X.photos.set(cle, m); nMats++; return m; };
+  // un miroir : la photo 360 de sa piece, replacee sur les parois de la piece (une boite), vue dans la glace
+  const miroirDe = (X) => { const L = X.miroirs.slice(0, 2), P = (b) => versPage(b[0], b[1], b[2]), u = { masque: U.masque };
+    for (let k = 0; k < 2; k++) { const z = L[Math.min(k, L.length - 1)], b0 = P(z.boite), b1 = P(z.boite.slice(3)), z0 = P(z.zone), z1 = P(z.zone.slice(3)); u['photo' + k] = { value: X.tPhotos[z.texture] || null }; u['centre' + k] = { value: P(z.centre) }; u['bMin' + k] = { value: b0.clone().min(b1) }; u['bMax' + k] = { value: b0.clone().max(b1) }; u['zMin' + k] = { value: z0.clone().min(z1).subScalar(0.03) }; u['zMax' + k] = { value: z0.clone().max(z1).addScalar(0.03) }; }
+    const regard = (k) => `vec3 tm = max( ( bMax${k} - vP ) * inv, ( bMin${k} - vP ) * inv ); vec3 q = vP + r * max( min( min( tm.x, tm.y ), tm.z ), 0.0 ) - centre${k}; vec2 uv = vec2( clamp( atan( q.x, - q.z ) / 4.71238898 + 0.5, 0.002, 0.998 ), clamp( 0.5 - atan( q.y, length( q.xz ) ) / 2.0943951, 0.002, 0.998 ) ); c = textureLod( photo${k}, uv, 0.0 ).rgb;`;
+    const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: u, vertexShader: 'varying vec3 vP; varying vec3 vN; void main() { vec4 p = modelMatrix * vec4( position, 1.0 ); vP = p.xyz; vN = normalize( mat3( modelMatrix ) * normal ); gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: `uniform float masque; uniform sampler2D photo0; uniform sampler2D photo1; uniform vec3 centre0; uniform vec3 centre1; uniform vec3 bMin0; uniform vec3 bMin1; uniform vec3 bMax0; uniform vec3 bMax1; uniform vec3 zMin0; uniform vec3 zMin1; uniform vec3 zMax0; uniform vec3 zMax1; varying vec3 vP; varying vec3 vN;
+        void main() { if ( masque > 0.5 ) { gl_FragColor = vec4( vec3( 0.0 ), masque > 1.5 ? 0.0 : 1.0 ); return; } vec3 r = reflect( normalize( vP - cameraPosition ), normalize( vN ) ), inv = 1.0 / ( r + vec3( 1e-6 ) * sign( r + vec3( 1e-9 ) ) ), c;
+          if ( all( greaterThan( vP, zMin0 ) ) && all( lessThan( vP, zMax0 ) ) ) { ${regard(0)} } else { ${regard(1)} }
+          gl_FragColor = vec4( c * 0.96, 1.0 ); }` }); m.name = 'miroir'; return m; };
   const monter = async (X) => {
+    X.photos = new Map(); X.tPhotos = {}; for (const [n, p] of X.pPhotos || []) { const x = await p; x.anisotropy = aniso; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; memoire += x.image.width * x.image.height * 16 / 3; poserTout(x); X.tPhotos[n] = x; } X.pPhotos = null;
     const coul = [], lum = [];
     for (let i = 0; i < X.pages.length; i++) {
       const c0 = X.pCoul[i] ? await X.pCoul[i] : null, c = c0 && X.passage[i][0] ? c0 : c0 && await serrer(c0, { srgb: true, mips: true, anisotropie: aniso });
@@ -452,27 +508,32 @@ async function demarrer() {
       if (!o.isMesh) return;
       let d = null;          // la page d'atlas et la matiere : dans le nom du noeud (pNN_matiere, dNN_matiere, x_matiere, y_matiere), le sien ou celui d'un parent
       for (let n = o; n && !d; n = n.parent) d = /^([pd])(\d\d)_(.+)$/.exec(n.name) || /^([xy])()_(.+)$/.exec(n.name);
+      if (!d) { let q = null; for (let n = o; n && !q; n = n.parent) q = /^(f|fa|fb)_(.+)$/.exec(n.name); if (q) { o.material = photoDe(X, q[1], q[2], !!o.geometry.attributes.color); o.userData.matiere = q[0]; o.matrixAutoUpdate = false; if (q[1] === 'fb') o.renderOrder = 1; triangles += o.geometry.index.count / 3; return; } }
       if (!d) { console.error('maillage sans page : ' + o.name); return; }
       const dehors = d[1] === 'd' || d[1] === 'y';          // de l'autre cote des vitres : la pose du dehors
       const page = d[2] === '' ? -2 : Number(d[2]), nom = d[3], p = X.matieres[nom] || { genre: 'cuit', rug: 0.5, metal: 0, couleur: [0.8, 0.8, 0.8], emission: [0, 0, 0] };
       if (/^dehors_/.test(nom)) { o.visible = false; return; }          // les decors poses derriere les vitres pour les images du DEHORS (fonds de piece, trouees) : jamais dans la visite
       const nPorte = PORTES && PORTES.noeud(o.name), cle = page + '|' + nom + (dehors ? '|d' : '') + (nPorte ? '|' + nPorte.cle : ''); let m = mats.get(cle);
       if (!m) {
-        const o2 = { dehors };
+        const o2 = { dehors, pose: X.poseU || (X.poseU = { value: U.poseDev.value }) };          // (outils/gemini_visite/patch_poses.py)
         // (un verre clair du DEDANS — un garde-corps, une cloison vitree — arrive cuit dans une page : opaque et noir, il bouchait la haute baie de la cage ; c'est un verre, mot 46, 2)
         if (page >= 0 && !/verre_clair/.test(nom)) {
           // une seule face, sauf les matieres minces (rideaux, feuilles, tissus poses) : deux faces dos a dos dans le meme plan (le dessus d'un caisson contre le plafond) se disputaient les pixels
-          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
+          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat|^deco_/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
           m = developpe(new THREE.MeshStandardMaterial({ map: coul[page], lightMap: lum[page], lightMapIntensity: Math.PI, roughness: p.rug, metalness: 0, side: cote }), o2);
           if (!coul[page]) m.color.setRGB(0.6, 0.6, 0.6);
+          if (M.etalon && !dehors) m.defines = Object.assign({}, m.defines, { PHOTO_DEJA: '' });
           X.matsDePage[page].push(m);
           if (/noir_mat/.test(nom) && X.pages[page].classe !== 'dessous') m.defines = Object.assign({}, m.defines, { ABAT_JOUR: '' });
           if (X.pages[page].classe === 'dessous' && /noir_mat|joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT: '' });
           if (X.pages[page].classe === 'sol' && /plancher|int_vinyle|gres|joint|bois_|chene|beton|noir/.test(nom)) m.defines = Object.assign({}, m.defines, { LAME: '' });          // (les murs, les portes et le revetement ranges dans une page de plancher gardent leur couleur : outils/patch_lames.py)
           if (X.pages[page].classe !== 'dessous' && /joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT_MUR: '' });
-          if (/rideau|voilage/.test(nom)) m.defines = Object.assign({}, m.defines, { VOILAGE: '' });
+          if (/rideau|voilage/.test(nom) && !X.etalon && !M.etalon) m.defines = Object.assign({}, m.defines, { VOILAGE: '' });
           // la joue du foyer : la scene y pose une face de mur dans le meme plan que la pierre (noire, les deux s'ombrant) ; la pierre passe devant
           if (/travertin|pierre_foyer/.test(nom)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
+        } else if (p.genre === 'verre' && /^deco_/.test(nom) && !/grillage/.test(nom)) {          // un OBJET de verre : clair de face, plus gris sur ses contours, avec le reflet de la piece
+          m = developpe(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, transparent: true, depthWrite: false, side: THREE.DoubleSide }), o2); m.defines = Object.assign({}, m.defines, { OBJET_VERRE: '' });
+          m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor;
         } else if (p.genre === 'verre' || /verre_clair/.test(nom)) {
           if (Q.get('sansverre')) { o.visible = false; return; }          // ?sansverre=1 : pour separer, dans un controle, ce qui vient du reflet des vitres
           // (mot du relecteur 17, c : la vitre renvoyait, nette, l'image de la fenetre d'en face : un cadre bleu qui flottait dans les arbres. Le reflet est adouci et baisse de moitie.)
@@ -481,13 +542,14 @@ async function demarrer() {
           m = developpe(new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.22, metalness: 0, ior: 2.333, specularColor: new THREE.Color(1.92, 1.92, 1.92), specularIntensity: 0.06, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
           if (!/cloison/.test(nom)) { m.stencilWrite = true; m.stencilFunc = THREE.AlwaysStencilFunc; m.stencilZPass = THREE.IncrementStencilOp; }          // chaque vitre devant un point y compte pour un (voir « voileVitres ») ; le verre d'une cloison du dedans, non (outils/patch_cloison.py)
           else { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneMinusDstColorFactor; m.blendDst = THREE.OneFactor; }          // (une vitre du dedans : son reflet n eblouit pas le mur clair qui est derriere)
+        } else if (p.genre === 'miroir' && X.miroirs && X.miroirs.every((z) => X.tPhotos[z.texture])) { m = miroirDe(X);
         } else if (p.genre === 'emissif') {
           m = developpe(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), o2); m.color.setRGB(...p.emission.map((v) => Math.min(v, 30)));
         } else {
           m = developpe(new THREE.MeshStandardMaterial({ roughness: p.rug, metalness: p.genre === 'metal' || p.genre === 'miroir' ? 1 : p.metal, side: THREE.DoubleSide }), o2); m.color.setRGB(...p.couleur);
-          if (/inox|brosse/.test(nom)) m.defines = Object.assign({}, m.defines, { BROSSE: '' });
+          if (/inox|brosse/.test(nom)) m.defines = Object.assign({}, m.defines, M.etalon ? { BROSSE: '', NEUTRE: '' } : { BROSSE: '' });
         }
-        if (X.dec && !nPorte) { m.userData.dec = X.dec; m.defines = Object.assign({}, m.defines, { DECOUPE: '' }); }
+        if (X.dec && !nPorte && m.name !== 'miroir') { m.userData.dec = X.dec; m.defines = Object.assign({}, m.defines, { DECOUPE: '' }); }
         // Ajout local du relecteur : une annexe nommee par la cle « annexes_derriere » de l espace recule d un rien en profondeur : la ou tous deux portent la meme surface dans le meme plan, celle de l espace passe devant.
         if (X !== M && (M.annexes_derriere || []).includes(X.espace) && !m.polygonOffset) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 4; }
         m.name = cle; mats.set(cle, m); nMats++;
@@ -560,14 +622,14 @@ async function demarrer() {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.copy(loc.butBlanc);          // la premiere image est deja a sa pose et a son blanc
   }
-  if (hautTot) await hautTot; cadrer(); poser(); choisirLointain(); rendu.compile(scene, cam); rendu.render(scene, cam);
+  poserEspaces(1); if (hautTot) await hautTot; cadrer(); poser(); choisirLointain(); rendu.compile(scene, cam); rendu.render(scene, cam);
   if (Q.get('nu')) $('charge').remove(); else { $('charge').classList.add('fini'); setTimeout(() => $('charge').remove(), 700); }
-  if (APRES.length) { tenu = SEUL; window.__complet = false; noteSuite('La suite de la maison se charge…', false); }          // (seul_d_abord) « __complet » vaut false tant que la suite n est pas montee
+  if (APRES.length) { tenu = SEUL; window.__complet = false; noteSuite('La suite de la maison se charge…', false); if (PORTES) PORTES.retenir(M, vue.pos); }          // (seul_d_abord) « __complet » vaut false tant que la suite n est pas montee
   dehorsHaut(M); pret = true; window.__pret = true;          // (seul_d_abord : la ligne d avant)
   // (blocs) ce qu un espace regle dans la page : la boite et le centre du reflet, la pose
   const reperes = (S) => { if (S.boite_reflet && !Q.get('sansboite')) { const b = S.boite_reflet, p0 = versPage(b[0], b[1], b[2]), p1 = versPage(b[3], b[4], b[5]); U.boiteMin.value.copy(p0).min(p1); U.boiteMax.value.copy(p0).max(p1); } else { U.boiteMin.value.setScalar(-1e3); U.boiteMax.value.setScalar(1e3); }
-    U.sonde.value.copy(versPage(...S.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (S.reflet_ref || 0.5);
-    const c = S.developpements[Q.get('dev') || 'a'] || S.developpements.a; U.poseDehors.value = 0.297 * Math.pow(2, c.pose - S.pose); if (Q.has('pose')) return;
+    regarderPhotos(S); U.sonde.value.copy(versPage(...S.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (S.reflet_ref || 0.5);
+    const c = S.developpements[Q.get('dev') || 'a'] || S.developpements.a; U.poseDehors.value = 0.297 * (S.clarte || 1) * Math.pow(2, c.pose - S.pose); if (Q.has('pose')) return;
     adapt.active = S.pose_fenetres !== undefined && S.pose_fenetres !== null; adapt.haut = c.pose; adapt.bas = adapt.active ? c.pose - (S.pose - S.pose_fenetres) : c.pose; [adapt.f0, adapt.f1] = S.part_dehors || [0.03, 0.2]; if (!adapt.active) { adapt.pose = c.pose; U.poseDev.value = Math.pow(2, c.pose); } };
   installer = (nom) => { const S = [...LISTES.keys()].find((T) => T.espace === nom), P = PIECES[nom]; M = S; ACTIFS = new Set(LISTES.get(S));
     for (const X of tout) if (X.groupe) X.groupe.visible = ACTIFS.has(X); vitrer();
@@ -597,7 +659,7 @@ async function demarrer() {
     for (const X of APRES) { for (let essai = 0; essai < 2; essai++) { try { lancer(X); await monter(X); X.montee = true; ouvrirCage(); break; } catch (e) { console.error('annexe ' + X.espace + ' : ' + (e && e.message)); await new Promise((f) => setTimeout(f, 3000)); } } sale = true; }
     if (APRES.length) console.log('annexes montees : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s');
     // (seul_d_abord) toutes montees : le visiteur est libre, et le bouton qu il a clique en attendant s execute ; une annexe en echec deux fois : il reste dans la piece close, et la page le dit
-    if (APRES.length) { if (APRES.every((X) => X.montee)) { tenu = []; noteSuite(null); if (apresSuite) { const f = apresSuite; apresSuite = null; f(); } } else noteSuite('Une partie de la maison n’a pas pu se charger. ', true); }
+    if (APRES.length) { if (APRES.every((X) => X.montee)) { tenu = []; noteSuite(null); if (PORTES) PORTES.relacher(); if (apresSuite) { const f = apresSuite; apresSuite = null; f(); } } else noteSuite('Une partie de la maison n’a pas pu se charger. ', true); }
     window.__complet = true;
     // (blocs) CE QUI RESTE A CHARGER, dans cet ordre : la piece ou le visiteur attend ; la couleur entiere de ce qu il a sous les yeux ; les autres pieces, les plus proches d abord ; la
     // couleur entiere du reste. Une piece en echec deux fois se gagne en rechargeant la page, comme avant.
@@ -871,7 +933,7 @@ function changer(espace, lieu) {
     try { rendu.render(scene, cam); c = document.createElement('canvas'); c.width = toile.width; c.height = toile.height; c.getContext('2d').drawImage(toile, 0, 0); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:1;transition:opacity .25s linear'; toile.after(c); } catch (e) { c = null; }
     installer(espace); if (c) { const d = c; requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '0'; })); setTimeout(() => d.remove(), 500); } return; }
   enPassage = true; $('voile').classList.add('noir'); setTimeout(() => { if (but) finir('interrompu'); installer(espace); aller(typeof lieu === 'number' ? M.lieux[Math.min(lieu, M.lieux.length - 1)] : lieuDit(lieu), false);
-    if (adapt.active) { adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.copy(loc.butBlanc); } enPassage = false; requestAnimationFrame(() => $('voile').classList.remove('noir')); }, 380);
+    if (adapt.active) { adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.copy(loc.butBlanc); } poserEspaces(1); enPassage = false; requestAnimationFrame(() => $('voile').classList.remove('noir')); }, 380);
 }
 function passer(espace, lieu) {
   if (enPassage || !pret) return; if (BLOC && BLOC.includes(espace)) { if (PIECES[espace]) changer(espace, lieu); else attendre(espace, lieu); return; } enPassage = true; const va = lieu === null && but ? (but.x / PO).toFixed(1) + ',' + (-but.z / PO).toFixed(1) : null; if (but) finir('interrompu');
@@ -930,6 +992,8 @@ const voileVitres = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.Shad
   blending: THREE.MultiplyBlending, transparent: true, depthTest: false, depthWrite: false, stencilWrite: true, stencilFunc: THREE.LessEqualStencilFunc, stencilRef: 2 }));
 voileVitres.frustumCulled = false; voileVitres.renderOrder = 10; voileVitres.name = 'voile'; if (!Q.get('sansvoile')) scene.add(voileVitres);
 const cibleMasque = new THREE.WebGLRenderTarget(64, 36, { depthBuffer: true }), tamponMasque = new Uint8Array(64 * 36 * 4);
+// (la pose de chaque espace charge : « poses » du manifeste de la piece ou l'on est, sinon celle de la piece)
+function poserEspaces(k) { let bouge = false; for (const X of ESPACES) if (X.poseU) { const q = M.poses && M.poses[X.espace], v = Q.has('pose') ? Number(Q.get('pose')) : q !== undefined && q !== null ? q : M.etalon && adapt.active ? adapt.haut : Math.log2(U.poseDev.value); if (X.poseA === undefined || k >= 1 || Math.abs(v - X.poseA) < 0.003) X.poseA = v; else { X.poseA += (v - X.poseA) * k; bouge = true; } X.poseU.value = Math.pow(2, X.poseA); } if (bouge) sale = true; }
 const adapt = { active: false, pose: 0, but: 0, haut: 0, bas: 0, f0: 0.03, f1: 0.2, part: 0, t: 0 };
 // (blocs) les deux petits rendus de mesure, et leur lecture : tout de suite (la premiere image, un lieu du menu), ou SANS ATTENDRE LA CARTE (en marchant, et pendant que les pieces voisines se
 // chargent : la lecture ordinaire attend la fin de tout ce que la carte a a faire, jusqu a 0,3 s d image figee)
@@ -939,7 +1003,7 @@ function masquer(k, cible) { const fond = scene.background; voileVitres.visible 
 const partDe = (T) => { let n = 0; for (let i = 0; i < T.length; i += 4) n += T[i]; return n / (255 * 64 * 36); };
 function partDehors() { masquer(1, cibleMasque); rendu.readRenderTargetPixels(cibleMasque, 0, 0, 64, 36, tamponMasque); return partDe(tamponMasque); }
 function debrancher() { const g = rendu.getContext(); g.bindBuffer(g.PIXEL_PACK_BUFFER, null); }          // la lecture qui attend laisse son tampon branche : une lecture immediate lirait dans le vide (outils/patch_lecture.py)
-function mesurer() { mesure = true; const local = !Q.get('sanslocal'), S = M; masquer(1, cibleMasque2); if (local) masquer(2, cibleMasque);
+function mesurer() { mesure = true; const local = !Q.get('sanslocal') && !M.etalon, S = M; masquer(1, cibleMasque2); if (local) masquer(2, cibleMasque);
   Promise.all([rendu.readRenderTargetPixelsAsync(cibleMasque2, 0, 0, 64, 36, tamponMasque2), local ? rendu.readRenderTargetPixelsAsync(cibleMasque, 0, 0, 64, 36, tamponMasque) : null, debrancher()])
     .then(() => { if (M !== S) return; adapt.part = partDe(tamponMasque2); if (local) jugerLumiere(); adapt.but = poseDite(); }).catch(() => { /* la mesure suivante le refera */ }).then(() => { mesure = false; }); }
 // L'ADAPTATION A LA PIECE (mot du relecteur 43) : dans une piece sans grande fenetre, eclairee par ses seuls encastres (3000 K), la page developpee comme
@@ -962,9 +1026,10 @@ function jugerLumiere() {
   const yl = 0.2126 * g[0] * loc.rvb[0] + 0.7152 * g[1] + 0.0722 * g[2] * loc.rvb[2], y0 = 0.2126 * loc.rvb[0] + 0.7152 + 0.0722 * loc.rvb[2]; g = g.map((x) => x * y0 / yl);
   loc.butBlanc.set(1 + (g[0] - 1) * ww, 1 + (g[1] - 1) * ww, 1 + (g[2] - 1) * ww);
 }
-function poseVoulue() { adapt.part = partDehors(); if (!Q.get('sanslocal')) lumiereVue(); return poseDite(); }
+function poseVoulue() { adapt.part = partDehors(); if (M.etalon) { loc.butStops = 0; loc.butBlanc.set(1, 1, 1); } else if (!Q.get('sanslocal')) lumiereVue(); return poseDite(); }
 function poseDite() { const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) / (adapt.f1 - adapt.f0))); return adapt.haut + (adapt.bas - adapt.haut) * x * x * (3 - 2 * x) + loc.butStops; }
 function adapter(t, dt) {
+  poserEspaces(1 - Math.exp(-dt / 1.0));
   if (!adapt.active) return;
   if (t - adapt.t > 250 && !mesure) { adapt.t = t; poser(); mesurer(); }
   const e = adapt.but - adapt.pose, eb = loc.butBlanc.distanceTo(U.blancLocal.value); if (Math.abs(e) < 0.004 && eb < 0.003) return;

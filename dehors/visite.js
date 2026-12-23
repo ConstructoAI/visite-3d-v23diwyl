@@ -295,6 +295,8 @@ async function demarrer() {
   }
   U.sonde.value.copy(versPage(...M.dehors.centre)); U.refletRef.value = Q.has('ro') ? Number(Q.get('ro')) : (M.reflet_ref || 0.5);
   if (M.compresser) preparerBC1();          // [dehors]
+  // LE GAZON EN BRINS (outils/patch_gazon.py) : dehors/gazon.js, demande avec la version de la page ; « ?gazon=0 » : le gazon a plat, comme avant
+  const pGazon = Q.get('gazon') === '0' ? null : import('./gazon.js' + (typeof VERSION === 'string' ? VERSION : '')).catch((e) => { console.log('gazon : ' + e.message + ' ; il reste a plat'); return null; });
   // tout part en meme temps
   const pTable = STANDARD ? null : octets(choix.table);
   const pCol = octets(M.collision);
@@ -365,10 +367,11 @@ async function demarrer() {
           else if (d[1] === 'g') { const lm = tex[t.macro]; lm.channel = 1;          // (l'orthophoto garde ses reductions : sans elles, au loin, elle scintillait et doublait le grain de la pelouse)
             const r = t.rampe || M.herbe || [10, 38, 1], tt = t.teinte || [1, 1, 1];
             m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], lightMap: lm, lightMapIntensity: Math.PI * (t.echelle || 1) }), { herbe: new THREE.Vector3(r[0], r[1], r[2]), teinte: new THREE.Vector3(tt[0], tt[1], tt[2]), fondu: new THREE.Vector3(...(t.fondu || [1e4, 2e4]), 1 / (t.gain || 1)) }); }
-          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null } : {});
+          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null } : {});
             if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
             if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
           if (t.gain) m.color.setScalar(t.gain);
+          if (t.couleur) m.color.setRGB(...t.couleur.map((v) => v * (t.gain || 1)));
           m.name = cle; mats.set(cle, m); nMats++;
         }
         o.material = m; o.matrixAutoUpdate = false; if (d[1] === 'fb') o.renderOrder = 1;
@@ -381,9 +384,10 @@ async function demarrer() {
         const o2 = { dehors, grain: page >= 0 && !dehors && M.grain ? M.grain : 0 };
         if (page >= 0) {
           // une seule face, sauf les matieres minces (rideaux, feuilles, tissus poses) : deux faces dos a dos dans le meme plan (le dessus d'un caisson contre le plafond) se disputaient les pixels
-          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
+          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat|^deco_/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
           m = developpe(new THREE.MeshStandardMaterial({ map: coul[page], lightMap: lum[page], lightMapIntensity: Math.PI * (X.pages[page].echelle || 1), roughness: p.rug, metalness: 0, side: cote }), o2);
           if (!coul[page]) m.color.setRGB(0.6, 0.6, 0.6);
+          else if (p.teinte) m.color.setRGB(...p.teinte);          // (2026-12-23 : le revetement et les moulures, a mi-chemin entre les images de reference et la photo de la galerie)
           if (/noir_mat/.test(nom) && X.pages[page].classe !== 'dessous') m.defines = Object.assign({}, m.defines, { ABAT_JOUR: '' });
           if (X.pages[page].classe === 'dessous' && /noir_mat|joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT: '' });
           // la joue du foyer : la scene y pose une face de mur dans le meme plan que la pierre (noire, les deux s'ombrant) ; la pierre passe devant
@@ -411,6 +415,10 @@ async function demarrer() {
     });
     scene.add(gltf.scene);
   }
+  // le gazon : il se plante quand tous les sols sont la ; s'il echoue, il reste a plat
+  let gazon = null; const planteur = pGazon && await pGazon;
+  if (planteur) try { const X = morceaux.find((X) => X.textures && X.textures.tuile_herbe); gazon = planteur.planter({ rendu, scene, developpe, textures: X && X.textures, zone: M.zone, leger: LEGER, force: Q.get('gazon') === '1' }); memoire += gazon.octets; }
+    catch (e) { console.log('gazon : ' + e.message + ' ; il reste a plat'); }
   // la collision
   const gc = await new Promise((oui, non) => pCol.then((b) => new GLTFLoader().parse(b, '', oui, non)));
   let geo = null; gc.scene.traverse((o) => { if (o.isMesh) geo = o.geometry; });
@@ -430,7 +438,7 @@ async function demarrer() {
   for (const l of M.lieux) { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.nom; b.addEventListener('click', () => aller(l, true)); $('lieux').appendChild(b); }
   if (M.essai) $('note').textContent += ' ' + M.essai;
   setTimeout(() => $('aide').classList.add('efface'), 9000);
-  window.__visite = { THREE, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ leger: LEGER, bc1: BC1 && !!M.compresser, appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
+  window.__visite = { gazon, THREE, vue, M, scene, cam, rendu, viser, adapt, stats: () => ({ leger: LEGER, bc1: BC1 && !!M.compresser, appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: memoire / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
     cadrer(); poser(); adapt.pose = adapt.but = poseVoulue(); U.poseDev.value = Math.pow(2, adapt.pose);          // la premiere image est deja a sa pose
