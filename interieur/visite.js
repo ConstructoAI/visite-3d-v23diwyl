@@ -225,14 +225,16 @@ function developpe(mat, o = {}) {
 			radiance *= echR;
 			#ifdef PHOTO_DEJA
 				// (une piece etalonnee : la photo a deja peint, dans la couleur, le reflet vu de SA place. On ajoute celui d'ici, on ote celui de la : a la place de la photo, exactement la photo ; ailleurs, l'eclat suit le regard)
-				{ vec3 pmP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float dP = 1e9;
-				for ( int k = 0; k < 3; k ++ ) if ( k < yeuxNb ) { vec3 vk = yeuxPhoto[ k ] - pmP; float dk = max( length( vk ), 1e-3 ); vec3 uk = ( viewMatrix * vec4( vk / dk, 0.0 ) ).xyz; if ( dk < dP && dot( uk, geometryNormal ) > 0.03 ) { dP = dk; oeilP = uk; } }
+				{ vec3 pmP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float dP = 1e9, cP = 0.0;
+				for ( int k = 0; k < 3; k ++ ) if ( k < yeuxNb ) { vec3 vk = yeuxPhoto[ k ] - pmP; float dk = max( length( vk ), 1e-3 ); vec3 uk = ( viewMatrix * vec4( vk / dk, 0.0 ) ).xyz; float ck = dot( uk, geometryNormal ); if ( dk < dP && ck > 0.03 ) { dP = dk; oeilP = uk; cP = ck; } }
 				if ( dP < 1e8 ) {
+					vec3 brutP = radiance; float fonduP = smoothstep( 0.03, 0.2, cP );          // (outils/gemini_visite/patch_reflet_doux.py) vue par la tranche : l'on fond dans la regle des faces que la photo n'a pas vues
 					vec2 fI = DFGApprox( geometryNormal, geometryViewDir, material.roughness ), fP = DFGApprox( geometryNormal, oeilP, material.roughness );
 					vec3 eI = material.specularColor * fI.x + material.specularF90 * fI.y, eP = material.specularColor * fP.x + material.specularF90 * fP.y;
 					radiance = 0.5 * ( radiance - getIBLRadiance( oeilP, geometryNormal, material.roughness ) * echR * eP / max( eI, vec3( 1e-3 ) ) );
 					// (ce que l'on ote ne prend jamais plus du quart de la couleur : un bois sombre, au reflet bleu, tournait au jaune vu d'ailleurs)
 					vec3 difP = material.diffuseColor * irradiance * RECIPROCAL_PI, otP = max( - radiance * eI, vec3( 1e-5 ) ); radiance *= min( 1.0, 0.25 * min( min( difP.r / otP.r, difP.g / otP.g ), difP.b / otP.b ) );
+					radiance = mix( 0.35 * brutP, radiance, fonduP ); oeilP = normalize( mix( geometryNormal, oeilP, fonduP ) );
 				} else radiance *= 0.35; }
 			#endif
 		#endif`);
@@ -333,8 +335,8 @@ async function demarrer() {
     if (!M.decoupe || morceaux.length < 2) return D; const tous = morceaux.filter((X) => X.decoupe).map((X) => rect(X.decoupe));
     // « decoupe_plus » (un rectangle de plus ou l'espace est dessine, et ou ses annexes ne le sont pas : la cage de E1 vue du corridor par la porte P114) ;
     // « decoupe_z » (deux hauteurs du plan : la garde de l'espace ne vaut qu'entre elles ; le vestibule porte lui-meme ce qu'on voit de l'etage et du sous-sol depuis son escalier).
-    const plus = (!LEGER && (M.annexes_pleines || []).length ? [] : M.decoupe_plus || []).map(rect), ZT = new THREE.Vector2(-1e9, 1e9);
-    for (const X of morceaux) { if (/_decor$/.test(X.espace)) continue; /* (les objets poses n existent que la : rien a couper) */ const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : plus.slice(0, 1)), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
+    const plus = (!LEGER && (M.annexes_pleines || []).length ? [] : M.decoupe_plus || []).map(rect), pleines = !LEGER && M.trou_pleines ? M.annexes_pleines || [] : null /* (« trou_pleines » : la, seules les annexes pleines) */, ZT = new THREE.Vector2(-1e9, 1e9);
+    for (const X of morceaux) { if (/_decor$/.test(X.espace)) continue; /* (les objets poses n existent que la : rien a couper) */ const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : !pleines ? plus.slice(0, 1) : pleines.includes(X.espace) ? [] : [rect(M.trou_pleines)]).slice(0, 3), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
       D.set(X, { garde: X.decoupe ? rect(X.decoupe) : AUCUN.clone(), trous, nb, plus: X === M && plus.length ? plus[0] : AUCUN.clone(), z: X.decoupe_z ? new THREE.Vector2(X.decoupe_z[0] * PO, X.decoupe_z[1] * PO) : ZT.clone() }); } return D; };
   // les matieres lisent « X.dec », le meme objet tout le long ; changer d espace y recopie la decoupe de cet espace
   const DEC = new Map([...LISTES].map(([S, L]) => [S, decoupesDe(S, L)]));
@@ -418,6 +420,7 @@ async function demarrer() {
   const inutile = (X, p) => !BLOC && X === depart && decoupeDedans && p.classe === 'loin' && !depart.decoupe_plus && !depart.decoupe_z;          // (sauf si l'espace porte lui-meme une part hors de son rectangle)
   const serre = !seule && Q.get('compresse') !== '0' && !!rendu.getContext().getExtension('EXT_texture_compression_bptc'), oC = serre ? 1 : 4, oL = serre ? 1 : 8;          // des octets par point : la couleur, la lumiere
   const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) * oC / 4 + (!LEGER && avecBande ? 68e6 : 0) * oC / 4 + voisines.length * (6.3e6 + 8.4e6 * oC / 4 + 17e6);          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
+    for (const X of tout) for (const x of Object.values(X.textures || {})) if (X.fichiers[x.fichier]) m += (LEGER && x.leger ? x.points_leger || 0 : x.points || 0) * 16 / 3;          // (les images posees : jamais compressees)
     for (const X of tout) for (const p of X.pages) { if (inutile(X, p)) continue; const dc = divC(X, p), dl = divL(X, p);
       if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * oC * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * oL; } return m / 1048576; };
   const pleineQualite = Q.get('leger') === '0' || (Q.get('sansdemi') && !LEGER);          // (« sansdemi » : les controles de mesure, toujours en pleine qualite)
@@ -722,6 +725,7 @@ function dansLaZone(p) {          // la limite invisible de l'essai (pouces du p
   if (p === vue.pos) {
     for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) <= 30) continue;
       if (dans(v.marche) && (v.passe_des === undefined ? Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8 : vs > M.sol ? pieds > v.passe_des : pieds < v.passe_des)) { if (retenu(v.espace)) { p.x = avantPas.x; p.z = avantPas.z; return true; } passer(v.espace, null); return false; } }
+    if (Math.abs(pieds - M.sol) < 12) for (const v of (M.voisins || [])) if (v.entre && dans(v.entre) && !retenu(v.espace)) { passer(v.espace, null); return false; }          // (outils/gemini_visite/patch_entre.py) deux zones qui se recouvrent : on passe des qu on y entre
     if (Math.abs(pieds - M.sol) < 12) for (const v of (M.pages_voisines || [])) if (v.seuil && dans(v.seuil)) { if (v.page === 'index.html' && v.espace && retenu(v.espace)) { p.x = avantPas.x; p.z = avantPas.z; return true; } sortir(v); return false; }
   }
   // Ajout local du relecteur : une CIBLE (un clic) posee chez un voisin de plain-pied ne change plus la page sur-le-champ — le visiteur restait sur place, hors de la
@@ -963,7 +967,7 @@ function lieuDit(q) {
 }
 function aller(lieu, fondu) {          // un lieu du menu, par un fondu
   if (fondu && tenu.length && lieu && lieu.pos && !tenu.some((r) => lieu.pos[0] >= r[0] && lieu.pos[0] <= r[2] && lieu.pos[1] >= r[1] && lieu.pos[1] <= r[3])) { apresSuite = () => aller(lieu, true); return; }          // (seul_d_abord) un lieu hors de la piece close : on y va des que la suite est montee
-  const z = M.sol + YEUX / PO, faire = () => { if (but) finir('interrompu'); viser([lieu.pos[0], lieu.pos[1], z], [lieu.cible[0], lieu.cible[1], z], null); };
+  const z = M.sol + YEUX / PO, faire = () => { if (but) finir('interrompu'); viser([lieu.pos[0], lieu.pos[1], z], [lieu.cible[0], lieu.cible[1], lieu.cible.length > 2 ? lieu.cible[2] : z], null); };
   if (!fondu) { faire(); return; }
   $('voile').classList.add('noir'); setTimeout(() => { faire(); requestAnimationFrame(() => $('voile').classList.remove('noir')); }, 380);
 }
