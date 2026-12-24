@@ -86,14 +86,14 @@ let MIROIRS = null;          // (miroirs.js) les vrais reflets des glaces
 let JARDIN = null;          // (jardin.js) le vrai terrain derriere les fenetres, une fois charge
 const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, yeuxPhoto: { value: [ new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3() ] }, yeuxNb: { value: 0 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
 // (outils/gemini_visite/patch_halos.py) la lueur des lampes allumees, comme sur les photos
-let texLueur = null; const LUEURS = [[1, 0.96, 0.88, 0.42], [1, 0.74, 0.42, 0.72], [1, 0.62, 0.28, 0.8]], matLueurs = [];
+let texLueur = null; const LUEURS = [[1, 0.96, 0.88, 0.42], [1, 0.74, 0.42, 0.72], [1, 0.62, 0.28, 0.8], [1, 0.74, 0.42, 0.72, 0]], matLueurs = [];          // (la derniere, patch_halo_abat_jour.py : sous une cloche opaque, sans tirage vers l'oeil)
 const allumer = (S) => {
   let G = scene.getObjectByName('halos'); if (!G) { G = new THREE.Group(); G.name = 'halos'; scene.add(G); } G.clear(); if (!S.halos || Q.get('halos') === '0') return;
   if (!texLueur) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (let k = 0; k <= 24; k++) { const r = k / 24, v = 0.55 * Math.exp(-22 * r * r) + 0.45 * Math.exp(-5 * r * r) - 0.45 * Math.exp(-5) * r, q = Math.round(255 * Math.max(v, 0)); d.addColorStop(r, 'rgb(' + q + ',' + q + ',' + q + ')'); }
     g.fillStyle = d; g.fillRect(0, 0, 128, 128); texLueur = new THREE.CanvasTexture(c); texLueur.colorSpace = THREE.NoColorSpace;
-    for (const [r, v, b, f] of LUEURS) { const m = new THREE.SpriteMaterial({ map: texLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); m.color.setRGB(r * f, v * f, b * f, THREE.LinearSRGBColorSpace);
-      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - min( 0.3 * scale.x / max( length( mvPosition.xyz ), 1e-3 ), 0.6 ); gl_Position = projectionMatrix * mvPosition;'); }; m.customProgramCacheKey = () => 'lueur'; matLueurs.push(m); } }
+    for (const [r, v, b, f, tire = 0.3] of LUEURS) { const m = new THREE.SpriteMaterial({ map: texLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); m.color.setRGB(r * f, v * f, b * f, THREE.LinearSRGBColorSpace);
+      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - min( ' + tire.toFixed(2) + ' * scale.x / max( length( mvPosition.xyz ), 1e-3 ), 0.6 ); gl_Position = projectionMatrix * mvPosition;'); }; m.customProgramCacheKey = () => 'lueur' + tire; matLueurs.push(m); } }
   for (const [x, y, z, r, k] of S.halos) { const s = new THREE.Sprite(matLueurs[k] || matLueurs[0]); s.position.copy(versPage(x, y, z)); s.scale.setScalar(2 * r * PO); s.renderOrder = 3; s.name = 'halo'; G.add(s); }
 };
 const regarderPhotos = (S) => { allumer(S); const L = S.etalon && !Q.get('sansoeil') && S.yeux_photo || []; U.yeuxNb.value = Math.min(L.length, 3); L.slice(0, 3).forEach((p, i) => U.yeuxPhoto.value[i].copy(versPage(p[0], p[1], p[2]))); };          // (outils/gemini_visite/patch_reflet.py)
@@ -347,11 +347,13 @@ async function demarrer() {
   couper(DEC.get(M));
   // (portes) les pieces voisines qu'une porte ouverte decouvre (cle « montre » de la porte) : chacune dessinee dans son rectangle seulement, et l'espace ou l'on est y fait un trou ; la vitre de leurs portes est claire
   const MONTRES = new Map();
+  // (cle « tient_lieu » d'une petite piece : le nom de la grande dont elle montre un morceau ; la grande montree par la porte, la petite s'efface)
+  const tenirLieu = () => { for (const V of tout) if (V.tient_lieu && V.groupe) V.groupe.visible = ACTIFS.has(V) && ![...MONTRES.keys()].some((X) => X.espace === V.tient_lieu); };
   const montrerParLaPorte = (m, oui) => { const X = tout.find((T) => T.espace === m.espace); if (!X || !X.groupe || !X.dec) return false; if (oui === undefined || ACTIFS.has(X) || (MONTRES.has(X) === oui && X.groupe.visible === oui)) return true;
     const XD = tout.find((T) => T.espace === m.espace + '_decor'); if (XD && XD.groupe && !ACTIFS.has(XD)) XD.groupe.visible = oui;          // (et ses objets poses)
     X.groupe.visible = oui; if (oui) { MONTRES.set(X, rect(m.rect)); X.groupe.traverse((o) => { if (/^attente_vitree_/.test(o.name)) o.visible = false; else if (/^x_vitree_/.test(o.name)) o.visible = true; }); } else MONTRES.delete(X);
     couper(DEC.get(M)); const T = M.dec; for (const [Y, r] of MONTRES) { const t = Y.dec; t.garde.copy(r); t.plus.copy(AUCUN); t.trous.forEach((v) => v.copy(AUCUN)); t.nb.value = 0; t.z.set(-1e9, 1e9); t.h.set(-1e9, 1e9, -1e9, 1e9); if (T && T.nb.value < 3) { T.trous[T.nb.value].copy(r); T.nb.value++; } }
-    sale = true; return true; };
+    tenirLieu(); sale = true; return true; };
   for (const X of morceaux) { Object.assign(TAILLES, X.fichiers); Object.assign(EMPREINTES, X.empreintes); }
   for (const X of tout) if (!morceaux.includes(X)) { Object.assign(TAILLES, X.fichiers); Object.assign(EMPREINTES, X.empreintes); }          // (la ligne d avant, telle quelle : poser_empreintes.py la cherche)
   // La couleur arrive en deux temps (mot du relecteur 18) : les pages a demi-taille d'abord (un quart des texels a decoder et a envoyer a
@@ -538,7 +540,7 @@ async function demarrer() {
           if (!coul[page]) m.color.setRGB(0.6, 0.6, 0.6);
           if (M.etalon && !dehors) m.defines = Object.assign({}, m.defines, { PHOTO_DEJA: '' });
           X.matsDePage[page].push(m);
-          if (/noir_mat/.test(nom) && X.pages[page].classe !== 'dessous') m.defines = Object.assign({}, m.defines, { ABAT_JOUR: '' });
+          if (/noir_mat/.test(nom) && X.pages[page].classe !== 'dessous' && M.abat_jour !== false) m.defines = Object.assign({}, m.defines, { ABAT_JOUR: '' });
           if (X.pages[page].classe === 'dessous' && /noir_mat|joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT: '' });
           if (X.pages[page].classe === 'sol' && /plancher|int_vinyle|gres|joint|bois_|chene|beton|noir/.test(nom)) m.defines = Object.assign({}, m.defines, { LAME: '' });          // (les murs, les portes et le revetement ranges dans une page de plancher gardent leur couleur : outils/patch_lames.py)
           if (X.pages[page].classe !== 'dessous' && /joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT_MUR: '' });
@@ -574,7 +576,7 @@ async function demarrer() {
       if (nPorte) PORTES.accueillir(X, o, m, nPorte);
       triangles += o.geometry.index.count / 3;
     });
-    X.groupe = new THREE.Group(); X.groupe.name = 'espace_' + X.espace; X.groupe.visible = ACTIFS.has(X); scene.add(X.groupe); X.groupe.add(gltf.scene); gltf.scene.updateMatrixWorld(true); if (X.glaces) { for (const [o, g, petit] of X.glaces) { const L = MIROIRS.prendre(o, g); for (const q of L) X.groupe.add(q); if (!L.length && g === 'vitre') petit(); } X.glaces = null; } vitrer(); if (PORTES) PORTES.changer(M, ACTIFS);
+    X.groupe = new THREE.Group(); X.groupe.name = 'espace_' + X.espace; X.groupe.visible = ACTIFS.has(X); scene.add(X.groupe); X.groupe.add(gltf.scene); gltf.scene.updateMatrixWorld(true); if (X.glaces) { for (const [o, g, petit] of X.glaces) { const L = MIROIRS.prendre(o, g); for (const q of L) X.groupe.add(q); if (!L.length && g === 'vitre') petit(); } X.glaces = null; } vitrer(); if (PORTES) PORTES.changer(M, ACTIFS); if (X.tient_lieu) tenirLieu();
     // Les rustines (mot du relecteur 29) : des faces ajoutees a la geometrie exportee, sans recuisson, pour fermer un trou du MODELE.
     // Leurs sommets neufs reprennent les coordonnees de texture des sommets du bord : la rustine prend la couleur et la lumiere cuites du bord.
     //  « bande » : le bord d'une face (ses aretes sur le plan axe = bord) prolonge jusqu'a « vers » (le rampant du salon jusqu'au mur de la cuisine).
