@@ -93,7 +93,9 @@ const allumer = (S) => {
     for (let k = 0; k <= 24; k++) { const r = k / 24, v = 0.55 * Math.exp(-22 * r * r) + 0.45 * Math.exp(-5 * r * r) - 0.45 * Math.exp(-5) * r, q = Math.round(255 * Math.max(v, 0)); d.addColorStop(r, 'rgb(' + q + ',' + q + ',' + q + ')'); }
     g.fillStyle = d; g.fillRect(0, 0, 128, 128); texLueur = new THREE.CanvasTexture(c); texLueur.colorSpace = THREE.NoColorSpace;
     for (const [r, v, b, f, tire = 0.3] of LUEURS) { const m = new THREE.SpriteMaterial({ map: texLueur, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }); m.color.setRGB(r * f, v * f, b * f, THREE.LinearSRGBColorSpace);
-      m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - min( ' + tire.toFixed(2) + ' * scale.x / max( length( mvPosition.xyz ), 1e-3 ), 0.6 ); gl_Position = projectionMatrix * mvPosition;'); }; m.customProgramCacheKey = () => 'lueur' + tire; matLueurs.push(m); } }
+      const sousPlafond = !matLueurs.length;          // (patch_lueur_plafond.py : la premiere sorte, les lampes encastrees, s'eteint en montant vers le plafond au lieu d'y etre coupee net)
+      m.onBeforeCompile = (sh) => { if (sousPlafond) { sh.vertexShader = 'varying float vSous;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n\tvSous = dot( modelViewMatrix[ 3 ].xyz - mvPosition.xyz, viewMatrix[ 1 ].xyz ) / scale.x;'); sh.fragmentShader = 'varying float vSous;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb *= smoothstep( 0.0, 0.1, vSous );'); }
+        sh.vertexShader = sh.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;', 'mvPosition.xyz *= 1.0 - min( ' + tire.toFixed(2) + ' * scale.x / max( length( mvPosition.xyz ), 1e-3 ), 0.6 ); gl_Position = projectionMatrix * mvPosition;'); }; m.customProgramCacheKey = () => 'lueur' + tire + (sousPlafond ? ' sous' : ''); matLueurs.push(m); } }
   for (const [x, y, z, r, k] of S.halos) { const s = new THREE.Sprite(matLueurs[k] || matLueurs[0]); s.position.copy(versPage(x, y, z)); s.scale.setScalar(2 * r * PO); s.renderOrder = 3; s.name = 'halo'; G.add(s); }
 };
 const regarderPhotos = (S) => { allumer(S); const L = S.etalon && !Q.get('sansoeil') && S.yeux_photo || []; U.yeuxNb.value = Math.min(L.length, 3); L.slice(0, 3).forEach((p, i) => U.yeuxPhoto.value[i].copy(versPage(p[0], p[1], p[2]))); };          // (outils/gemini_visite/patch_reflet.py)
@@ -147,19 +149,40 @@ function developpe(mat, o = {}) {
           // le dedans d'un abat-jour de metal noir (une face vue de dos) : eclaire par son ampoule dans les images fixes
           if ( ! gl_FrontFacing && masque < 0.5 ) gl_FragColor.rgb = vec3( 0.93, 0.90, 0.85 );
         #endif
-        #if defined( JOINT )
+        #if defined( JOINT_PROPRE )
+          // (outils/gemini_visite/patch_lignes.py) le fond des joints de la ceramique est au ton de ses carreaux (joints_sol.py) : plus sombre d'un tiers de pres, fondu dans le carreau de loin
+          if ( masque < 0.5 ) { vec3 pJ = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz; float fJ = max( sqrt( length( dFdx( pJ.xz ) ) * length( dFdy( pJ.xz ) ) ), 1e-5 ); gl_FragColor.rgb *= 1.0 - vec3( 0.30, 0.33, 0.36 ) * min( 1.0, 0.0060 / fJ ); }
+        #elif defined( JOINT )
           // Le fond d'un joint (entre deux lames, deux carreaux) est plus fin qu'un pixel des qu'on s'eloigne : il sortait en pointilles
           // noirs. Quand le pixel devient plus large que le joint (2,5 mm), le fond tend vers une teinte moyenne (celle de la plaque
           // posee sous le plancher) : le joint reste lisible, sans pointilles durs.
           else gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.47, 0.41, 0.33 ), 0.75 );
         #endif
-        #if defined( LAME )
+        #if defined( PALIER )
+          // (outils/gemini_visite/patch_paliers.py) les deux paliers du grand escalier : la meme fine ligne entre leurs planches
+          { vec3 pP = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz; float fP = max( length( vec2( dFdx( pP.z ), dFdy( pP.z ) ) ), 1e-5 ), hP = min( abs( pP.y - 1.7892 ), abs( pP.y + 1.1906 ) );
+            if ( masque < 0.5 && hP < 0.0062 && pP.z > 9.53 && pP.z < 10.72 && pP.x > 12.95 && pP.x < 15.32 ) { float dP = abs( fract( ( pP.z - 10.7353 ) / 0.127 + 0.5 ) - 0.5 ) * 0.127;
+              gl_FragColor.rgb *= 1.0 - vec3( 0.38, 0.42, 0.46 ) * clamp( ( 0.0010 + fP * 0.5 - dP ) / fP, 0.0, min( 1.0, 0.0020 / fP ) ); } }
+        #endif
+        #if defined( LAME_PAS )
+          // (outils/gemini_visite/patch_lignes.py) le joint entre deux rangs : une fine ligne continue, a sa place exacte, adoucie selon la taille du point d'ecran ; le biseau du bout la suit
+          if ( masque < 0.5 ) { vec3 pL = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz, nL = ( vec4( normalL, 0.0 ) * viewMatrix ).xyz; float creux = 0.55, pasL = LAME_PAS, larL = 0.0020;
+            float fX = max( length( vec2( dFdx( pL.x ), dFdy( pL.x ) ) ), 1e-5 ), fZ = max( length( vec2( dFdx( pL.z ), dFdy( pL.z ) ) ), 1e-5 );
+            if ( penteL > 0.2 ) { creux = 0.0; if ( pasL > 0.0 ) { float dL = abs( fract( pL.z / pasL + 0.5 ) - 0.5 ) * pasL; creux = clamp( ( larL * 0.5 + fZ * 0.5 - dL ) / fZ, 0.0, min( 1.0, larL / fZ ) ); }
+              float fB = abs( nL.x ) > abs( nL.z ) ? fX : fZ, kB = min( 1.0, larL / fB ); creux = max( creux, smoothstep( 0.10, 0.45, length( nL.xz ) ) * kB * sqrt( kB ) ); }
+            gl_FragColor.rgb *= 1.0 - vec3( 0.38, 0.42, 0.46 ) * creux; }
+        #elif defined( LAME )
           // le chant d'une lame ou d'un carreau (une face qui ne regarde pas vers le haut) : la meme teinte douce que le fond du joint,
           // a toute distance. Un plancher a tous ses joints, fins et doux, pas des traits noirs par endroits (mot du relecteur 17, b).
           if ( masque < 0.5 && dot( normalize( geometryNormal ), normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ) ) < 0.7 ) gl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 0.47, 0.41, 0.33 ), 0.75 );
         #endif
         `)          // le masque du dehors, pour la pose qui s'adapte
       .replace('#include <colorspace_fragment>', '');
+    // (outils/gemini_visite/patch_lignes.py) une planche est plate : son biseau de 1 mm reflete la piece comme le dessus (la vraie normale reste dans « normalL »)
+    f = f.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+	#if defined( LAME_PAS )
+		vec3 hautL = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), normalL = normal; float penteL = dot( normal, hautL ); if ( penteL > 0.2 ) normal = hautL;
+	#endif`);
     // la lumiere diffuse vient de la cuisson seule : le panorama d'ambiance ne donne que le reflet
     f = f.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', `
       #if defined( USE_LIGHTMAP )
@@ -535,14 +558,17 @@ async function demarrer() {
         // (un verre clair du DEDANS — un garde-corps, une cloison vitree — arrive cuit dans une page : opaque et noir, il bouchait la haute baie de la cage ; c'est un verre, mot 46, 2)
         if (page >= 0 && !/verre_clair/.test(nom)) {
           // une seule face, sauf les matieres minces (rideaux, feuilles, tissus poses) : deux faces dos a dos dans le meme plan (le dessus d'un caisson contre le plafond) se disputaient les pixels
-          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat|^deco_/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
+          const cote = Q.get('faces') === '2' || /rideau|leaves|feuille|plant|jete|tapis|serviette|literie|drap|wicker|noir_mat|abat_jour|^deco_/.test(nom) ? THREE.DoubleSide : THREE.FrontSide;
           m = developpe(new THREE.MeshStandardMaterial({ map: coul[page], lightMap: lum[page], lightMapIntensity: Math.PI, roughness: p.rug, metalness: 0, side: cote }), o2);
           if (!coul[page]) m.color.setRGB(0.6, 0.6, 0.6);
           if (M.etalon && !dehors) m.defines = Object.assign({}, m.defines, { PHOTO_DEJA: '' });
           X.matsDePage[page].push(m);
           if (/noir_mat/.test(nom) && X.pages[page].classe !== 'dessous' && M.abat_jour !== false) m.defines = Object.assign({}, m.defines, { ABAT_JOUR: '' });
           if (X.pages[page].classe === 'dessous' && /noir_mat|joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT: '' });
+          if (X.joints_sol && m.defines.JOINT !== undefined && /int_joint/.test(nom) && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { JOINT_PROPRE: '' });
           if (X.pages[page].classe === 'sol' && /plancher|int_vinyle|gres|joint|bois_|chene|beton|noir/.test(nom)) m.defines = Object.assign({}, m.defines, { LAME: '' });          // (les murs, les portes et le revetement ranges dans une page de plancher gardent leur couleur : outils/patch_lames.py)
+          if ((/int_(plancher|vinyle)/.test(nom) || (m.defines.LAME !== undefined && /int_gres/.test(nom))) && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { LAME_PAS: /plancher/.test(nom) ? '0.127' : /vinyle/.test(nom) ? '0.1778' : '0.0' });          // (outils/gemini_visite/patch_lignes.py : un rang tous les 5 po, 7 po pour le vinyle)
+          if (/int_chene/.test(nom) && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { PALIER: '' });          // (outils/gemini_visite/patch_paliers.py)
           if (X.pages[page].classe !== 'dessous' && /joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT_MUR: '' });
           if (/rideau|voilage/.test(nom) && !X.etalon && !M.etalon) m.defines = Object.assign({}, m.defines, { VOILAGE: '' });
           // la joue du foyer : la scene y pose une face de mur dans le meme plan que la pierre (noire, les deux s'ombrant) ; la pierre passe devant
