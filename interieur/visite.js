@@ -21,7 +21,7 @@ const T0 = performance.now();
 if (Q.get('nu')) document.body.classList.add('nu');
 
 // ------------------------------------------------------------------------------------------------ le chargement
-const etat = { recu: 0, total: 1 };
+const etat = { recu: 0, total: 1, demande: 0 };
 function avance(n) { etat.recu += n; if (!$('barre')) return;          // la barre a disparu avec l'ecran de chargement : les pages de couleur entieres arrivent apres
   $('barre').firstElementChild.style.width = Math.min(100, 100 * etat.recu / etat.total).toFixed(1) + '%'; }
 // Les fichiers deja pris restent dans le cache du navigateur : un retour dans un espace ne retelecharge rien (mot du relecteur 18).
@@ -30,6 +30,7 @@ const TAILLES = {}, EMPREINTES = {};          // Ajout local du relecteur (outil
 const AVANCE = new Map();          // (fin) les fichiers pleins demandes d avance : nom -> sa promesse, que le premier qui la demande emporte
 async function octets(nom) {          // un fichier des donnees ; une seconde tentative d'elle-meme si la premiere echoue (un rate du reseau)
   if (AVANCE.has(nom)) { const p = AVANCE.get(nom); AVANCE.delete(nom); return p; }
+  etat.demande += TAILLES[nom] || 0;          // (patch_telephone.py)
   for (let essai = 0; ; essai++) { let n = 0;
     try {
       const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] + (EMPREINTES[nom] ? '&e=' + EMPREINTES[nom] : '') : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
@@ -250,8 +251,10 @@ function developpe(mat, o = {}) {
 			radiance *= echR;
 			#ifdef PHOTO_DEJA
 				// (une piece etalonnee : la photo a deja peint, dans la couleur, le reflet vu de SA place. On ajoute celui d'ici, on ote celui de la : a la place de la photo, exactement la photo ; ailleurs, l'eclat suit le regard)
-				{ vec3 pmP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float dP = 1e9, cP = 0.0;
-				for ( int k = 0; k < 3; k ++ ) if ( k < yeuxNb ) { vec3 vk = yeuxPhoto[ k ] - pmP; float dk = max( length( vk ), 1e-3 ); vec3 uk = ( viewMatrix * vec4( vk / dk, 0.0 ) ).xyz; float ck = dot( uk, geometryNormal ); if ( dk < dP && ck > 0.03 ) { dP = dk; oeilP = uk; cP = ck; } }
+				{ vec3 pmP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz; float dP = 1e9, cP = 0.0; vec3 uOE[ 3 ]; float dOE[ 3 ]; float cOE[ 3 ];
+				for ( int k = 0; k < 3; k ++ ) { uOE[ k ] = vec3( 0.0 ); dOE[ k ] = 1e9; cOE[ k ] = 0.0; if ( k < yeuxNb ) { vec3 vk = yeuxPhoto[ k ] - pmP; float dk = max( length( vk ), 1e-3 ); vec3 uk = ( viewMatrix * vec4( vk / dk, 0.0 ) ).xyz; float ck = dot( uk, geometryNormal ); uOE[ k ] = uk; dOE[ k ] = ck > 0.03 ? dk : 1e9; cOE[ k ] = ck; dP = min( dP, dOE[ k ] ); } }
+				// (outils/gemini_visite/patch_yeux_doux.py) entre deux photos, l'on passe de l'une a l'autre sur 1,5 m : une droite se voyait au plancher, a egale distance des deux
+				if ( dP < 1e8 ) { float sOE = 0.0; for ( int k = 0; k < 3; k ++ ) if ( dOE[ k ] < 1e8 ) { float wk = 1.0 - min( ( dOE[ k ] - dP ) / 1.5, 1.0 ); wk = wk * wk * ( 3.0 - 2.0 * wk ); oeilP += wk * uOE[ k ]; cP += wk * cOE[ k ]; sOE += wk; } oeilP = normalize( oeilP ); cP /= sOE; }
 				if ( dP < 1e8 ) {
 					vec3 brutP = radiance; float fonduP = smoothstep( 0.03, 0.2, cP );          // (outils/gemini_visite/patch_reflet_doux.py) vue par la tranche : l'on fond dans la regle des faces que la photo n'a pas vues
 					vec2 fI = DFGApprox( geometryNormal, geometryViewDir, material.roughness ), fP = DFGApprox( geometryNormal, oeilP, material.roughness );
@@ -432,7 +435,7 @@ async function demarrer() {
   const pCol = octets(M.collision);
   const pReflet = M.fichiers[M.reflet] ? exrDe(M.reflet, 0) : null;
   const pDehors = M.fichiers[dehorsNom] ? image(dehorsNom, false) : null;
-  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], pBande = !LEGER && bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;
+  const bandeNom = M.dehors['bande_' + (Q.get('dev') || 'a')], bandeFine = LEGER && M.dehors.bande_legere && M.fichiers[M.dehors.bande_legere] ? M.dehors.bande_legere : null, pBande = bandeFine ? image(bandeFine, false) : !LEGER && bandeNom && M.fichiers[bandeNom] ? image(bandeNom, false) : null;          // (bande_fine.py) au doigt : la meme, a demi-taille
   // LE BUDGET DE MEMOIRE (mot du relecteur 39) : la page choisit par la memoire des textures, pas par espace. Au doigt (ou ?leger=1) : jamais plus de
   // 250 Mo — la couleur a demi-taille, la lumiere a demi-taille, puis la couleur au quart, puis la lumiere au quart, autant qu'il faut. A la souris :
   // jamais plus de 900 Mo par defaut — la couleur a demi-taille quand l'espace depasse, puis la lumiere. « ?leger=0 » : la pleine qualite, sans budget.
@@ -450,12 +453,12 @@ async function demarrer() {
   // avec une decoupe, les pages « loin » de l'espace (hors de son rectangle : la part que l'annexe dessine a sa place) ne sont pas chargees
   const inutile = (X, p) => !BLOC && X === depart && decoupeDedans && p.classe === 'loin' && !depart.decoupe_plus && !depart.decoupe_z;          // (sauf si l'espace porte lui-meme une part hors de son rectangle)
   const serre = !seule && Q.get('compresse') !== '0' && !!rendu.getContext().getExtension('EXT_texture_compression_bptc'), oC = serre ? 1 : 4, oL = serre ? 1 : 8;          // des octets par point : la couleur, la lumiere
-  const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) * oC / 4 + (!LEGER && avecBande ? 68e6 : 0) * oC / 4 + (serre && !LEGER && Q.get('jardin') !== '0' ? voisines.length * 6.3e6 + 90e6 : voisines.length * (6.3e6 + 8.4e6 * oC / 4 + 17e6));          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
+  const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) * oC / 4 + (!LEGER && avecBande ? 68e6 : 0) * oC / 4 + (bandeFine ? 8.4e6 : 0) + (serre && !LEGER && Q.get('jardin') !== '0' ? voisines.length * 6.3e6 + 90e6 : voisines.length * (6.3e6 + 8.4e6 * oC / 4 + 17e6));          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
     for (const X of tout) for (const x of Object.values(X.textures || {})) if (X.fichiers[x.fichier]) m += (LEGER && x.leger ? x.points_leger || 0 : x.points || 0) * 16 / 3;          // (les images posees : jamais compressees)
     for (const X of tout) for (const p of X.pages) { if (inutile(X, p)) continue; const dc = divC(X, p), dl = divL(X, p);
       if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * oC * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * oL; } return m / 1048576; };
   const pleineQualite = Q.get('leger') === '0' || (Q.get('sansdemi') && !LEGER);          // (« sansdemi » : les controles de mesure, toujours en pleine qualite)
-  const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? 250 : 900);          // « ?budget=N » : une autre limite, pour l'essai
+  const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? (bandeFine ? 258 : 250) : 900);          // « ?budget=N » : une autre limite, pour l'essai
   for (const c of classes) { dcDe[c] = LEGER && !pleineQualite ? 2 : 1; dlDe[c] = LEGER && !pleineQualite ? 2 : 1; }
   if (!pleineQualite) {
     for (const [table, cran] of [[dcDe, 2], [dlDe, 2], [dcDe, 4], [dlDe, 4]]) for (const c of classes) { if (estime() <= B) break; if (table[c] < cran) table[c] = cran; }
@@ -471,7 +474,7 @@ async function demarrer() {
       return aDemi ? image(dm, true, dc / 2) : image(p.couleur, true, dc); });
     X.passage = X.pages.map((p) => (pret || inutile(X, p) ? [false, false] : [FIN && divC(X, p) === 1 && !!pleine(X, p), divL(X, p) === 1 && !!lumDemi(X, p)]));          // (fin) ce qui arrive reduit, et sera remplace : la couleur, la lumiere
     X.pLum = X.pages.map((p, i) => { if (inutile(X, p)) return null; if (X.passage[i][1]) return exrDe(p.lumiere_legere, 0); const dl = divL(X, p); return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? exrDe(p.lumiere_legere, dl === 4 ? 1 : 0) : X.fichiers[p.lumiere] ? exrDe(p.lumiere, dl === 4 ? 2 : dl === 2 ? 1 : 0) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
-  }; for (const X of premiers) lancer(X);
+  }; for (const X of premiers) lancer(X); if (LEGER) etat.total = etat.demande || 1;          // (patch_telephone.py) au doigt, la barre compte ce qui vient vraiment
   COMP = await pComp; if (serre && !COMP) { const q = new URLSearchParams(location.search); q.set('compresse', '0'); location.replace(location.pathname + '?' + q.toString()); await new Promise(() => {}); }          // (la carte le promettait et la preuve echoue : le budget comptait dessus ; la page se rouvre en ordinaire)
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
@@ -505,9 +508,9 @@ async function demarrer() {
   const LOINS = new Map(); if (pDehors) { LOINS.set(M, await lointainDe(M, pDehors, pBande)); scene.add(LOINS.get(M)); }
   // (dehors_haut) une fenetre haute vue d un escalier : le panorama de l espace, pris au ras du terrain, y etire le sol en trainees. Quand l oeil monte au-dessus de « des » (po du plan), celui de la piece du dessus prend sa place
   const HAUTS = new Map(); const dehorsHaut = async (S) => { const h = S.dehors_haut; if (!h || JARDIN || HAUTS.has(S)) return; HAUTS.set(S, null);
-    try { const v = Q.get('dev') || 'a', m = await lointainDe({ dehors: h }, image(h[v] || h.a, false), LEGER || !h['bande_' + v] ? null : image(h['bande_' + v], false, COMP ? 1 : 2)); await rendu.compileAsync(m, cam, scene); m.visible = false; m.name = 'dehors_haut'; HAUTS.set(S, m); scene.add(m); sale = true; }
+    try { const v = Q.get('dev') || 'a', m = await lointainDe({ dehors: h }, image(h[v] || h.a, false), LEGER ? (h.bande_legere ? image(h.bande_legere, false) : null) : !h['bande_' + v] ? null : image(h['bande_' + v], false, COMP ? 1 : 2)); await rendu.compileAsync(m, cam, scene); m.visible = false; m.name = 'dehors_haut'; HAUTS.set(S, m); scene.add(m); sale = true; }
     catch (e) { console.log('dehors_haut : ' + (e && e.message) + ' ; le panorama de l espace reste'); } };
-  choisirLointain = () => { if (JARDIN) return; for (const [S, m] of HAUTS) { if (!m) continue; if (M !== S) { m.visible = false; continue; } const l = LOINS.get(S), h = cam.position.y / PO > S.dehors_haut.des - (m.visible ? 4 : 0); m.visible = h; if (l) l.visible = !h; } };
+  choisirLointain = () => { if (JARDIN) return; for (const [S, m] of HAUTS) { if (!m) continue; if (M !== S) { m.visible = false; continue; } const l = LOINS.get(S), h = cam.position.y / PO > S.dehors_haut.des + (LEGER ? 7 : 0) - (m.visible ? 4 : 0); m.visible = h; if (l) l.visible = !h; } };
   const hautTot = M.dehors_haut && Q.has('pos') && nombres(Q.get('pos'))[2] > M.dehors_haut.des ? dehorsHaut(M) : null;          // (on arrive par le haut de l escalier : la premiere image attend ce panorama-la)
   // les modeles
   let triangles = 0, nMats = 0;
@@ -758,7 +761,7 @@ function tenir(p) { if (!tenu.length) return; const fx = p.x / PO, fy = -p.z / P
   for (const r of tenu) { const cx = Math.min(Math.max(fx, r[0]), r[2]), cy = Math.min(Math.max(fy, r[1]), r[3]), d = (cx - fx) * (cx - fx) + (cy - fy) * (cy - fy); if (!mieux || d < mieux[0]) mieux = [d, cx, cy]; }
   if (mieux[0] > 0) { p.x = mieux[1] * PO; p.z = -mieux[2] * PO; } }
 function noteSuite(texte, lien) { let d = document.getElementById('suite'); if (!texte) { if (d) d.remove(); return; }
-  if (!d) { d = document.createElement('div'); d.id = 'suite'; d.className = 'ui'; d.style.cssText = 'left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;text-align:center;font-size:13px;line-height:1.4;background:rgba(20,20,20,.26);text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7);border-radius:8px;padding:7px 14px;pointer-events:none'; document.body.appendChild(d); }
+  if (!d) { d = document.createElement('div'); d.id = 'suite'; d.className = 'ui'; d.style.cssText = 'left:50%;bottom:96px;transform:translateX(-50%);max-width:92vw;text-align:center;font-size:13px;line-height:1.4;background:rgba(20,20,20,.26);text-shadow:0 0 3px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.7);border-radius:8px;padding:7px 14px;pointer-events:none'; document.body.appendChild(d); const h = $('aide'); if (LEGER && h && !h.classList.contains('efface')) d.style.bottom = Math.max(96, h.offsetHeight + 32) + 'px'; }          // (patch_telephone.py) au-dessus de l'aide
   d.textContent = texte;
   if (lien) { const a = document.createElement('a'); a.href = location.href; a.textContent = 'Recharger la page'; a.style.cssText = 'color:#fff;text-decoration:underline;cursor:pointer;pointer-events:auto'; a.addEventListener('click', (ev) => { ev.preventDefault(); location.reload(); }); d.appendChild(a); } }
 function dansLaZone(p) {          // la limite invisible de l'essai (pouces du plan)
@@ -775,7 +778,7 @@ function dansLaZone(p) {          // la limite invisible de l'essai (pouces du p
     for (const v of (M.voisins || [])) { const vs = v.sol === undefined ? M.sol : v.sol; if (Math.abs(vs - M.sol) <= 30) continue;
       if (dans(v.marche) && (v.passe_des === undefined ? Math.abs(pieds - vs) < Math.abs(pieds - M.sol) - 8 : vs > M.sol ? pieds > v.passe_des : pieds < v.passe_des)) { if (retenu(v.espace)) { p.x = avantPas.x; p.z = avantPas.z; return true; } passer(v.espace, null); return false; } }
     if (Math.abs(pieds - M.sol) < 12) for (const v of (M.voisins || [])) if (v.entre && dans(v.entre) && !retenu(v.espace)) { passer(v.espace, null); return false; }          // (outils/gemini_visite/patch_entre.py) deux zones qui se recouvrent : on passe des qu on y entre
-    if (Math.abs(pieds - M.sol) < 12) for (const v of (M.pages_voisines || [])) if (v.seuil && dans(v.seuil)) { if (v.page === 'index.html' && v.espace && retenu(v.espace)) { p.x = avantPas.x; p.z = avantPas.z; return true; } sortir(v); return false; }
+    for (const v of (M.pages_voisines || [])) if (v.seuil && Math.abs(pieds - (v.sol === undefined ? M.sol : v.sol)) < 12 && dans(v.seuil)) { if (v.page === 'index.html' && v.espace && retenu(v.espace)) { p.x = avantPas.x; p.z = avantPas.z; return true; } sortir(v); return false; }
   }
   // Ajout local du relecteur : une CIBLE (un clic) posee chez un voisin de plain-pied ne change plus la page sur-le-champ — le visiteur restait sur place, hors de la
   // zone du voisin, et son premier pas le renvoyait d ou il venait. On y marche : la page change quand le visiteur lui-meme sort de notre zone, et il passe alors
@@ -922,10 +925,10 @@ function lever(e) {          // (le clic dans un escalier)
   // porte (le rectangle du seuil elargi de 14 po, de 20 po a 8 pi du sol) et la porte est VUE — rien de visible n'est touche avant ce volume (un meuble bas
   // de la collision, plus gros que ce qu'on voit, ne compte pas : on regarde la geometrie affichee). On y va alors en deux temps : d'abord l'arrivee de
   // cette porte, dans son axe, a 35 po en dedans, puis le seuil. La marche contourne ou s'arrete, mais ne reste pas sans reponse.
-  if (Math.abs((vue.pos.y - YEUX) / PO - M.sol) < 12) for (const pv of (M.pages_voisines || [])) { const w = pv.seuil; if (!w || !pv.page) continue; if (PORTES && PORTES.barre(pv.lieu)) continue;
-    const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, M.sol + 20), versPage(w[2] + 14, w[3] + 14, M.sol + 96)]);
+  for (const pv of (M.pages_voisines || [])) { const w = pv.seuil, sv = pv.sol === undefined ? M.sol : pv.sol; if (!w || !pv.page || Math.abs((vue.pos.y - YEUX) / PO - sv) >= 12) continue;          // (patch_porte_garage.py) « sol » : la hauteur du seuil if (PORTES && PORTES.barre(pv.lieu)) continue;
+    const bp = new THREE.Box3().setFromPoints([versPage(w[0] - 14, w[1] - 14, sv + 20), versPage(w[2] + 14, w[3] + 14, sv + 96)]);
     // Ajout local du relecteur : de TOUT PRES (l oeil deja dans ce volume elargi), « intersectBox » rend le point de SORTIE, derriere la porte, et le clic etait perdu. On vise alors le volume du seuil lui-meme, sans les 14 po.
-    const bq = bp.containsPoint(o) ? new THREE.Box3().setFromPoints([versPage(w[0], w[1], M.sol + 20), versPage(w[2], w[3], M.sol + 96)]) : bp, pt2 = bq.containsPoint(o) ? null : viseur.ray.intersectBox(bq, new THREE.Vector3());
+    const bq = bp.containsPoint(o) ? new THREE.Box3().setFromPoints([versPage(w[0], w[1], sv + 20), versPage(w[2], w[3], sv + 96)]) : bp, pt2 = bq.containsPoint(o) ? null : viseur.ray.intersectBox(bq, new THREE.Vector3());
     if (!pt2) continue; const dp = pt2.distanceTo(o);
     // Ajout local du relecteur (2026-12-21) : LE CLIC VISE-T-IL VRAIMENT CETTE PORTE ? Oui si ce qu on voit est contre elle (a 14 po de son seuil), ou si le regard passe par son ouverture (la ligne du
     // milieu du seuil, dans sa longueur). S il n effleure que le coin du volume elargi et voit plus loin le plancher de la piece, ou le jour d une autre fenetre, ce n est pas elle (du nord de la table, on sortait par P107).

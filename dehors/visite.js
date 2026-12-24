@@ -174,8 +174,8 @@ function developpe(mat, o = {}) {
       // (mot 27, point 6 : deux panneaux croises n'ont pas la meme lumiere ; montres ensemble ils font une couture verticale dans la couronne.
       //  Quand le manifeste donne le centre de l'arbre, UN SEUL panneau est montre : celui qui fait le plus face a l'oeil, d'apres la
       //  direction de l'arbre entier, la meme pour tous ses points ; le passage de l'un a l'autre se fait autour de 45 degres.)
-      sh.uniforms.trancheC = { value: o.centre || new THREE.Vector2(1e9, 1e9) };
-      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; uniform vec2 trancheC; varying vec3 vMondeT;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= trancheC.x > 1e8 ? smoothstep( 0.30, 0.65, abs( dot( normalize( vMondeT.xz - cameraPosition.xz ), trancheN ) ) ) : smoothstep( 0.66, 0.75, abs( dot( normalize( trancheC - cameraPosition.xz ), trancheN ) ) );');
+      sh.uniforms.trancheC = { value: o.centre || new THREE.Vector2(1e9, 1e9) }; sh.uniforms.rangM = { value: o.rang ? o.rang.m.flat() : new Array(32).fill(0) }; sh.uniforms.rangT = { value: new THREE.Vector2(o.rang ? o.rang.t[0] * PO : 0, o.rang ? -o.rang.t[1] * PO : 0) };          // (rangees : ou commence et finit chaque arbre, et les deux points qui disent s'il se voit assez)
+      f = f.replace('#include <common>', '#include <common>\nuniform vec2 trancheN; uniform vec2 trancheC; varying vec3 vMondeT;').replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.a *= trancheC.x > 1e8 ? 1.0 : smoothstep( 0.66, 0.75, abs( dot( normalize( trancheC - cameraPosition.xz ), trancheN ) ) );').replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tif ( trancheC.x > 1e8 ) { float coteT = abs( dot( normalize( vMondeT.xz - cameraPosition.xz ), trancheN ) ), hautT = vMondeT.y / 0.0254 + trancheN.x * 61.0; vec3 hT = hautT / vec3( 52.0, 19.0, 7.0 ), kT = floor( hT ), uT = hT - kT; uT *= uT * ( 3.0 - 2.0 * uT ); vec3 gT = mix( fract( sin( kT * 12.9898 ) * 437.585 ), fract( sin( ( kT + 1.0 ) * 12.9898 ) * 437.585 ), uT ) * 2.0 - 1.0; float couT = clamp( ( vMondeT.y / 0.0254 - 150.0 ) / 200.0, -1.0, 1.0 ), resT = 1.0; for ( int i = 0; i < 8; i ++ ) { vec4 mT = rangM[ i ]; if ( vMapUv.x >= mT.x && vMapUv.x < mT.y ) { vec2 pT = vMondeT.xz - cameraPosition.xz; resT = smoothstep( 0.355, 0.365, max( abs( dot( normalize( pT + ( mT.z - vMapUv.x ) * rangT ), trancheN ) ), abs( dot( normalize( pT + ( mT.w - vMapUv.x ) * rangT ), trancheN ) ) ) ); } } diffuseColor.a = min( diffuseColor.a, 1.0 ) * resT * smoothstep( -0.004, 0.004, coteT - 0.36 - 0.13 * couT * couT - dot( gT, vec3( 0.011, 0.011, 0.007 ) ) ); if ( diffuseColor.a < 0.05 ) discard; }').replace('uniform vec2 trancheN;', 'uniform vec2 trancheN; uniform vec4 rangM[ 8 ]; uniform vec2 rangT;');
     }
     if (o.grain) {          // [dehors] le grain fin de pres : a 50 cm, un texel de 4 mm couvre 9 pixels ; un bruit de 0,5 mm, fondu entre 0,7 et 1,8 m, rend le grain que la texture ne porte pas
       sh.uniforms.grainFin = { value: o.grain };
@@ -188,9 +188,17 @@ float bruitGrain( vec3 x ) { vec3 i = floor( x ), w = fract( x ); w = w * w * ( 
               mix( mix( hGrain( i + vec3( 0, 0, 1 ) ), hGrain( i + vec3( 1, 0, 1 ) ), w.x ), mix( hGrain( i + vec3( 0, 1, 1 ) ), hGrain( i + vec3( 1, 1, 1 ) ), w.x ), w.y ), w.z ); }`)
         .replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb *= 1.0 + grainFin * ( bruitGrain( vGrainPos * 2000.0 ) - 0.5 ) * ( 1.0 - smoothstep( 0.7, 1.8, gl_FragCoord.z / gl_FragCoord.w ) );');
     }
+    if (o.detail) {          // [dehors] de pres, le feuillage de la meme image, plus fin, se pose sur une haie ou un arbre (sa clarte seulement, autour de sa moyenne) et en decoupe le bord
+      sh.uniforms.detailPres = { value: o.detail };
+      f = f.replace('#include <common>', '#include <common>\nuniform vec2 detailPres;').replace('#include <map_fragment>', `#include <map_fragment>
+	float presD = 1.0 - smoothstep( 2.5, 7.0, gl_FragCoord.z / gl_FragCoord.w ); vec2 qD = vMapUv * vec2( detailPres.x, detailPres.x * 1.25 ), gx = dFdx( qD ), gy = dFdy( qD ); gx.y *= 0.8; gy.y *= 0.8;
+	if ( presD > 0.0 ) { vec2 wD = vec2( fract( qD.x + 0.37 ), 0.42 + 0.40 * abs( fract( qD.y ) * 2.0 - 1.0 ) );
+		vec4 fD = textureGrad( map, wD, gx, gy ), mD = textureLod( map, wD, 5.0 ); float rD = dot( fD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( dot( mD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.015 );
+		diffuseColor.rgb *= mix( 1.0, clamp( rD, 0.35, 2.0 ), detailPres.y * presD ); diffuseColor.a += ( clamp( rD, 0.4, 1.6 ) - 1.0 ) * 1.6 * diffuseColor.a * ( 1.0 - diffuseColor.a ) * presD; }`);
+    }
     sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => (o.dehors ? 'devd' : o.herbe ? 'devh' : 'dev') + (STANDARD ? 's' : 't') + (o.grain ? 'g' : '') + (o.tranche ? 'c' : '');
+  mat.customProgramCacheKey = () => (o.dehors ? 'devd' : o.herbe ? 'devh' : 'dev') + (STANDARD ? 's' : 't') + (o.grain ? 'g' : '') + (o.tranche ? 'c' : '') + (o.detail ? 'h' : '');
   mat.dithering = true;
   return mat;
 }
@@ -225,17 +233,18 @@ function viser(pos, cible, focale) {          // pos, cible : pouces du plan
   cadrer(); poser();
 }
 
-function sphere(tex, bas, bande) {          // un panorama equirectangulaire de Blender, vu de son centre ; bas : la premiere ligne de la texture est le bas de l'image
+function sphere(tex, bas, bande, pre = [0, 0, 0]) {          // un panorama equirectangulaire de Blender, vu de son centre ; bas : la premiere ligne de la texture est le bas de l'image
   // bande : { tex, lat0, lat1 } : la bande de l'horizon, plus fine (un texel par pixel a l'ecran), par-dessus le panorama entier
   return new THREE.ShaderMaterial({
-    uniforms: { carte: { value: tex }, masque: U.masque, carte2: { value: bande ? bande.tex : tex }, lats: { value: bande ? new THREE.Vector2(bande.lat0, bande.lat1) : new THREE.Vector2(9, 9) } }, side: THREE.BackSide, depthWrite: false,
+    uniforms: { carte: { value: tex }, pre: { value: new THREE.Vector3(...pre) }, masque: U.masque, carte2: { value: bande ? bande.tex : tex }, lats: { value: bande ? new THREE.Vector2(bande.lat0, bande.lat1) : new THREE.Vector2(9, 9) } }, side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
-    fragmentShader: `varying vec3 d; uniform sampler2D carte; uniform sampler2D carte2; uniform vec2 lats; uniform float masque;
+    fragmentShader: `varying vec3 d; uniform sampler2D carte; uniform sampler2D carte2; uniform vec2 lats; uniform float masque; uniform vec3 pre;
       void main() { vec3 n = normalize( d ); float lon = atan( n.x, -n.z ), lat = asin( clamp( n.y, -1.0, 1.0 ) );
         vec2 uv = vec2( lon / 6.28318530718 + 0.5, lat / 3.14159265359 + 0.5 ); ${bas ? '' : 'uv.y = 1.0 - uv.y;'}
         vec3 c = texture2D( carte, uv ).rgb;
         if ( lat > lats.x && lat < lats.y ) { float v = ( lat - lats.x ) / ( lats.y - lats.x ); float m = smoothstep( 0.0, 0.04, v ) * smoothstep( 1.0, 0.96, v );
           c = mix( c, texture2D( carte2, vec2( uv.x, 1.0 - v ) ).rgb, m ); }
+        c += pre * ( 1.0 - smoothstep( -1.42, -1.12, degrees( lat ) ) );          // [dehors] la pelouse au-dela du terrain : gardee sombre dans l'image, pour les fenetres de l'interieur
         gl_FragColor = vec4( masque > 0.5 ? vec3( 1.0 ) : c, 1.0 ); }`,
   });
 }
@@ -333,7 +342,7 @@ async function demarrer() {
     g.translate(0, M.dehors.terrain * PO + H / 2 - c.y, 0);
     let bande = null;
     if (pBande) { const tb = await pBande; tb.minFilter = THREE.LinearFilter; tb.generateMipmaps = false; tb.wrapS = THREE.RepeatWrapping; memoire += tb.image.width * tb.image.height * 4; bande = { tex: tb, lat0: M.dehors.bande[0] * Math.PI / 180, lat1: M.dehors.bande[1] * Math.PI / 180 }; }
-    const m = new THREE.Mesh(g, sphere(t, false, bande)); m.position.copy(c); m.renderOrder = -1; scene.add(m);
+    const m = new THREE.Mesh(g, sphere(t, false, bande, [0.3647, 0.3647, 0.2784])); m.position.copy(c); m.renderOrder = -1; scene.add(m);
   }
   // les modeles
   let triangles = 0, nMats = 0;
@@ -357,7 +366,7 @@ async function demarrer() {
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
       let d = null;          // la page d'atlas et la matiere : dans le nom du noeud (pNN_matiere, dNN_matiere, x_matiere, y_matiere), le sien ou celui d'un parent
-      for (let n = o; n && !d; n = n.parent) d = /^([pd])(\d\d)_(.+)$/.exec(n.name) || /^([xy])()_(.+)$/.exec(n.name) || /^(f[ab]?|g|s)()_(.+)$/.exec(n.name);
+      for (let n = o; n && !d; n = n.parent) d = /^([pd])(\d\d)_(.+)$/.exec(n.name) || /^([xy])()_(.+)$/.exec(n.name) || /^(?:loin_)?(f[ab]?|g|s)()_(.+)$/.exec(n.name);
       if (!d) { console.error('maillage sans page : ' + o.name); return; }
       if (/^[fgs]/.test(d[1])) {          // [dehors] f_ : une photo rendue par Cycles (fa_ : a decoupe ; fb_ : fondue par son alpha) ; g_ : la pelouse (tuile x orthophoto) ; s_ : couleur aux sommets
         const cle = d[1] + '|' + d[3]; let m = mats.get(cle);
@@ -367,7 +376,7 @@ async function demarrer() {
           else if (d[1] === 'g') { const lm = tex[t.macro]; lm.channel = 1;          // (l'orthophoto garde ses reductions : sans elles, au loin, elle scintillait et doublait le grain de la pelouse)
             const r = t.rampe || M.herbe || [10, 38, 1], tt = t.teinte || [1, 1, 1];
             m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], lightMap: lm, lightMapIntensity: Math.PI * (t.echelle || 1) }), { herbe: new THREE.Vector3(r[0], r[1], r[2]), teinte: new THREE.Vector3(tt[0], tt[1], tt[2]), fondu: new THREE.Vector3(...(t.fondu || [1e4, 2e4]), 1 / (t.gain || 1)) }); }
-          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null } : {});
+          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, detail: t.detail ? new THREE.Vector2(...t.detail) : null, rang: t.rang || null } : t.detail ? { detail: new THREE.Vector2(...t.detail) } : {});
             if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
             if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
           if (t.gain) m.color.setScalar(t.gain);
