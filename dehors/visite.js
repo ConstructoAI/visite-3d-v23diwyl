@@ -194,7 +194,13 @@ float bruitGrain( vec3 x ) { vec3 i = floor( x ), w = fract( x ); w = w * w * ( 
 	float presD = 1.0 - smoothstep( 2.5, 7.0, gl_FragCoord.z / gl_FragCoord.w ); vec2 qD = vMapUv * vec2( detailPres.x, detailPres.x * 1.25 ), gx = dFdx( qD ), gy = dFdy( qD ); gx.y *= 0.8; gy.y *= 0.8;
 	if ( presD > 0.0 ) { vec2 wD = vec2( fract( qD.x + 0.37 ), 0.42 + 0.40 * abs( fract( qD.y ) * 2.0 - 1.0 ) );
 		vec4 fD = textureGrad( map, wD, gx, gy ), mD = textureLod( map, wD, 5.0 ); float rD = dot( fD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( dot( mD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.015 );
-		diffuseColor.rgb *= mix( 1.0, clamp( rD, 0.35, 2.0 ), detailPres.y * presD ); diffuseColor.a += ( clamp( rD, 0.4, 1.6 ) - 1.0 ) * 1.6 * diffuseColor.a * ( 1.0 - diffuseColor.a ) * presD; }`);
+		diffuseColor.rgb *= mix( 1.0, clamp( rD, 0.35, 2.0 ), detailPres.y * presD ); diffuseColor.a += ( clamp( rD, 0.4, 1.6 ) - 1.0 ) * 1.6 * diffuseColor.a * ( 1.0 - diffuseColor.a ) * presD;
+		float presE = 1.0 - smoothstep( 0.5, 1.7, gl_FragCoord.z / gl_FragCoord.w );          // (de tout pres : une seconde couche, plus fine, sans miroir : deux lectures decalees, l'une dans l'autre)
+		if ( presE > 0.0 ) { vec3 kE = vec3( 0.2126, 0.7152, 0.0722 ); vec2 qE = qD * 8.2 + vec2( 0.21, 0.13 ), hE = gx * vec2( 8.2, 4.1 ), iE = gy * vec2( 8.2, 4.1 ); float yE = fract( qE.y ), zE = fract( qE.y + 0.5 );
+			vec2 aE = vec2( fract( qE.x + 0.31 * floor( qE.y ) ), 0.42 + 0.40 * yE ), bE = vec2( fract( qE.x + 0.47 + 0.31 * floor( qE.y + 0.5 ) ), 0.42 + 0.40 * zE );
+			float rA = dot( textureGrad( map, aE, hE, iE ).rgb, kE ) / max( dot( textureLod( map, aE, 5.0 ).rgb, kE ), 0.015 ), rB = dot( textureGrad( map, bE, hE, iE ).rgb, kE ) / max( dot( textureLod( map, bE, 5.0 ).rgb, kE ), 0.015 );
+			float bordE = min( min( bE.x, 1.0 - bE.x ), min( zE, 1.0 - zE ) ) - min( min( aE.x, 1.0 - aE.x ), min( yE, 1.0 - yE ) ) + 0.05 * ( rB - rA );          // (loin des bords de l'image, dans les deux sens)
+			diffuseColor.rgb *= mix( 1.0, clamp( mix( rA, rB, smoothstep( -0.10, 0.10, bordE ) ), 0.4, 1.8 ), detailPres.y * presE ); } }`);
     }
     sh.fragmentShader = f;
   };

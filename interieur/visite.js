@@ -148,7 +148,12 @@ function developpe(mat, o = {}) {
         #endif
         #if defined( ABAT_JOUR )
           // le dedans d'un abat-jour de metal noir (une face vue de dos) : eclaire par son ampoule dans les images fixes
-          if ( ! gl_FrontFacing && masque < 0.5 ) gl_FragColor.rgb = vec3( 0.93, 0.90, 0.85 );
+          if ( ! gl_FrontFacing && masque < 0.5 ) { vec3 pA = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz;          // (outils/gemini_visite/patch_poignees.py) dans les vraies lampes seulement : le dos d'une poignee reste noir
+            if ( ( all( greaterThan( pA, vec3( 13.6906, 4.7498, 9.7790 ) ) ) && all( lessThan( pA, vec3( 14.0462, 5.0165, 10.1346 ) ) ) ) || ( all( greaterThan( pA, vec3( 18.1229, -1.1430, 1.8288 ) ) ) && all( lessThan( pA, vec3( 18.4277, -0.9017, 2.1336 ) ) ) ) || ( all( greaterThan( pA, vec3( 10.3632, -1.1430, 4.1148 ) ) ) && all( lessThan( pA, vec3( 10.6680, -0.9017, 4.4196 ) ) ) ) || ( all( greaterThan( pA, vec3( 13.3350, 2.6162, 2.8956 ) ) ) && all( lessThan( pA, vec3( 13.4874, 2.7305, 3.0480 ) ) ) ) ) gl_FragColor.rgb = vec3( 0.93, 0.90, 0.85 ); }
+        #endif
+        #if defined( JOINTS_MUR )
+          // (patch_joints_mur.py) le joint entre deux carreaux de mur
+          if ( masque < 0.5 ) gl_FragColor.rgb *= 1.0 - ( 1.0 - vec3( JM_TON ) ) * jointMur;
         #endif
         #if defined( JOINT_PROPRE )
           // (outils/gemini_visite/patch_lignes.py) le fond des joints de la ceramique est au ton de ses carreaux (joints_sol.py) : plus sombre d'un tiers de pres, fondu dans le carreau de loin
@@ -165,11 +170,24 @@ function developpe(mat, o = {}) {
             if ( masque < 0.5 && hP < 0.0062 && pP.z > 9.53 && pP.z < 10.72 && pP.x > 12.95 && pP.x < 15.32 ) { float dP = abs( fract( ( pP.z - 10.7353 ) / 0.127 + 0.5 ) - 0.5 ) * 0.127;
               gl_FragColor.rgb *= 1.0 - vec3( 0.38, 0.42, 0.46 ) * clamp( ( 0.0010 + fP * 0.5 - dP ) / fP, 0.0, min( 1.0, 0.0020 / fP ) ); } }
         #endif
+        #if defined( TRAITS_BETON )
+          // (patch_beton.py) le plancher du garage : ses quatre traits de scie, droits, a leur place sur la photo ; adoucis selon la taille du point d'ecran ; rien sur les deux drains
+          { vec3 pB = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz; float fBx = max( length( vec2( dFdx( pB.x ), dFdy( pB.x ) ) ), 1e-5 ), fBz = max( length( vec2( dFdx( pB.z ), dFdy( pB.z ) ) ), 1e-5 );
+            if ( masque < 0.5 && abs( pB.y + 1.1875 ) < 0.004 && pB.x < 7.21 && ! ( pB.z > 7.361 && pB.z < 8.184 && ( abs( pB.x - 1.9964 ) < 0.2363 || abs( pB.x - 5.4254 ) < 0.2286 ) ) ) {
+              #define TRAIT_B( d, f ) clamp( ( 0.0025 + f * 0.5 - abs( d ) ) / f, 0.0, min( 1.0, 0.0050 / f ) )
+              float cB = max( TRAIT_B( pB.x - 5.4381, fBx ), TRAIT_B( pB.z - 7.7851, fBz ) );
+              if ( pB.z > 6.6142 ) cB = max( cB, TRAIT_B( pB.x - 3.7135, fBx ) );
+              if ( pB.x > 3.6932 ) cB = max( cB, TRAIT_B( pB.z - 5.6007, fBz ) * 0.6 );
+              gl_FragColor.rgb *= 1.0 - vec3( 0.48, 0.52, 0.56 ) * cB; } }
+        #endif
         #if defined( LAME_PAS )
           // (outils/gemini_visite/patch_lignes.py) le joint entre deux rangs : une fine ligne continue, a sa place exacte, adoucie selon la taille du point d'ecran ; le biseau du bout la suit
           if ( masque < 0.5 ) { vec3 pL = ( inverse( viewMatrix ) * vec4( - vViewPosition, 1.0 ) ).xyz, nL = ( vec4( normalL, 0.0 ) * viewMatrix ).xyz; float creux = 0.55, pasL = LAME_PAS, larL = 0.0020;
             float fX = max( length( vec2( dFdx( pL.x ), dFdy( pL.x ) ) ), 1e-5 ), fZ = max( length( vec2( dFdx( pL.z ), dFdy( pL.z ) ) ), 1e-5 );
-            if ( penteL > 0.2 ) { creux = 0.0; if ( pasL > 0.0 ) { float dL = abs( fract( pL.z / pasL + 0.5 ) - 0.5 ) * pasL; creux = clamp( ( larL * 0.5 + fZ * 0.5 - dL ) / fZ, 0.0, min( 1.0, larL / fZ ) ); }
+            if ( penteL > 0.2 ) { creux = 0.0; if ( pL.y < 0.004 && pL.y > -0.03 && pL.x > 7.46 && pL.x < 8.54 && pL.z > 6.11 && pL.z < 7.36 ) {          // (outils/gemini_visite/patch_palier_garage.py) le palier de l'escalier du garage : ses planches vont vers l'escalier
+                float dX = abs( fract( ( pL.x - 7.6327 ) / 0.12446 + 0.5 ) - 0.5 ) * 0.12446, dN = abs( pL.z - 7.2568 ); if ( pL.z > 7.2568 || pL.x < 7.56 ) dX = 1.0;
+                creux = max( clamp( ( larL * 0.5 + fX * 0.5 - dX ) / fX, 0.0, min( 1.0, larL / fX ) ), clamp( ( larL * 0.5 + fZ * 0.5 - dN ) / fZ, 0.0, min( 1.0, larL / fZ ) ) );
+              } else if ( pasL > 0.0 ) { float dL = abs( fract( pL.z / pasL + 0.5 ) - 0.5 ) * pasL; creux = clamp( ( larL * 0.5 + fZ * 0.5 - dL ) / fZ, 0.0, min( 1.0, larL / fZ ) ); }
               float fB = abs( nL.x ) > abs( nL.z ) ? fX : fZ, kB = min( 1.0, larL / fB ); creux = max( creux, smoothstep( 0.10, 0.45, length( nL.xz ) ) * kB * sqrt( kB ) ); }
             gl_FragColor.rgb *= 1.0 - vec3( 0.38, 0.42, 0.46 ) * creux; }
         #elif defined( LAME )
@@ -179,6 +197,25 @@ function developpe(mat, o = {}) {
         #endif
         `)          // le masque du dehors, pour la pose qui s'adapte
       .replace('#include <colorspace_fragment>', '');
+    // (patch_joints_mur.py) un mur de carreaux : le mur de ce point, et la part de joint dans ce point d'ecran ; les biseaux, les chants et le fond d'une fente sont vus comme le plat du mur
+    f = f.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+	#if defined( JOINTS_MUR )
+		float jointMur = 0.0;
+		{ const vec4 jmA[ JOINTS_MUR ] = vec4[ JOINTS_MUR ]( JM_A ); const vec4 jmB[ JOINTS_MUR ] = vec4[ JOINTS_MUR ]( JM_B ); const vec2 jmC[ JOINTS_MUR ] = vec2[ JOINTS_MUR ]( JM_C ); const vec4 jmP = vec4( JM_PAS );
+			vec3 rJ = vec3( - vViewPosition.xy / vViewPosition.z, - 1.0 ), dJ = ( vec4( rJ, 0.0 ) * viewMatrix ).xyz, xJ = ( vec4( dFdx( rJ.x ), 0.0, 0.0, 0.0 ) * viewMatrix ).xyz, yJ = ( vec4( 0.0, dFdy( rJ.y ), 0.0, 0.0 ) * viewMatrix ).xyz, nJ = ( vec4( normal, 0.0 ) * viewMatrix ).xyz;
+			vec3 oJ = vec3( cameraPosition.x, - cameraPosition.z, cameraPosition.y ) / 0.0254; dJ = vec3( dJ.x, - dJ.z, dJ.y ) / 0.0254; xJ = vec3( xJ.x, - xJ.z, xJ.y ) / 0.0254; yJ = vec3( yJ.x, - yJ.z, yJ.y ) / 0.0254;
+			vec3 pJ = oJ + dJ * vViewPosition.z; float eJ = 1e3; int mJ = - 1;
+			for ( int i = 0; i < JOINTS_MUR; i ++ ) { vec4 a = jmA[ i ], b = jmB[ i ]; vec2 w = a.x < 0.5 ? pJ.xy : pJ.yx; float e = abs( w.x - a.z );
+				if ( e < JM_CREUX && w.y > b.x - 0.3 && w.y < b.y + 0.3 && pJ.z > b.z - 0.3 && pJ.z < b.w + 0.3 ) { if ( ( a.x < 0.5 ? nJ.x : - nJ.z ) * a.y > 0.7 ) e -= 1.0; e += max( 0.0, max( max( b.x - w.y, w.y - b.y ), max( b.z - pJ.z, pJ.z - b.w ) ) ); if ( e < eJ ) { eJ = e; mJ = i; } } }
+			if ( mJ >= 0 ) { vec4 a = jmA[ mJ ], b = jmB[ mJ ]; vec2 c = jmC[ mJ ]; bool sX = a.x < 0.5;
+				normal = normalize( ( viewMatrix * vec4( sX ? vec3( a.y, 0.0, 0.0 ) : vec3( 0.0, 0.0, - a.y ), 0.0 ) ).xyz );
+				vec3 o = sX ? oJ : oJ.yxz, d = sX ? dJ : dJ.yxz, x = sX ? xJ : xJ.yxz, y = sX ? yJ : yJ.yxz; if ( abs( d.x ) < 1e-4 ) d.x = 1e-4; float s = ( a.z - o.x ) / d.x;
+				vec2 q = o.yz + d.yz * s, qx = s * ( x.yz - d.yz * x.x / d.x ), qy = s * ( y.yz - d.yz * y.x / d.x ), f = max( sqrt( qx * qx + qy * qy ), vec2( 1e-4 ) );
+				float u = q.x - a.w - 0.5 * jmP.x * mod( floor( ( q.y - jmP.z ) / jmP.y ), 2.0 );
+				vec2 v = vec2( min( abs( fract( u / jmP.x + 0.5 ) - 0.5 ) * jmP.x, min( abs( q.x - b.x ) + c.x, abs( q.x - b.y ) + c.y ) ), abs( fract( ( q.y - jmP.z ) / jmP.y + 0.5 ) - 0.5 ) * jmP.y );
+				if ( q.y > b.w - 0.02 || q.y < b.z + 0.02 ) v.x = 1e3;          // (un joint debout ne depasse pas la ligne du haut ni celle du bas)
+				v = clamp( ( 0.5 * jmP.w + 0.5 * f - v ) / f, vec2( 0.0 ), min( vec2( 1.0 ), jmP.w / f ) ); jointMur = max( v.x, v.y ); } }
+	#endif`);
     // (outils/gemini_visite/patch_lignes.py) une planche est plate : son biseau de 1 mm reflete la piece comme le dessus (la vraie normale reste dans « normalL »)
     f = f.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
 	#if defined( LAME_PAS )
@@ -364,7 +401,7 @@ async function demarrer() {
     // « decoupe_plus » (un rectangle de plus ou l'espace est dessine, et ou ses annexes ne le sont pas : la cage de E1 vue du corridor par la porte P114) ;
     // « decoupe_z » (deux hauteurs du plan : la garde de l'espace ne vaut qu'entre elles ; le vestibule porte lui-meme ce qu'on voit de l'etage et du sous-sol depuis son escalier).
     const plus = (!LEGER && (M.annexes_pleines || []).length ? [] : M.decoupe_plus || []).map(rect), pleines = !LEGER && M.trou_pleines ? M.annexes_pleines || [] : null /* (« trou_pleines » : la, seules les annexes pleines) */, ZT = new THREE.Vector2(-1e9, 1e9);
-    for (const X of morceaux) { if (/_decor$/.test(X.espace)) continue; /* (les objets poses n existent que la : rien a couper) */ const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : !pleines ? plus.slice(0, 1) : pleines.includes(X.espace) ? [] : [rect(M.trou_pleines)]).slice(0, 3), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
+    for (const X of morceaux) { if (/_decor$/.test(X.espace) || X.entiere) continue; /* (les objets poses n existent que la : rien a couper ; « entiere » : l etage vu de l escalier, au-dessus du rectangle) */ const trous = (X === M ? [] : X.decoupe ? [rect(M.decoupe)] : tous.slice(0, 3 - Math.min(1, plus.length))).concat(X === M ? [] : !pleines ? plus.slice(0, 1) : pleines.includes(X.espace) ? [] : [rect(M.trou_pleines)]).slice(0, 3), nb = trous.length; while (trous.length < 3) trous.push(AUCUN.clone());
       D.set(X, { garde: X.decoupe ? rect(X.decoupe) : AUCUN.clone(), trous, nb, plus: X === M && plus.length ? plus[0] : AUCUN.clone(), z: X.decoupe_z ? new THREE.Vector2(X.decoupe_z[0] * PO, X.decoupe_z[1] * PO) : ZT.clone() }); } return D; };
   // les matieres lisent « X.dec », le meme objet tout le long ; changer d espace y recopie la decoupe de cet espace
   const DEC = new Map([...LISTES].map(([S, L]) => [S, decoupesDe(S, L)]));
@@ -507,14 +544,14 @@ async function demarrer() {
   let jardinAttendu = !LEGER && !!COMP && Q.get('jardin') !== '0'; if (jardinAttendu) window.__jardin = null; const veutLoin = () => !JARDIN && !jardinAttendu;          // (jardin) les pieces voisines n attendent pas leur image peinte : le vrai terrain vient
   const LOINS = new Map(); if (pDehors) { LOINS.set(M, await lointainDe(M, pDehors, pBande)); scene.add(LOINS.get(M)); }
   // (dehors_haut) une fenetre haute vue d un escalier : le panorama de l espace, pris au ras du terrain, y etire le sol en trainees. Quand l oeil monte au-dessus de « des » (po du plan), celui de la piece du dessus prend sa place
-  const HAUTS = new Map(); const dehorsHaut = async (S) => { const h = S.dehors_haut; if (!h || JARDIN || HAUTS.has(S)) return; HAUTS.set(S, null);
+  const HAUTS = new Map(); const dehorsHaut = async (S) => { const h = S.dehors_haut; if (!h || !veutLoin() || HAUTS.has(S)) return; HAUTS.set(S, null);
     try { const v = Q.get('dev') || 'a', m = await lointainDe({ dehors: h }, image(h[v] || h.a, false), LEGER ? (h.bande_legere ? image(h.bande_legere, false) : null) : !h['bande_' + v] ? null : image(h['bande_' + v], false, COMP ? 1 : 2)); await rendu.compileAsync(m, cam, scene); m.visible = false; m.name = 'dehors_haut'; HAUTS.set(S, m); scene.add(m); sale = true; }
     catch (e) { console.log('dehors_haut : ' + (e && e.message) + ' ; le panorama de l espace reste'); } };
   choisirLointain = () => { if (JARDIN) return; for (const [S, m] of HAUTS) { if (!m) continue; if (M !== S) { m.visible = false; continue; } const l = LOINS.get(S), h = cam.position.y / PO > S.dehors_haut.des + (LEGER ? 7 : 0) - (m.visible ? 4 : 0); m.visible = h; if (l) l.visible = !h; } };
   const hautTot = M.dehors_haut && Q.has('pos') && nombres(Q.get('pos'))[2] > M.dehors_haut.des ? dehorsHaut(M) : null;          // (on arrive par le haut de l escalier : la premiere image attend ce panorama-la)
   // les modeles
   let triangles = 0, nMats = 0;
-  if (Q.get('miroirs') !== '0') try { const e = new THREE.Raycaster().ray; MIROIRS = (await import('./miroirs.js' + VERSION)).creerMiroirs({ rendu, U, LEGER, bouche: (a, b) => { if (!bvh) return false; const l = a.distanceTo(b); if (l < 0.5) return false; e.origin.copy(a); e.direction.subVectors(b, a).divideScalar(l); const h = bvh.raycastFirst(e, THREE.DoubleSide); return !!h && h.distance < l - 0.35; } }); } catch (e) { console.log('miroirs : ' + (e && e.message)); }
+  if (Q.get('miroirs') !== '0') try { const e = new THREE.Raycaster().ray; MIROIRS = (await import('./miroirs.js' + VERSION)).creerMiroirs({ rendu, U, LEGER, bouche: (a, b) => { if (!bvh) return false; let l = a.distanceTo(b); if (l < 0.5) return false; e.origin.copy(a); e.direction.subVectors(b, a).divideScalar(l); for (let k = 0; k < 6; k++) { const h = bvh.raycastFirst(e, THREE.DoubleSide); if (!h || h.distance >= l - 0.35) return false; const x = h.point.x / PO, y = -h.point.z / PO, z = h.point.y / PO; if (!(M.verres || []).some((v) => x > v[0] && y > v[1] && z > v[2] && x < v[3] && y < v[4] && z < v[5])) return true; l -= h.distance + 0.002; e.origin.addScaledVector(e.direction, h.distance + 0.002); } return true; } }); /* (verre_douche.py) une vitre ne cache pas un miroir */ } catch (e) { console.log('miroirs : ' + (e && e.message)); }
   if (tout.some((X) => X.portes)) { PORTES = (await import('./portes.js' + VERSION)).creerPortes({ scene, masque: U.masque, RAYON, YEUX, redessiner: () => { sale = true; }, debut: Q.get('portes'), montrer: montrerParLaPorte }); for (const X of tout) PORTES.lire(X); }
   // ce qui vient droit des photos (un tableau, une prise, l ombre d un cadre) : la photo porte deja sa lumiere ; dans le masque, comme le reste du dedans
   const photoDe = (X, genre, nom, sommets) => { const cle = genre + '_' + nom; let m = X.photos.get(cle); if (m) return m; m = new THREE.MeshBasicMaterial({ color: 0xffffff, map: genre === 'fb' ? null : X.tPhotos[nom] || null, vertexColors: sommets, toneMapped: false, side: THREE.DoubleSide });
@@ -572,7 +609,9 @@ async function demarrer() {
           if (X.pages[page].classe === 'sol' && /plancher|int_vinyle|gres|joint|bois_|chene|beton|noir/.test(nom)) m.defines = Object.assign({}, m.defines, { LAME: '' });          // (les murs, les portes et le revetement ranges dans une page de plancher gardent leur couleur : outils/patch_lames.py)
           if ((/int_(plancher|vinyle)/.test(nom) || (m.defines.LAME !== undefined && /int_gres/.test(nom))) && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { LAME_PAS: /plancher/.test(nom) ? '0.127' : /vinyle/.test(nom) ? '0.1778' : '0.0' });          // (outils/gemini_visite/patch_lignes.py : un rang tous les 5 po, 7 po pour le vinyle)
           if (/int_chene/.test(nom) && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { PALIER: '' });          // (outils/gemini_visite/patch_paliers.py)
+          if (nom === 'beton' && !dehors && Q.get('lignes') !== '0') m.defines = Object.assign({}, m.defines, { TRAITS_BETON: '' });          // (patch_beton.py)
           if (X.pages[page].classe !== 'dessous' && /joint/.test(nom)) m.defines = Object.assign({}, m.defines, { JOINT_MUR: '' });
+          if (X.joints_mur && X.joints_mur.page === page && /int_(gres|joint)_clair/.test(nom) && Q.get('lignes') !== '0') { const j = X.joints_mur, v = (l) => l.map((q) => Number(q).toFixed(4)).join(', '), d = Object.assign({}, m.defines, { JOINTS_MUR: j.murs.length, JM_A: j.murs.map((q) => `vec4( ${v(q.slice(0, 4))} )`).join(', '), JM_B: j.murs.map((q) => `vec4( ${v(q.slice(4, 8))} )`).join(', '), JM_C: j.murs.map((q) => `vec2( ${v([q[8] ? 0 : 1000, q[9] ? 0 : 1000])} )`).join(', '), JM_PAS: v([j.pas[0], j.pas[1], j.z0, j.largeur]), JM_TON: v(j.ton), JM_CREUX: Number(j.creux).toFixed(4) }); delete d.JOINT_MUR; m.defines = d; }          // (patch_joints_mur.py)
           if (/rideau|voilage/.test(nom) && !X.etalon && !M.etalon) m.defines = Object.assign({}, m.defines, { VOILAGE: '' });
           // la joue du foyer : la scene y pose une face de mur dans le meme plan que la pierre (noire, les deux s'ombrant) ; la pierre passe devant
           if (/travertin|pierre_foyer/.test(nom)) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }
@@ -714,7 +753,7 @@ async function demarrer() {
       for (const x of [...LOINS.values(), ...HAUTS.values()]) if (x) { scene.remove(x); x.geometry.dispose(); for (const u of ['carte', 'carte2']) { const q = x.material.uniforms[u] && x.material.uniforms[u].value; if (q && q.image) { memoire -= q.image.width * q.image.height * octetsPar(q); q.dispose(); } } x.material.dispose(); }
       LOINS.clear(); HAUTS.clear(); sale = true; if (c) { const d = c; requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = '0'; })); setTimeout(() => d.remove(), 700); }
       window.__jardin = window.__complet = true; console.log('jardin : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s, ' + Math.round(j.faces) + ' faces, ' + Math.round(j.octets / 1048576) + ' Mo'); })
-      .catch(async (e) => { jardinAttendu = false; window.__jardin = false; window.__complet = true; console.log('jardin : ' + (e && e.message) + ' ; l image peinte reste');
+      .catch(async (e) => { jardinAttendu = false; window.__jardin = false; window.__complet = true; console.log('jardin : ' + (e && e.message) + ' ; l image peinte reste'); dehorsHaut(M);
         for (const S of LISTES.keys()) if (PIECES[S.espace] && !LOINS.has(S)) try { const v = Q.get('dev') || 'a', dn = S.dehors[v] || S.dehors.a, bn = S.dehors['bande_' + v]; if (!S.fichiers[dn]) continue; const m = await lointainDe(S, image(dn, false), bn && S.fichiers[bn] ? image(bn, false, COMP ? 1 : 2) : null); m.visible = S === M; LOINS.set(S, m); scene.add(m); sale = true; } catch (e2) { /* la piece garde son fond */ } });
     // (blocs) CE QUI RESTE A CHARGER, dans cet ordre : la piece ou le visiteur attend ; la couleur entiere de ce qu il a sous les yeux ; les autres pieces, les plus proches d abord ; la
     // couleur entiere du reste. Une piece en echec deux fois se gagne en rechargeant la page, comme avant.
