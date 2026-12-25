@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Visite de la maison</title>
+<meta name="description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:title" content="Visite de la maison">
+<meta property="og:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:image" content="../images/apercu.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La maison, vue de devant">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Visite de la maison">
+<meta name="twitter:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta name="twitter:image" content="../images/apercu.jpg">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1b; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
   canvas#vue { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline: none; }
@@ -22,10 +36,25 @@
   #aide.efface { opacity: 0; }
   #aide small { display: block; font-size: 12px; opacity: .8; }
   #charge { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #1b1b1b; z-index: 5; transition: opacity .5s ease; }
+  #charge { background: linear-gradient(rgba(20,20,20,.58), rgba(20,20,20,.58)), #1b1b1b url(../images/couverture.jpg) center / cover no-repeat; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
   #charge.fini { opacity: 0; pointer-events: none; }
   #barre { width: min(360px, 70vw); height: 4px; background: rgba(255,255,255,.18); border-radius: 2px; overflow: hidden; }
   #barre > div { height: 100%; width: 0; background: #fff; transition: width .15s linear; }
   #etat { font-size: 13px; opacity: .75; }
+  /* (programme) au doigt : des boutons de 44 points ; la liste des lieux se replie sous « Aller à… » */
+  #aller { display: none; }
+  @media (pointer: coarse) {
+    button, #accueil { min-height: 44px; box-sizing: border-box; font-size: 15px !important; line-height: 22px !important; padding: 10px 15px !important; }
+    body.replie #titre { display: none; }
+    #aller { display: block; top: 12px; left: 14px; }
+    body.replie #lieux { display: none; top: 64px; max-height: calc(100% - 76px); }
+    body.replie #lieux.ouvert { display: flex; }
+    #lieux.ouvert button { background: rgba(20,20,20,.5); }
+    #accueil { top: 64px !important; }
+    #aide { font-size: 15px; width: max-content; max-width: min(92vw, 430px); box-sizing: border-box; }
+  }
+  body.sans_plein #plein { display: none; }
+  body.sans_plein #accueil { top: 12px !important; }
   body.nu .ui:not(#charge) { display: none; }
 </style>
 </head>
@@ -37,8 +66,17 @@
 <button id="plein" class="ui" type="button">Plein écran</button>
 <div id="aide" class="ui">Glissez pour regarder. Cliquez au sol pour avancer.<small id="note">Maquette préliminaire, d'après un plan sans sceau.</small></div>
 <div id="charge" class="ui"><div>Visite de la maison</div><div id="barre"><div></div></div><div id="etat">Chargement…</div></div>
+<script>
+// la derniere image de la page d'avant, assombrie, derriere l'attente (visite.js, « laisserVue »)
+try { var vue = JSON.parse(sessionStorage.getItem('visite_vue') || 'null'); sessionStorage.removeItem('visite_vue'); if (vue && Date.now() - vue[0] < 20000) document.getElementById('charge').style.background = 'linear-gradient(rgba(20,20,20,.5), rgba(20,20,20,.5)), #1b1b1b url(' + vue[1] + ') center / cover no-repeat'; } catch (e) { /* rien */ }
+</script>
 <script src="filet.js"></script>
-<script type="module" src="visite.js?v=4e02bb5f"></script>
+<link rel="modulepreload" href="lib/three.module.js">
+<link rel="modulepreload" href="lib/three-mesh-bvh.module.js">
+<link rel="modulepreload" href="lib/addons/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="lib/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="lib/addons/libs/meshopt_decoder.module.js">
+<script type="module" src="visite.js?v=b7e8332a"></script>
 <script type="module" src="accueil.js"></script>
 </body>
 </html>

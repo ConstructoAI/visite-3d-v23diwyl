@@ -1,0 +1,26 @@
+// PENDANT LE TEMPS MORT (2026-12-25) : ce que la page suivante demandera entre d'avance dans la reserve du navigateur, sous la meme adresse (taille et empreinte) : elle s'ouvre alors sans attendre la ligne.
+// Deux fichiers a la fois, en basse priorite ; rien au doigt, ni quand le visiteur menage ses donnees, ni dans un onglet cache, ni chez un hebergeur qui interdit de garder. Rien n'est jamais une erreur : ce qui manque sera demande par la page elle-meme.
+const ICI = new URL('..', import.meta.url), CODE = ['decodeur.js', 'filet.js', 'accueil.js', 'lib/three.module.js', 'lib/three-mesh-bvh.module.js', 'lib/addons/loaders/GLTFLoader.js', 'lib/addons/utils/BufferGeometryUtils.js', 'lib/addons/libs/meshopt_decoder.module.js', 'lib/addons/loaders/EXRLoader.js', 'lib/addons/libs/fflate.module.js'];
+const PROPRE = { interieur: ['visite.js', 'decodeur.js', 'compresse.js', 'portes.js', 'miroirs.js', 'jardin.js'], dehors: ['visite.js', 'decodeur.js', 'compresseur.js', 'gazon.js'] };          // (ceux-la portent la version de la page)
+const permis = () => { const c = navigator.connection; return !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) && !(c && (c.saveData || /2g|3g/.test(c.effectiveType || ''))); };
+let parti = false, fini = false; window.addEventListener('pagehide', () => { parti = true; }); window.addEventListener('pageshow', () => { parti = false; });
+async function garder(adr) {          // lu jusqu'au bout, rien en memoire ; false : l'hebergeur ne veut pas qu'on garde
+  const r = await fetch(adr, { cache: 'force-cache', priority: 'low' }); if (/no-store/.test(r.headers.get('cache-control') || '')) { if (r.body) r.body.cancel().catch(() => {}); return false; }
+  if (!r.ok) return true; const l = r.body.getReader(); for (;;) { const { done } = await l.read(); if (done) return true; } }
+const lire = async (adr) => { const r = await fetch(adr, { priority: 'low' }); return r.ok ? r.json() : null; };
+// ce qu'un espace demande, dans l'ordre : d'abord l'image d'arrivee (les fichiers reduits), puis les images entieres
+function dabord(X, seul) { const F = X.fichiers || {}, d = X.dehors || {}, t = ((X.developpements || {}).a || {}).table; return [X.glb, ...(seul ? [X.collision, X.reflet, t, d.a, d.bande_a] : []), ...Object.values(X.textures || {}).map((x) => x.fichier), ...(X.pages || []).flatMap((p) => [F[p.couleur_demi] ? p.couleur_demi : F[p.couleur_legere] ? p.couleur_legere : p.couleur, F[p.lumiere_legere] ? p.lumiere_legere : p.lumiere])].filter((n) => n && F[n]); }
+const ensuite = (X) => (X.pages || []).flatMap((p) => [p.couleur, p.lumiere]).filter((n) => n && X.fichiers[n]);
+export async function devancer(page, espace, { bloc = true, entieres = true, mo = 260 } = {}) {
+  if (!permis()) return 0; const B = new URL(page + '/', ICI), tete = await fetch(new URL('index.html', B), { priority: 'low' }), h = await tete.text(); if (!tete.ok || /no-store/.test(tete.headers.get('cache-control') || '')) return 0;          // (un hebergeur qui interdit de garder : rien a prendre d'avance)
+  const v = (/visite\.js(\?v=[0-9a-f]+)/.exec(h) || ['', ''])[1], vus = new Set(); let octets = 0;
+  const don = (n) => new URL('donnees/' + n, B).href, manifeste = (n) => lire(don(n + '.json' + v)).catch(() => null), M = await manifeste(espace); if (!M) return 0;
+  const liste = [...PROPRE[page].map((n) => [new URL(n + v, B).href, 0]), ...CODE.filter((n) => !PROPRE[page].includes(n)).map((n) => [new URL(n, B).href, 0])];
+  const mettre = (X, noms) => { for (const n of noms) { const F = X.fichiers || {}, E = X.empreintes || {}, a = don(n + (F[n] ? '?t=' + F[n] + (E[n] ? '&e=' + E[n] : '') : '')); if (vus.has(a)) continue; vus.add(a); liste.push([a, F[n] || 0]); } };
+  const suite = async (S) => (await Promise.all([...(S.annexes || []), ...(S.annexes_pleines || [])].map(manifeste))).filter(Boolean), A = await suite(M);
+  if (page === 'dehors') for (const X of [M, ...A]) mettre(X, Object.keys(X.fichiers || {}));          // (le dehors demande tout ce que ses tables nomment)
+  else { const loin = (X) => X !== M && ((X.lieux && X.lieux.length) || (M.apres || []).includes(X.espace)), pres = [M, ...A].filter((X) => !loin(X)), apres = A.filter(loin); for (const X of pres) mettre(X, dabord(X, X === M)); if (entieres) for (const X of pres) mettre(X, ensuite(X)); for (const X of apres) mettre(X, dabord(X, false)); for (const X of apres) mettre(X, ensuite(X));
+    if (bloc) for (const n of (M.bloc || [])) if (n !== espace) { const S = await manifeste(n); if (!S) continue; const T = [S, ...await suite(S)]; for (const X of T) mettre(X, dabord(X, false)); mettre(S, [S.collision, S.reflet]); for (const X of T) mettre(X, ensuite(X)); } }
+  let k = 0; const un = async () => { while (k < liste.length && !parti && !fini && octets < mo * 1048576) { while (document.hidden && !parti) await new Promise((f) => setTimeout(f, 1500)); if (parti || k >= liste.length) return; const [a, n] = liste[k++]; try { if (!await garder(a)) { fini = true; return; } octets += n; } catch (e) { if (parti) return; await new Promise((f) => setTimeout(f, 1500)); } } }; await Promise.all([un(), un()]);
+  if (!parti && !fini) console.log('avance : ' + page + ', ' + espace + ' : ' + k + ' fichiers, ' + Math.round(octets / 1048576) + ' Mo dans la reserve'); return octets;
+}

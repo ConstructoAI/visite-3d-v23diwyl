@@ -275,15 +275,16 @@ function atelier(rendu, gl, ext) {
   const sortir = (J) => { const k = file.indexOf(J); if (k >= 0) { file.splice(k, 1); if (J.src) occupe -= J.brut; } };
 
   // ---------------------------------------------------------------- la file : UNE SEULE CHOSE A LA FOIS dans la carte (une bande, une tranche, un temoin) ; la suivante part quand la barriere de la precedente est levee
-  const pas = (J, vite) => { const t0 = performance.now(); let v = { J };
-    if (J.y < J.d.h) { envoyer(J, vite ? J.d.h : Math.max(4, Math.floor(BANDE / (J.d.l * (J.d.lum ? 8 : 4))))); pousser(); } else if (!J.mips) moyenner(J); else if (J.n < J.blocs) { encoder(J, vite ? RANGEES : rangees); v.tranche = true; } else if (!J.bc) poser(J); else v = comparer(J);
+  const repos = () => { try { return !!(dehors.calme && dehors.calme()); } catch (e) { return false; } };          // (programme) la page dit quand rien ne bouge (visite.js)
+  const pas = (J, vite) => { const t0 = performance.now(), gros = !vite && repos(); let v = { J };
+    if (J.y < J.d.h) { envoyer(J, vite ? J.d.h : Math.max(4, Math.floor((gros ? 4 : 1) * BANDE / (J.d.l * (J.d.lum ? 8 : 4))))); pousser(); } else if (!J.mips) moyenner(J); else if (J.n < J.blocs) { encoder(J, vite || gros ? RANGEES : rangees); v.tranche = !gros; } else if (!J.bc) poser(J); else v = comparer(J);
     v.t0 = t0; v.sync = vite ? null : gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); return v; };
   const clore = (v) => { if (v.sync) gl.deleteSync(v.sync); if (v.lu) { if (v.J.mort) gl.deleteBuffer(v.lu); else conclure(v.J, v.lu); } };
   const regler = (ms) => { durees.push(ms); if (durees.length < 4) return; const m = Math.min(...durees); durees = []; bilan.tranche = Math.round(m); if (m > 14) rangees = Math.max(8, rangees >> 1); else if (m < 7) rangees = Math.min(RANGEES, rangees + 8); };          // des tranches a la mesure de la carte : quelques millisecondes chacune
   const avancer = () => { if (document.hidden && file.length) { courant = file[0]; terminer(courant); return; }          // (un onglet cache : ses minuteries battent une fois par seconde ; une image entiere par battement)
     if (vol) { const v = vol; vol = null; courant = v.J; if (v.tranche) regler(performance.now() - v.t0); clore(v); } if (file.length) { courant = file[0]; vol = pas(courant); } gl.flush(); };
   const tic = () => { minuterie = 0; if (perdu || (!file.length && !vol)) return; if (vol && gl.getSyncParameter(vol.sync, gl.SYNC_STATUS) !== gl.SIGNALED) { armer(); return; } const t0 = performance.now(); try { dansGL(avancer); } catch (e) { abandonner(courant, e); } bilan.pirePas = Math.max(bilan.pirePas, Math.round(performance.now() - t0)); armer(); };
-  const armer = () => { if (!minuterie && (file.length || vol) && !perdu) minuterie = setTimeout(tic, 4); };
+  const armer = () => { if (minuterie || !(file.length || vol) || perdu) return; if (repos() && self.scheduler && scheduler.postTask) { minuterie = -1; scheduler.postTask(tic, { delay: 1 }).catch(() => {}); } else minuterie = setTimeout(tic, 4); };
   const terminer = (J) => { if (vol) { const v = vol; vol = null; clore(v); } while (file.includes(J)) clore(pas(J, true)); };          // d'un coup, sans rendre la main
   const abandonner = (J, e) => {          // une image qui echoue ne coute qu'elle : la page garde l'ordinaire (forme immediate : l'original deja montre ; forme douce : null)
     console.warn('compresse : ' + ((e && e.message) || e) + ' ; la texture ordinaire'); if (vol && vol.lu) gl.deleteBuffer(vol.lu); vol = null; if (!J) return; sortir(J); bilan.gardees++; J.envoyer = null;
@@ -355,7 +356,7 @@ function atelier(rendu, gl, ext) {
   };
 
   const fermer = () => { perdu = true; clearTimeout(minuterie); rendu.domElement.removeEventListener('webglcontextlost', surPerte); if (gl.isContextLost()) return; for (const n in P) if (P[n]) gl.deleteProgram(P[n].p); if (cible) gl.deleteTexture(cible); if (cadre) gl.deleteFramebuffer(cadre); if (vao) gl.deleteVertexArray(vao); };
-  const dehors = { couleur, lumiere, couleurDouce, lumiereDouce, souffle: (mo = 96) => attendre(mo * 1048576), fini: () => attendre(-1), finir: () => { if ((file.length || vol) && !perdu) dansGL(() => { while (file.length) terminer(file[0]); }); },
+  const dehors = { calme: null, couleur, lumiere, couleurDouce, lumiereDouce, souffle: (mo = 96) => attendre(mo * 1048576), fini: () => attendre(-1), finir: () => { if ((file.length || vol) && !perdu) dansGL(() => { while (file.length) terminer(file[0]); }); },
     etat: () => ({ ...bilan, rangees, enAttente: file.length, octetsEnAttente: occupe, preuve: mesures.join(', ') }) };
   return { compiler, prouver, fermer, dehors };
 }

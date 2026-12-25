@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Photos à 360°</title>
+<meta name="description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:title" content="La maison en photos à 360°">
+<meta property="og:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:image" content="../images/apercu.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La maison, vue de devant">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="La maison en photos à 360°">
+<meta name="twitter:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta name="twitter:image" content="../images/apercu.jpg">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1c1c; font-family: "Segoe UI", Arial, sans-serif; }
   canvas#vue { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
@@ -50,6 +64,10 @@
   button:focus-visible, a:focus-visible { outline: 3px solid #9fe0c0; outline-offset: 1px; }
   @media (max-width: 560px) { #nom { top: 96px; max-width: 92vw; } body.tel #nom { top: 138px; } #choix { top: 154px; } body.tel #choix { top: 196px; } #bande button { width: 104px; } #bande button img { height: 58px; } #aide { bottom: 112px; font-size: 13px; } }
   @media (max-height: 420px) { #choix { top: 62px; } #choix button { padding: 4px 10px; font-size: 13px; } #bande button { width: 92px; font-size: 11.5px; } #bande button img { height: 40px; } #aide { bottom: 88px; } }
+  /* (programme) au doigt : des boutons de 44 points */
+  @media (pointer: coarse) { .b { min-height: 44px; box-sizing: border-box; padding: 12px 15px 11px; font-size: 15px; line-height: 21px; } #casque, #gyro, #accueil { top: 64px; } #lunettes { top: 116px; } #choix button { min-height: 44px; } #nom { max-width: calc(100vw - 330px); } #aide { width: max-content; max-width: min(92vw, 560px); } #bande button { font-size: 12.5px; } }
+  @media (pointer: coarse) and (max-width: 560px) { #nom { top: 116px; max-width: 92vw; } body.tel #nom { top: 168px; } #choix { top: 176px; } body.tel #choix { top: 228px; } }
+  body.sans_plein #plein { display: none; } body.sans_plein #accueil { top: 12px; }
 </style>
 </head>
 <body>
@@ -152,6 +170,8 @@ const regler = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = rend
 
 // LES PHOTOS : une seule en memoire (une photo prend pres de 90 Mo a la carte graphique) ; la neuve remplace l'ancienne quand elle est prete.
 const chargeur = new THREE.TextureLoader();
+// (programme) une photo qui ne vient pas (un rate du reseau) est redemandee trois fois, de plus en plus tard, tant que le visiteur la veut encore
+const demander = (f, oui, non, veut, n = 0) => chargeur.load(f, oui, undefined, () => { if (!veut()) return; if (n > 2) { non(); return; } $('attente').textContent = 'La connexion hésite : la photo est redemandée…'; $('attente').style.display = ''; setTimeout(() => { if (veut()) demander(f, oui, non, veut, n + 1); }, [800, 2000, 4500][n]); });
 PHOTOS.forEach((p, i) => {
   if (p.groupe && (i === 0 || PHOTOS[i - 1].groupe !== p.groupe)) { const t = document.createElement('div'); t.className = 'etage'; t.textContent = p.groupe; $('bande').appendChild(t); }
   const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id; const im = document.createElement('img'); im.src = (decor && p.vignette_decor) || p.vignette; im.alt = ''; im.loading = 'lazy'; const s = document.createElement('span'); s.textContent = p.nom;
@@ -166,10 +186,10 @@ function montrer(i, suite) {          // suite() : le regard a garder ({ cap du 
   if (i === voulu) return; const premiere = ici < 0, t0 = performance.now(); voulu = i; nommer(i); $('attente').textContent = 'La photo se charge…'; clearTimeout(delai);
   if (premiere) $('attente').style.display = ''; else { $('voile').classList.add('mis'); zone.style.visibility = 'hidden'; delai = setTimeout(() => { if (voulu === i && ici !== i) $('attente').style.display = ''; }, 700); }          // (le mot n'apparait que si l'attente dure)
   const f = imageDe(PHOTOS[i]); tourDecor++; $('choix').classList.remove('attend');
-  chargeur.load(f, (t) => {
+  demander(f, (t) => {
     if (voulu !== i) { t.dispose(); return; }          // le visiteur a deja choisi autre chose
     const reste = premiere ? 0 : Math.max(0, VOILE - (performance.now() - t0)); setTimeout(() => poser(t), reste);          // (la photo change sous le voile, jamais a la vue)
-  }, undefined, () => { if (voulu === i) { voulu = ici; clearTimeout(delai); $('voile').classList.remove('mis'); zone.style.visibility = ''; if (ici >= 0) nommer(ici); $('attente').style.display = ''; $('attente').textContent = 'La photo ne se charge pas. Touchez sa vignette pour réessayer.'; } });
+  }, () => { if (voulu === i) { voulu = ici; clearTimeout(delai); $('voile').classList.remove('mis'); zone.style.visibility = ''; if (ici >= 0) nommer(ici); $('attente').style.display = ''; $('attente').textContent = 'La photo ne se charge pas. Touchez sa vignette pour réessayer.'; } }, () => voulu === i);
   const poser = (t) => {
     if (voulu !== i) { t.dispose(); return; }
     regler(t); window.__image = f; fineDe = fineVoulue = -1;
@@ -299,6 +319,7 @@ window.addEventListener('keydown', (e) => {
 });
 $('face').addEventListener('click', () => { const o = ouvre(PHOTOS[ici]); lon = FACE + o.lon; lat = o.lat; champ = o.champ; calerTelephone(); a_dessiner = true; });
 $('plein').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+if (!document.documentElement.requestFullscreen) document.body.classList.add('sans_plein');          // (un iPhone n'a pas le plein ecran : le bouton n'y faisait rien)
 setTimeout(() => $('aide').classList.add('efface'), 12000);
 
 // LE CASQUE (un telephone dans un casque, ou un casque autonome) : la photo en relief, haut-bas. Un toucher (le bouton du casque) : vers le rond que l'on regarde, sinon la photo suivante.
@@ -354,7 +375,7 @@ async function entrerCasque() {
 if (navigator.xr && navigator.xr.isSessionSupported) {
   navigator.xr.isSessionSupported('immersive-vr').then((oui) => {
     if (!oui) { window.__casque.etat = 'non offert par ce navigateur'; return; }
-    bCasque.hidden = false; $('gyro').style.top = '96px'; $('lunettes').hidden = true; window.__casque.etat = 'offert'; bCasque.addEventListener('click', entrerCasque);
+    bCasque.hidden = false; $('gyro').style.top = tactile ? '116px' : '96px'; $('lunettes').hidden = true; window.__casque.etat = 'offert'; bCasque.addEventListener('click', entrerCasque);
   }).catch(() => { window.__casque.etat = 'non offert par ce navigateur'; });
 }
 window.addEventListener('resize', cadrer); cadrer(); rendu.setAnimationLoop(dessiner);

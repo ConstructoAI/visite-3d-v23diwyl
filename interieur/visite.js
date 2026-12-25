@@ -28,17 +28,32 @@ function avance(n) { etat.recu += n; if (!$('barre')) return;          // la bar
 // L'adresse porte la taille du fichier (lue au manifeste) : un fichier refait, de taille differente, est repris.
 const TAILLES = {}, EMPREINTES = {};          // Ajout local du relecteur (outils/poser_empreintes.py) : et son empreinte (cle « empreintes » du manifeste) : un fichier refait SOUS LA MEME TAILLE est repris aussi
 const AVANCE = new Map();          // (fin) les fichiers pleins demandes d avance : nom -> sa promesse, que le premier qui la demande emporte
-async function octets(nom) {          // un fichier des donnees ; une seconde tentative d'elle-meme si la premiere echoue (un rate du reseau)
-  if (AVANCE.has(nom)) { const p = AVANCE.get(nom); AVANCE.delete(nom); return p; }
+// (programme) LA LIGNE : ce qui est en route, ce qui partira des qu'elle se libere (dans l'ordre), et le mot dit au visiteur quand elle hesite
+const LIGNE = { ouvertes: 0, apres: [], garde: 0, pris: new Set(), ratees: new Set() }, PAUSES = [700, 1500, 3000, 6000], progres = avance;
+const dormir = (ms) => new Promise((f) => setTimeout(f, ms)), auRetour = (ms) => (navigator.onLine === false ? Promise.race([new Promise((f) => window.addEventListener('online', f, { once: true })), dormir(30000)]) : dormir(ms));
+function hesite(nom, oui) {          // un mot simple, et seulement tant que c'est vrai
+  if (oui) LIGNE.ratees.add(nom); else if (!LIGNE.ratees.delete(nom)) return; const mal = LIGNE.ratees.size > 0; let d = $('ligne');
+  if (!pret) { const z = $('etat'); if (z && z.textContent.indexOf('Chargement') === 0) z.textContent = mal ? 'Chargement… La connexion hésite : la page réessaie.' : 'Chargement…'; return; }
+  if (!mal) { if (d) d.remove(); return; } if (d) return; d = document.createElement('div'); d.id = 'ligne'; d.className = 'ui'; d.textContent = 'La connexion hésite : la page réessaie.';
+  d.style.cssText = 'left:50%;top:14px;transform:translateX(-50%);font-size:13px;background:rgba(20,20,20,.4);border-radius:8px;padding:6px 12px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.7)'; document.body.appendChild(d); }
+function suivants() {          // la ligne se libere : ce qui servira ensuite part d'avance (avant la premiere image, un seul a la fois et seulement si rien d'autre n'est en route ; ensuite six), 96 Mo en attente au plus
+  while (LIGNE.apres.length && LIGNE.ouvertes < (pret ? 6 : 1) && LIGNE.garde < 96e6) { const nom = LIGNE.apres.shift(); if (LIGNE.pris.has(nom)) continue; LIGNE.pris.add(nom); LIGNE.garde += TAILLES[nom] || 0; const q = enLigne(nom, true); q.catch(() => {}); AVANCE.set(nom, q); } }
+async function enLigne(nom, bas) { LIGNE.ouvertes++; try { return await lire(nom, bas); } finally { LIGNE.ouvertes--; suivants(); } }
+async function octets(nom) {          // un fichier des donnees : deja demande d'avance, ou demande maintenant
+  if (AVANCE.has(nom)) { const p = AVANCE.get(nom); AVANCE.delete(nom); LIGNE.garde -= TAILLES[nom] || 0; suivants(); return p; }
+  LIGNE.pris.add(nom); return enLigne(nom, false);
+}
+async function lire(nom, bas) {          // s'il ne vient pas (un rate du reseau), il est redemande quatre fois, de plus en plus tard ; la barre ne compte que ce que la premiere image attend
+  const avance = bas ? () => {} : progres;
   etat.demande += TAILLES[nom] || 0;          // (patch_telephone.py)
   for (let essai = 0; ; essai++) { let n = 0;
     try {
-      const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] + (EMPREINTES[nom] ? '&e=' + EMPREINTES[nom] : '') : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
+      const r = await fetch(DON + nom + (TAILLES[nom] ? '?t=' + TAILLES[nom] + (EMPREINTES[nom] ? '&e=' + EMPREINTES[nom] : '') : ''), TAILLES[nom] ? { cache: essai ? 'reload' : 'force-cache', priority: bas ? 'low' : 'auto' } : {}); if (!r.ok) throw new Error(nom + ' : ' + r.status);
       const lecteur = r.body.getReader(); const morceaux = [];
       for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; avance(value.length); }
       const t = new Uint8Array(n); let o = 0; for (const m of morceaux) { t.set(m, o); o += m.length; }
-      return t.buffer;
-    } catch (e) { avance(-n); if (essai >= 1) throw e; await new Promise((f) => setTimeout(f, 700)); }
+      hesite(nom, false); return t.buffer;
+    } catch (e) { avance(-n); if (essai >= (/ : 4\d\d$/.test(e && e.message) ? 1 : PAUSES.length)) { hesite(nom, false); throw e; } if (essai) hesite(nom, true); await auRetour(PAUSES[essai]); }
   }
 }
 // les EXR (la lumiere, le reflet) sont decodes hors du fil principal
@@ -221,6 +236,7 @@ function developpe(mat, o = {}) {
 	#if defined( LAME_PAS )
 		vec3 hautL = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), normalL = normal; float penteL = dot( normal, hautL ); if ( penteL > 0.2 ) normal = hautL;
 	#endif`);
+    if (IMG && !LEGER) { sh.uniforms.niveauImage = IMG.niveau; f = f.replace('#include <common>', '#include <common>\nuniform float niveauImage;').replace('#include <map_fragment>', '#ifdef USE_ALPHATEST\n#include <map_fragment>\n#else\n' + THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, niveauImage )') + '\n#endif'); }          // (patch_image.py) un niveau un peu plus fin, sauf les feuillages decoupes
     // la lumiere diffuse vient de la cuisson seule : le panorama d'ambiance ne donne que le reflet
     f = f.replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', `
       #if defined( USE_LIGHTMAP )
@@ -324,6 +340,68 @@ const scene = new THREE.Scene();          // le fond, vu par les jeux entre deux
 // le fond : la teinte d'un mur peint a l'ombre. Ce que l'espace ne porte pas encore (la cage d'escalier vue de l'aire ouverte) se lit comme un mur pale, jamais comme un vide noir (mot du relecteur 17, d)
 scene.background = Q.has('fond') ? new THREE.Color(parseInt(Q.get('fond'), 16)) : new THREE.Color().setRGB(176 / 255, 172 / 255, 164 / 255, THREE.LinearSRGBColorSpace);
 const cam = new THREE.PerspectiveCamera(43, 16 / 9, 0.05, 400);
+// (patch_image.py) >>> LA PASSE FINALE : a la souris, l'image dessinee est relue dans la carte et repassee une fois (nettete legere, relief des matieres, ombres plus profondes) ; au doigt, la meme droite sans relecture. ?image=0 l'eteint
+const IMG = Q.get('image') === '0' ? null : { biais: -0.5, aniso: 16, lieux: [
+  [638, -186, 0, 1.03, -0.01, 0.15, 0.35, 0.5], [315, -265, 0, 1.04, -0.045, 0.5, 0.45, 0.4],          // la cuisine et l'aire ouverte ; l'escalier du garage
+  [440, -400, 0, 1.03, -0.02, 0.3, 0.35, 0.35], [384, -170, 0, 1.03, -0.02, 0.3, 0.35, 0.35],          // l'entree, le corridor (moyen)
+  [498, -218, 125, 1.02, 0, 0.1, 0.05, 0.75], [480, -150, 125, 1.02, 0, 0.1, 0.05, 0.75], [400, -265, 125, 1.05, -0.04, 0.2, 0.35, 0], [393, -158, 125, 1.01, -0.06, 0.5, 0.45, 0.2], [480, -385, 125, 1.03, -0.02, 0.3, 0.35, 0.35],          // l'etage : la chambre, la salle de bain, le garde-robe, le coin lecture (moyen)
+  [205, -345, -46.8, 1.06, -0.06, 0.5, 0.45, 0.6], [122, -317, 86, 1.02, -0.005, 0.1, 0.15, 0.5],          // le garage, la salle de jeux
+  [582, -264, -110.5, 1.06, -0.06, 0.35, 0.4, 0.1], [782, -148, -110.5, 1.01, -0.01, 0.45, 0.45, 0.5]], affine: Q.get('affine') === '0' ? 0 : 16, passe: !LEGER, allume: true, force: Q.has('image'), mince: Q.get('image') === 'mince' };          // (?image=mince : la passe sans le relief, la version legere)
+if (IMG) {
+  (Q.get('image') || '').split(',').forEach((x, i, L) => { const k = ['net', 'relief', 'pente', 'decalage', 'biais', 'aniso', 'blanc'][i]; if (L.length > 1 && k && x !== '' && isFinite(x)) { IMG[k] = Number(x); IMG.fixe = true; } });
+  if (IMG.fixe) IMG.lieux = [[0, 0, 0, IMG.pente === undefined ? 1 : IMG.pente, IMG.decalage || 0, IMG.net || 0, IMG.relief || 0, IMG.blanc || 0]];
+  // le reglage du lieu : melange des lieux connus selon la distance (un etage compte six fois) ; continu partout, aucun saut en passant une porte
+  const reglerI = () => { const x = cam.position.x / 0.0254, y = - cam.position.z / 0.0254, z = cam.position.y / 0.0254 - 63, r = [0, 0, 0, 0, 0]; let s = 0;
+    for (const L of IMG.lieux) { const h = 6 * (z - L[2]), d = (x - L[0]) ** 2 + (y - L[1]) ** 2 + h * h + 3600, w = 1 / (d * d); s += w; for (let k = 0; k < 5; k++) r[k] += w * L[k + 3]; } return IMG.dit = r.map((v) => v / s); };
+  IMG.niveau = { value: IMG.biais }; window.__image = IMG;
+  const oeilI = new THREE.Camera(), plein = new THREE.PlaneGeometry(2, 2), base = { depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }' };
+  const planDe = (S, m) => { const o = new THREE.Mesh(plein, new THREE.ShaderMaterial(Object.assign(m, base))); o.frustumCulled = false; o.renderOrder = S.children.length; S.add(o); };
+  // la droite seule (y = pente x + decalage), sans relire l'image : la carte ote un gris, puis ajoute une part de ce qui est deja la
+  const sceneD = new THREE.Scene(), ote = { value: 0 }, ajoute = { value: 0 }, voileD = (v, eq, src) => planDe(sceneD, { uniforms: { v }, fragmentShader: 'uniform float v; void main() { gl_FragColor = vec4( vec3( v ), 1.0 ); }', transparent: true, blending: THREE.CustomBlending, blendEquation: eq, blendSrc: src, blendDst: THREE.OneFactor, blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  voileD(ote, THREE.ReverseSubtractEquation, THREE.OneFactor); voileD(ajoute, THREE.AddEquation, THREE.DstColorFactor);
+  // la passe entiere
+  const sceneP = new THREE.Scene(), u = { vue: { value: null }, pas: { value: new THREE.Vector2() }, reg: { value: new THREE.Vector4() }, blanc: { value: 0 } }; let tex = null, neuve = false;
+  if (IMG.passe) planDe(sceneP, { uniforms: u, fragmentShader: `
+    uniform sampler2D vue; uniform vec2 pas; uniform vec4 reg; uniform float blanc; varying vec2 vU; const vec3 LU = vec3( 0.2126, 0.7152, 0.0722 );
+    void main() {
+      vec3 c = textureLod( vue, vU, 0.0 ).rgb, n = textureLod( vue, vU + vec2( 0.0, pas.y ), 0.0 ).rgb, s = textureLod( vue, vU - vec2( 0.0, pas.y ), 0.0 ).rgb, e = textureLod( vue, vU + vec2( pas.x, 0.0 ), 0.0 ).rgb, o = textureLod( vue, vU - vec2( pas.x, 0.0 ), 0.0 ).rgb;
+      vec3 mn = min( c, min( min( n, s ), min( e, o ) ) ), mx = max( c, max( max( n, s ), max( e, o ) ) );
+      vec3 p = - sqrt( clamp( min( mn, 1.0 - mx ) / max( mx, vec3( 1e-4 ) ), 0.0, 1.0 ) ) * reg.x, f = ( c + p * ( n + s + e + o ) ) / ( 1.0 + 4.0 * p );          // (la nettete : moins forte la ou le contraste est deja grand)
+      if ( reg.y > 0.0 ) { vec2 d = pas * 2.0; vec3 b = 0.25 * ( textureLod( vue, vU + d, 2.0 ).rgb + textureLod( vue, vU - d, 2.0 ).rgb + textureLod( vue, vU + vec2( d.x, - d.y ), 2.0 ).rgb + textureLod( vue, vU + vec2( - d.x, d.y ), 2.0 ).rgb );
+      float r = dot( c - b, LU ); f += r * reg.y * smoothstep( 0.004, 0.016, abs( r ) ) / ( 1.0 + 100.0 * r * r ); }          // (le relief : l'ecart avec les alentours ; rien sur un mur uni, peu sur une arete franche)
+      f = clamp( f, 0.0, 1.0 ) * reg.z + reg.w; f = 0.5 * ( f + sqrt( f * f - 0.06 * reg.w ) ); vec3 w = 1.0 - f; f = 1.0 - 0.5 * ( w + sqrt( w * w + 0.02 * max( reg.z + reg.w - 1.0, 0.0 ) ) );          // (la droite ; son pied et son epaule sont adoucis : ni les noirs ni les blancs ne perdent leurs details)
+      float y = dot( f, LU ), k = max( f.r, max( f.g, f.b ) ) - min( f.r, min( f.g, f.b ) ); f = mix( f, vec3( y ), blanc * smoothstep( 0.70, 0.95, y ) * ( 1.0 - smoothstep( 0.08, 0.22, k ) ) * smoothstep( -0.03, 0.0, f.r - f.g ) );          // (les blancs : un mur ou un plafond tres clair perd une part de son jaune, comme sur les photos ; la pelouse, un abat-jour et le ciel pale gardent leur couleur)
+      gl_FragColor = vec4( clamp( f, 0.0, 1.0 ), 1.0 ); }` });
+  // AU REPOS, L'IMAGE S'AFFINE (?affine=0 l'eteint) : des que rien ne bouge depuis un tiers de seconde, seize images decalees d'une fraction de point se moyennent : les bords, les feuillages, les barreaux
+  // et les petits dessins deviennent lisses comme sur une photo. Au moindre geste, la page reprend son dessin ordinaire. Ensuite, plus rien ne se dessine : la carte se repose
+  { const g = rendu.getContext(); if (!g.getExtension('EXT_color_buffer_float') && !g.getExtension('EXT_color_buffer_half_float')) IMG.affine = 0; }
+  const sceneM = new THREE.Scene(), uM = { vue: { value: null }, part: { value: 1 } }; let somme = null, rang = 0, dernier = 0, enAffinage = false;
+  if (IMG.passe) planDe(sceneM, { uniforms: uM, fragmentShader: 'uniform sampler2D vue; uniform float part; varying vec2 vU; void main() { gl_FragColor = vec4( textureLod( vue, vU, 0.0 ).rgb, part ); }', transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+  const moyenner = (r, part) => { uM.part.value = part; uM.vue.value = tex; r.setRenderTarget(somme); r.render(sceneM, oeilI); r.setRenderTarget(null); };
+  const halton = (i, b) => { let f = 1, v = 0; while (i > 0) { f /= b; v += f * (i % b); i = Math.floor(i / b); } return 2 * v - 1; };
+  const tourI = () => { requestAnimationFrame(tourI); if (!IMG.affine || !IMG.passe || !IMG.allume || !dernier || rang >= IMG.affine || performance.now() - dernier < 300 || toile.width * toile.height > 5e6) return;          // (un tres grand ecran a deja des points assez fins)
+    const P = cam.projectionMatrix, I = cam.projectionMatrixInverse, e8 = P.elements[8], e9 = P.elements[9], inv = I.clone(), avantDessin = scene.onBeforeRender; avantDessin.call(scene, rendu, scene, cam, null); scene.onBeforeRender = () => {};          // (le gazon : ses cellules restent celles du regard, et ces images ne comptent pas dans sa mesure de vitesse)
+    P.elements[8] += halton(rang + 1, 2) / toile.width; P.elements[9] += halton(rang + 1, 3) / toile.height; I.copy(P).invert(); enAffinage = true; IMG.niveau.value = IMG.biais - 0.5;
+    try { rendu.render(scene, cam); IMG.rang = ++rang; } finally { scene.onBeforeRender = avantDessin; enAffinage = false; IMG.niveau.value = IMG.biais; P.elements[8] = e8; P.elements[9] = e9; I.copy(inv); } };
+  if (IMG.passe && IMG.affine) requestAnimationFrame(tourI);
+  IMG.repos = () => IMG.passe && IMG.affine > 0 && window.__complet !== false && performance.now() > 20000;          // (la mesure de lumiere de la page, quatre fois par seconde, ne redessine plus une image ou rien n'a change)
+  // la page complete sous 38 images par seconde pendant 120 images de suite : la passe s'eteint, la droite reste (aucun saut de ton)
+  let nI = 0, sI = 0, attendI = false; const juger = () => { if (attendI || IMG.force || window.__complet === false) return; attendI = true; const t = performance.now(); requestAnimationFrame(() => { attendI = false; const d = performance.now() - t; if (d > 400) return; nI++; sI += d; if (nI < 120) return;
+    if (sI / nI > 26) { IMG.passe = false; IMG.niveau.value = 0; console.log('image : ' + (sI / nI).toFixed(0) + ' ms par image ; la passe finale est eteinte'); } nI = sI = 0; }); };
+  const suite = scene.onAfterRender; scene.onAfterRender = function (r) {
+    suite.apply(this, arguments); if (!IMG.allume || r.getRenderTarget()) return; const auto = r.autoClear;          // (l'ecran seulement : ni les miroirs, ni les petits rendus de mesure)
+    try { const q = reglerI(); u.reg.value.set(q[2] * 0.2, IMG.mince ? 0 : q[3], q[0], q[1]); u.blanc.value = q[4];
+    { let p = q[0], b = q[1]; if (b < -0.045) { p = 1 + (p - 1) * 0.045 / - b; b = -0.045; } p = Math.min(p, 1.035 - b); ote.value = - b / p; ajoute.value = p - 1; }          // (sans pied ni epaule, la droite seule reste plus prudente)
+    if (IMG.passe) { const L = toile.width, H = toile.height; if (!L || !H) return;
+      if (!tex || tex.image.width !== L || tex.image.height !== H) { if (tex) tex.dispose(); neuve = true; tex = new THREE.FramebufferTexture(L, H); tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; u.pas.value.set(1 / L, 1 / H); if (somme) somme.dispose(); somme = null; enAffinage = false; }
+      if (enAffinage) { if (!somme) somme = new THREE.WebGLRenderTarget(L, H, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
+        const a = r.autoClear; r.autoClear = false; if (!rang) moyenner(r, 1); r.copyFramebufferToTexture(tex); moyenner(r, 1 / (rang + 2)); r.autoClear = a; u.vue.value = somme.texture; }          // (la premiere : l'image ordinaire, encore dans « tex »)
+      else { juger(); IMG.rang = rang = 0; dernier = performance.now(); const g = r.getContext(); if (neuve) for (let k = 0; k < 4 && g.getError(); k++); r.copyFramebufferToTexture(tex); if (!IMG.mince) { r.state.bindTexture(g.TEXTURE_2D, r.properties.get(tex).__webglTexture); g.generateMipmap(g.TEXTURE_2D); r.state.unbindTexture(); } u.vue.value = tex;
+        if (neuve && g.getError()) { IMG.passe = false; IMG.niveau.value = 0; } neuve = false; } }          // (un navigateur qui refuse la copie garde son image ordinaire, avec la droite seule)
+    const i = r.info, n = i.render.calls, t = i.render.triangles, a = r.autoClear; r.autoClear = false; r.render(IMG.passe ? sceneP : sceneD, oeilI); r.autoClear = a; i.render.calls = n; i.render.triangles = t;          // (le compte de la page reste celui de la maison)
+    } catch (e) { IMG.allume = false; IMG.niveau.value = 0; r.setRenderTarget(null); r.autoClear = auto; console.warn('image : la passe est arretee', e); } };          // (une faute ici n'arrete jamais la page : l'image ordinaire reste)
+}
+// (patch_image.py) <<<
 const vue = { pos: new THREE.Vector3(), cap: 0, site: 0, focale: null, decentre: 0 };          // cap : 0 = vers +y du plan ; site : vers le haut
 let M = null, bvh = null, solY = 0, pret = false, sale = true;
 // LES BLOCS (outils/patch_blocs.py) : la cle « bloc » du manifeste nomme les espaces d un meme etage (le rez-de-chaussee ; le garage et la salle de jeux). Apres la premiere image, la
@@ -372,6 +450,7 @@ async function demarrer() {
   const esp = Q.get('espace') || 'cuisine';
   // au doigt, ou en pleine qualite sans budget (« ?leger=0 », « ?sansdemi=1 » : les controles) : une piece a la fois, des textures ordinaires
   const seule = LEGER || Q.get('leger') === '0' || !!Q.get('sansdemi');
+  for (const m of ['./miroirs.js', './portes.js']) import(m + VERSION).catch(() => {});          // (programme) demandes tout de suite ; ils serviront plus bas
   // les images gardees COMPRESSEES dans la carte (compresse.js) : quatre a huit fois moins de memoire. Si la carte ne sait pas, ou si la preuve echoue : les textures ordinaires.
   const pComp = !seule && Q.get('compresse') !== '0' ? import('./compresse.js' + VERSION).then((m) => m.preparer(rendu)).catch((e) => { console.log('compresse : non (' + (e && e.message) + ')'); return null; }) : Promise.resolve(null);
   const MANIFESTES = new Map(), manifeste = (a) => { if (!MANIFESTES.has(a)) MANIFESTES.set(a, fetch(DON + a + '.json' + VERSION).then((r) => (r.ok ? r.json() : null))); return MANIFESTES.get(a); };
@@ -512,7 +591,13 @@ async function demarrer() {
     X.passage = X.pages.map((p) => (pret || inutile(X, p) ? [false, false] : [FIN && divC(X, p) === 1 && !!pleine(X, p), divL(X, p) === 1 && !!lumDemi(X, p)]));          // (fin) ce qui arrive reduit, et sera remplace : la couleur, la lumiere
     X.pLum = X.pages.map((p, i) => { if (inutile(X, p)) return null; if (X.passage[i][1]) return exrDe(p.lumiere_legere, 0); const dl = divL(X, p); return dl > 1 && p.lumiere_legere && X.fichiers[p.lumiere_legere] ? exrDe(p.lumiere_legere, dl === 4 ? 1 : 0) : X.fichiers[p.lumiere] ? exrDe(p.lumiere, dl === 4 ? 2 : dl === 2 ? 1 : 0) : null; });          // la legere a ses fichiers deja reduits (vis_leger.py) ; sinon elle reduit au decodage
   }; for (const X of premiers) lancer(X); if (LEGER) etat.total = etat.demande || 1;          // (patch_telephone.py) au doigt, la barre compte ce qui vient vraiment
-  COMP = await pComp; if (serre && !COMP) { const q = new URLSearchParams(location.search); q.set('compresse', '0'); location.replace(location.pathname + '?' + q.toString()); await new Promise(() => {}); }          // (la carte le promettait et la preuve echoue : le budget comptait dessus ; la page se rouvre en ordinaire)
+  const parUtilite = (X) => [...X.pages.keys()].sort((a, b) => rang(X.pages[b].classe) - rang(X.pages[a].classe) || a - b);          // (programme) le plancher, les meubles, les boiseries d'abord
+  const nomsDe = (X) => [X.glb, ...Object.values(X.textures || {}).map((x) => x.fichier), ...parUtilite(X).flatMap((i) => { const p = X.pages[i]; return inutile(X, p) ? [] : [divC(X, p) === 1 && (pleine(X, p) ? demiDe(p) : p.couleur), divL(X, p) === 1 && p.lumiere]; })].filter((n) => n && X.fichiers[n]);          // (les memes que « lancer »)
+  for (const X of premiers) for (const i of parUtilite(X)) LIGNE.apres.push(...[X.passage[i][0] && X.pages[i].couleur, X.passage[i][1] && X.pages[i].lumiere].filter(Boolean));
+  if (!LEGER) for (const S of voisines) LIGNE.apres.push(...LISTES.get(S).filter((X) => !premiers.includes(X) && !APRES.includes(X)).flatMap(nomsDe), ...[S.collision, S.reflet].filter((n) => S.fichiers[n]));          // (puis les pieces voisines, pendant que celle-ci s'installe)
+  if (!LEGER) for (const S of voisines) for (const X of LISTES.get(S)) if (!premiers.includes(X)) LIGNE.apres.push(...parUtilite(X).filter((i) => !inutile(X, X.pages[i]) && divC(X, X.pages[i]) === 1 && pleine(X, X.pages[i])).map((i) => X.pages[i].couleur));          // (et leurs couleurs entieres, a la fin)
+  suivants();
+  COMP = await pComp; if (COMP) COMP.calme = () => performance.now() - remue > 400; if (serre && !COMP) { const q = new URLSearchParams(location.search); q.set('compresse', '0'); location.replace(location.pathname + '?' + q.toString()); await new Promise(() => {}); }          // (la carte le promettait et la preuve echoue : le budget comptait dessus ; la page se rouvre en ordinaire)
 
   // la table du developpement : 48 x 48 x 48, trois octets par case
   { const b = new Uint8Array(await pTable), n = 48, d = new Uint8Array(n * n * n * 4);
@@ -520,7 +605,7 @@ async function demarrer() {
     const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter;
     t.wrapS = t.wrapT = t.wrapR = THREE.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; U.tableDev.value = t; }
 
-  const aniso = Math.min(8, rendu.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(IMG && !LEGER ? IMG.aniso : 8, rendu.capabilities.getMaxAnisotropy());
   let memoire = 48 * 48 * 48 * 4;
   // le reflet d'ambiance : un panorama rendu par Cycles au centre de l'espace
   // une image qui passe compressee dans la carte ; elle-meme si la carte ne sait pas
@@ -552,7 +637,7 @@ async function demarrer() {
   // les modeles
   let triangles = 0, nMats = 0;
   if (Q.get('miroirs') !== '0') try { const e = new THREE.Raycaster().ray; MIROIRS = (await import('./miroirs.js' + VERSION)).creerMiroirs({ rendu, U, LEGER, bouche: (a, b) => { if (!bvh) return false; let l = a.distanceTo(b); if (l < 0.5) return false; e.origin.copy(a); e.direction.subVectors(b, a).divideScalar(l); for (let k = 0; k < 6; k++) { const h = bvh.raycastFirst(e, THREE.DoubleSide); if (!h || h.distance >= l - 0.35) return false; const x = h.point.x / PO, y = -h.point.z / PO, z = h.point.y / PO; if (!(M.verres || []).some((v) => x > v[0] && y > v[1] && z > v[2] && x < v[3] && y < v[4] && z < v[5])) return true; l -= h.distance + 0.002; e.origin.addScaledVector(e.direction, h.distance + 0.002); } return true; } }); /* (verre_douche.py) une vitre ne cache pas un miroir */ } catch (e) { console.log('miroirs : ' + (e && e.message)); }
-  if (tout.some((X) => X.portes)) { PORTES = (await import('./portes.js' + VERSION)).creerPortes({ scene, masque: U.masque, RAYON, YEUX, redessiner: () => { sale = true; }, debut: Q.get('portes'), montrer: montrerParLaPorte }); for (const X of tout) PORTES.lire(X); }
+  if (tout.some((X) => X.portes)) { PORTES = (await import('./portes.js' + VERSION)).creerPortes({ scene, masque: U.masque, RAYON, YEUX, redessiner: () => { sale = true; }, debut: Q.get('portes'), montrer: montrerParLaPorte }); { const a = PORTES.basculer; if (a) PORTES.basculer = (...x) => { remue = performance.now() + 1000; return a.apply(PORTES, x); }; } for (const X of tout) PORTES.lire(X); }
   // ce qui vient droit des photos (un tableau, une prise, l ombre d un cadre) : la photo porte deja sa lumiere ; dans le masque, comme le reste du dedans
   const RECUL = Q.get('recul') !== '0';
   const photoDe = (X, genre, nom, sommets) => { const cle = genre + '_' + nom; let m = X.photos.get(cle); if (m) return m; m = new THREE.MeshBasicMaterial({ color: 0xffffff, map: genre === 'fb' ? null : X.tPhotos[nom] || null, vertexColors: sommets, toneMapped: false, side: THREE.DoubleSide });
@@ -673,7 +758,7 @@ async function demarrer() {
     }
   }; for (const X of premiers) await monter(X);
   // (fin) les reduits sont la, la ligne est libre : les pleins partent, dans l ordre des pages (le sol d abord)
-  for (const X of premiers) X.pages.forEach((p, i) => { for (const nom of [X.passage[i][0] && p.couleur, X.passage[i][1] && p.lumiere]) if (nom) { const q = octets(nom); q.catch(() => {}); AVANCE.set(nom, q); } });
+  suivants();          // (programme) les pleins et les pieces voisines : voir « LIGNE.apres », plus haut
   // la collision
   const collisionDe = async (M, pCol) => {
   const gc = await new Promise((oui, non) => pCol.then((b) => new GLTFLoader().parse(b, '', oui, non), non));
@@ -702,8 +787,8 @@ async function demarrer() {
     for (const S of E) for (const v of (S.pages_voisines || [])) if (v.page && !v.sans_bouton) bouton(v.nom, () => sortir(v));
     for (const S of E) for (const v of (S.voisins || [])) if (!BLOC || !BLOC.includes(v.espace)) v.lieux.forEach((l, i) => bouton(l.nom, () => passer(v.espace, i))); }
   if (M.essai) $('note').textContent += ' ' + M.essai;
-  setTimeout(() => $('aide').classList.add('efface'), 9000);
-  if (PORTES) { const n = $('note'); if (n && n.previousSibling && n.previousSibling.nodeType === 3) n.previousSibling.textContent = 'Glissez pour regarder. Cliquez au sol pour avancer, sur une porte pour l’ouvrir ou la fermer.'; }
+  setTimeout(() => $('aide').classList.add('efface'), window.matchMedia('(pointer: coarse)').matches ? 15000 : 9000);
+  if (PORTES) { const n = $('note'); if (n && n.previousSibling && n.previousSibling.nodeType === 3) n.previousSibling.textContent = LEGER && window.matchMedia('(pointer: coarse)').matches ? 'Glissez le doigt pour tourner la tête. Touchez le sol pour avancer, une porte pour l’ouvrir ou la fermer.' : 'Glissez pour regarder. Cliquez au sol pour avancer, sur une porte pour l’ouvrir ou la fermer.'; }
   window.__visite = { get PORTES() { return PORTES; }, get MIROIRS() { return MIROIRS; }, LEGER, QUAL, loc, coupe, THREE, MeshBVH, get collision() { return bvh; }, vue, get M() { return M; }, get bloc() { return BLOC && { espaces: BLOC, prets: Object.keys(PIECES), compresse: !!COMP }; }, scene, cam, rendu, viser, adapt, stats: () => ({ appels: rendu.info.render.calls, triangles: rendu.info.render.triangles, trianglesModele: triangles, maillages: nMats, texturesMo: (memoire + (MIROIRS ? MIROIRS.octets() : 0)) / 1048576, geometries: rendu.info.memory.geometries, textures: rendu.info.memory.textures }) };
   if (!Q.has('pose') && M.pose_fenetres !== undefined && M.pose_fenetres !== null) {
     adapt.active = true; adapt.haut = choix.pose; adapt.bas = choix.pose - (M.pose - M.pose_fenetres); if (M.part_dehors) { adapt.f0 = M.part_dehors[0]; adapt.f1 = M.part_dehors[1]; }
@@ -736,8 +821,9 @@ async function demarrer() {
     if (!FONDS.has(S)) { const g = fondDe(S); await rendu.compileAsync(g, cam, scene); g.visible = false; FONDS.set(S, g); scene.add(g); }
     P.bvh = await collisionDe(S, pC); PIECES[S.espace] = P; dehorsHaut(S); };
   // (fin) le second temps de la lumiere de l espace d arrivee : les cartes entieres, une a une, a la place des reduites
-  let nette = false; const lumiereEntiere = (async () => { for (const X of premiers) for (let i = 0; i < X.pages.length; i++) { const p = X.pages[i], anc = X.lum[i]; if (!X.passage[i][1] || !anc) continue;
-    try { let d; try { d = await exrDe(p.lumiere, 0); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); d = await exrDe(p.lumiere, 0); }
+  let nette = false; const lumiereEntiere = (async () => { const F = premiers.flatMap((X) => parUtilite(X).filter((i) => X.passage[i][1] && X.lum[i]).map((i) => [X, i])), D = new Map(), lu = (k) => { if (k < F.length && !D.has(k)) { const q = exrDe(F[k][0].pages[F[k][1]].lumiere, 0); q.catch(() => {}); D.set(k, q); } return D.get(k); };          // (programme) trois cartes d'avance dans les decodeurs
+    for (let k = 0; k < F.length; k++) { const [X, i] = F[k], p = X.pages[i], anc = X.lum[i]; for (let j = 0; j < 4; j++) lu(k + j);
+    try { let d; try { d = await lu(k); D.set(k, null); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); d = await exrDe(p.lumiere, 0); }
       const t = await COMP.lumiereDouce(d); if (!t) continue; t.userData.serree = true; for (const m of X.matsDePage[i]) m.lightMap = t;
       memoire += t.image.width * t.image.height - anc.image.width * anc.image.height * 8; X.lum[i] = t; anc.dispose(); sale = true;
     } catch (e) { console.error('lumiere entiere : ' + e.message); } } nette = true; if (FIN) console.log('lumiere entiere : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s'); })();
@@ -761,7 +847,9 @@ async function demarrer() {
     // (blocs) CE QUI RESTE A CHARGER, dans cet ordre : la piece ou le visiteur attend ; la couleur entiere de ce qu il a sous les yeux ; les autres pieces, les plus proches d abord ; la
     // couleur entiere du reste. Une piece en echec deux fois se gagne en rechargeant la page, comme avant.
     const file = voisines.slice(), vues = new Set(); if (file.length) noteBloc(0, voisines.length);
-    const prochaine = (L) => { for (const X of L) { if (!X.groupe) continue; for (let i = 0; i < X.pages.length; i++) { const cle = X.espace + '|' + i, p = X.pages[i]; if (vues.has(cle)) continue; vues.add(cle); if (LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul || !X.coul[i]) continue; return [X, i]; } } return null; };
+    const prochaine = (L) => { for (const X of L) { if (!X.groupe) continue; for (const i of parUtilite(X)) { const cle = X.espace + '|' + i, p = X.pages[i]; if (vues.has(cle)) continue; vues.add(cle); if (LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul || !X.coul[i]) continue; return [X, i]; } } return null; };
+    const DECODEES = new Map(), decoder = (X, i) => { const cle = X.espace + '|' + i; if (!DECODEES.has(cle)) { const q = image(X.pages[i].couleur, true); q.catch(() => {}); DECODEES.set(cle, q); } return DECODEES.get(cle); };          // (programme) les deux images suivantes se decodent pendant que la carte serre celle-ci
+    const guetter = (L) => { for (const X of L) { if (!X.groupe) continue; for (const i of parUtilite(X)) { if (DECODEES.size > 1) return; const cle = X.espace + '|' + i, p = X.pages[i]; if (vues.has(cle) || DECODEES.has(cle) || LEGER || QUAL.divC(X, p) > 1 || !pleine(X, p) || !X.coul || !X.coul[i]) continue; decoder(X, i); } } };
     const unePiece = async (S) => { if (enAttente) noteSuite('La suite de la maison se charge…', false);
       for (let essai = 0; essai < 2 && !PIECES[S.espace]; essai++) { try { await charger(S); } catch (e) { console.error('bloc, ' + S.espace + ' : ' + (e && e.message)); if (!essai) await new Promise((f) => setTimeout(f, 3000)); } }
       if (!PIECES[S.espace]) BLOC = BLOC.filter((n) => n !== S.espace); else console.log('bloc : ' + S.espace + ' prete a ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s');
@@ -769,15 +857,16 @@ async function demarrer() {
       noteBloc(voisines.length - file.length, voisines.length); reprendre(S.espace);
       if (!file.length) { noteBloc(0, 0); window.__bloc = true; console.log('bloc : ' + BLOC.join(' + ') + ' monte en ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s ; ' + JSON.stringify(window.__visite.stats())); } };
     for (;;) { const k = enAttente ? file.findIndex((S) => S.espace === enAttente.espace) : -1; if (k >= 0) { await unePiece(file.splice(k, 1)[0]); continue; }
-      let a = prochaine(LISTES.get(M)); if (!a && !nette) { await new Promise((f) => setTimeout(f, 50)); continue; } if (!a && file.length) { await unePiece(file.shift()); continue; } if (!a) a = prochaine(tout); if (!a) break; const [X, i] = a, p = X.pages[i];
+      let a = prochaine(LISTES.get(M)); if (!a && !nette) { await new Promise((f) => setTimeout(f, 50)); continue; } if (!a && !window.__pieceNette) { window.__pieceNette = true; console.log('piece nette : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s'); } if (!a && file.length) { await unePiece(file.shift()); continue; } if (!a) a = prochaine(tout); if (!a) break; const [X, i] = a, p = X.pages[i];
       try {
-        let t; try { t = await image(p.couleur, true); } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); t = await image(p.couleur, true); } { const t1 = t; t = await serrer(t1, { srgb: true, mips: true, anisotropie: aniso }); }          // sous pression de memoire le decodage peut echouer une fois : une seconde tentative, puis la demi-taille reste
+        let t; try { const pT = decoder(X, i); DECODEES.delete(X.espace + '|' + i); guetter(file.length ? LISTES.get(M) : [...LISTES.get(M), ...tout]); t = await pT; } catch (e1) { await new Promise((f) => setTimeout(f, 2500)); t = await image(p.couleur, true); } { const t1 = t; t = await serrer(t1, { srgb: true, mips: true, anisotropie: aniso }); }          // sous pression de memoire le decodage peut echouer une fois : une seconde tentative, puis la demi-taille reste
         const anc = X.coul[i]; if (!t.userData.serree) { t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
         for (const m of X.matsDePage[i]) m.map = t;
         memoire += (t.image.width * t.image.height * octetsPar(t) - anc.image.width * anc.image.height * octetsPar(anc)) * 4 / 3; poserTout(t); X.coul[i] = t; anc.dispose(); sale = true;
       } catch (e) { console.error('couleur entiere : ' + e.message); }
     }
     await lumiereEntiere; window.__couleurEntiere = true; console.log('couleur entiere : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s');
+    if (!seule && !Q.get('nu') && !Q.get('parcours')) setTimeout(() => import('./avance.js').then(async (m) => { const S = [M, ...LISTES.keys()].flatMap((X) => (X.voisins || []).map((v) => v.espace)), F = BLOC || [M.espace]; for (const n of [...new Set(S)].filter((e) => !F.includes(e)).slice(0, 2)) await m.devancer('interieur', n, { bloc: false, entieres: false }); }).catch(() => {}), 1500);          // (avance.js) tout est la : l'image d'arrivee des etages voisins entre dans la reserve du navigateur
   })();
   console.log('pret : premiere image en ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s ; ' + JSON.stringify(window.__visite.stats()));
   if (Q.get('parcours')) parcourir();
@@ -1044,14 +1133,16 @@ function passer(espace, lieu) {
   if (lieu !== null) q.set('lieu', String(lieu));
   else { const x = vue.pos.x / PO, y = -vue.pos.z / PO, z = vue.pos.y / PO, ch = Math.cos(vue.site);
     q.set('pos', [x.toFixed(1), y.toFixed(1), z.toFixed(1)].join(',')); q.set('cible', [(x + 100 * Math.sin(vue.cap) * ch).toFixed(1), (y + 100 * Math.cos(vue.cap) * ch).toFixed(1), (z + 100 * Math.sin(vue.site)).toFixed(1)].join(',')); }
-  $('voile').classList.add('noir'); setTimeout(() => location.replace(location.pathname + '?' + q.toString()), 380);
+  laisserVue(); $('voile').classList.add('noir'); setTimeout(() => location.replace(location.pathname + '?' + q.toString()), 380);
 }
 // Un voisin qui est une autre page (le dehors a pied, dossier frere dans la page publiee) : l'adresse RELATIVE vient du manifeste
 // (pages_voisines : nom, page, espace, lieu, seuil) ; on y arrive a l'espace et au lieu dits. La variante legere suit si elle etait demandee.
+// (programme) la derniere image de cette page reste, assombrie, derriere l'attente de la suivante (index.html la reprend) ; rien n'est garde apres
+function laisserVue() { try { dessinerTout(); const k = Math.min(1, 960 / toile.width), c = document.createElement('canvas'); c.width = Math.round(toile.width * k); c.height = Math.round(toile.height * k); c.getContext('2d').drawImage(toile, 0, 0, c.width, c.height); sessionStorage.setItem('visite_vue', JSON.stringify([Date.now(), c.toDataURL('image/jpeg', 0.7)])); } catch (e) { /* rien : l'attente sera unie */ } }
 function sortir(v) {
   if (enPassage || !pret || !v.page) return; if (v.page === 'index.html' && BLOC && BLOC.includes(v.espace)) { passer(v.espace, v.lieu === undefined || v.lieu === null ? 0 : v.lieu); return; } enPassage = true; if (but) finir('interrompu');
   const q = new URLSearchParams(); if (v.espace) q.set('espace', v.espace); if (v.lieu !== undefined && v.lieu !== null) q.set('lieu', String(v.lieu)); if (Q.has('leger')) q.set('leger', Q.get('leger'));
-  const u = new URL(v.page, location.href); const s2 = q.toString();
+  const u = new URL(v.page, location.href); const s2 = q.toString(); laisserVue();
   $('voile').classList.add('noir'); setTimeout(() => location.assign(u.pathname + (s2 ? '?' + s2 : '')), 380);
 }
 // « ?lieu= » : un numero du menu, le nom d'un lieu du menu, ou le nom d'une ARRIVEE (cle « arrivees » du manifeste : une porte, par son nom du plan,
@@ -1134,14 +1225,16 @@ function poseDite() { const x = Math.min(1, Math.max(0, (adapt.part - adapt.f0) 
 function adapter(t, dt) {
   poserEspaces(1 - Math.exp(-dt / 1.0));
   if (!adapt.active) return;
-  if (t - adapt.t > 250 && !mesure) { adapt.t = t; poser(); mesurer(); }
+  if (t - adapt.t > 250 && !mesure) { adapt.t = t; const s0 = sale; poser(); if (IMG && IMG.repos()) sale = s0; mesurer(); }
   const e = adapt.but - adapt.pose, eb = loc.butBlanc.distanceTo(U.blancLocal.value); if (Math.abs(e) < 0.004 && eb < 0.003) return;
   const k = 1 - Math.exp(-dt / 1.0); adapt.pose += e * k; U.poseDev.value = Math.pow(2, adapt.pose); U.blancLocal.value.lerp(loc.butBlanc, k); sale = true;
 }
 
 let avant = performance.now();
+// (programme) quand le visiteur a-t-il bouge (son regard, ses pas, un toucher, une porte) ? Au repos, la carte compresse plus vite (compresse.js)
+let remue = 0, repereVue = 0; const bouge = () => { remue = performance.now(); }; for (const n of ['pointerdown', 'keydown', 'wheel']) window.addEventListener(n, bouge, { passive: true, capture: true });
 function boucle(t) {
-  requestAnimationFrame(boucle);
+  requestAnimationFrame(boucle); { const k = vue.pos.x * 7.13 + vue.pos.y * 3.31 + vue.pos.z * 5.77 + vue.cap * 11.3 + vue.site * 13.9; if (k !== repereVue || but || touches.size) { repereVue = k; bouge(); } }
   const dt = Math.min(0.1, (t - avant) / 1000) * vite; avant = t;
   if (PORTES && pret) PORTES.avancer(dt, vue.pos, (p) => { AVANT_PORTE.copy(p); pousser(p); sortirDesPortes(p); if (!horsDesMurs(AVANT_PORTE, p)) p.copy(AVANT_PORTE); });
   const n = Math.max(1, Math.round(vite)); for (let i = 0; i < n; i++) avancer(dt / n);
@@ -1155,7 +1248,7 @@ let echoue = false;
 function echec(e) {
   if (pret || echoue) return; echoue = true; console.error(e);
   let deja = 0; try { deja = Number(sessionStorage.getItem('visite_echec') || 0); sessionStorage.setItem('visite_echec', String(deja + 1)); } catch (e2) { deja = 1; }
-  if (deja < 1) { $('etat').textContent = 'Nouvel essai…'; setTimeout(() => location.reload(), 600); return; }
+  if (deja < 1) { $('etat').textContent = 'Nouvel essai…'; auRetour(600).then(() => location.reload()); return; }
   const m = (e && e.message) ? e.message : String(e); $('etat').textContent = 'La visite ne peut pas se charger : ' + m + '. ';
   const a = document.createElement('a'); a.href = location.href; a.textContent = 'Recharger la page'; a.style.color = '#fff'; a.addEventListener('click', (ev) => { ev.preventDefault(); try { sessionStorage.removeItem('visite_echec'); } catch (e2) { /* rien */ } location.reload(); }); $('etat').appendChild(a);
 }

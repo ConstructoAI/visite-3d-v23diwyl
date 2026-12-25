@@ -11,7 +11,7 @@ import * as THREE from './lib/three.module.js';
 const CEL = 0.5, PLEIN = 2400, D0 = 2.6, R1 = 9, R2 = 20, BAISSE = 0.7, RANGS = 13;          // la cellule (m) ; ses brins a pleine densite (9 600 au m2) ; la pleine densite jusqu'a D0 ; le raccourcissement ; un rang de densite au suivant
 // L'orthophoto porte un grain au hasard d'un texel a l'autre (5 cm, 30 a 40 % d'ecart), qui manque par plaques (des ronds lisses de 3 m, la ou des arbres ont ete effaces) : c'est le grain gros et flou
 // qu'on voyait aux pieds. Autour du visiteur elle est adoucie (la lumiere et les ombres restent), et des touffes prennent la place du grain : legeres aux pieds, marquees des 8 m.
-const DOUX = 0.11, TOUFFES = [2.5, 8, 0.24, 1.5];
+const DOUX = 0.11, TOUFFES = [2.5, 8, 0.24, 1.0];          // (a8 : 1,5 faisait des plaques de camouflage a mi-distance ; ses photos n'en ont pas)
 const HAUT = 0.060, LARGE = 0.0043, PORTEE = 0.12, COTE = 2048, TUILE = 1.5, FIN = 1024;          // un brin (m) ; la portee du contour (m) ; la carte (texels) ; la tuile du sol (m, texels)
 // Le reglage de la teinte (rouge, vert, bleu) a ces distances de l'oeil (m) : la moyenne a l'ecran, des brins seuls comme du sol seul, reste celle du gazon d'avant (cale par
 // v18/gazon/travail/calage.js, controle en d'autres lieux par v18/gazon/moyennes.py).
@@ -104,7 +104,18 @@ function bruit(n) {          // quatre bruits doux et periodiques : la hauteur, 
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
 
-const GLSL_BRIN = /* glsl */`
+// LES BANDES DE TONTE (a8, patch_gazon_bandes.py, mesurees sur les photos du perron et de la galerie) : une bande claire de 1,05 m entre deux traits clairs, tous les 2,44 m ; devant, en biais. « ?bandes=0 » les eteint.
+const BANDES = new URLSearchParams(location.search).get('bandes') === '0' ? 0 : 1;
+const GLSL_BANDE = /* glsl */`
+float gzBande( vec2 p, float w ) {          // p : (x, z) de la page, en metres ; w : la largeur d'un pixel au sol, en travers des bandes
+	float biais = step( 10.7, p.y ) * step( 12.0, p.x ), t = mix( p.x - 9.325, dot( p, vec2( 0.787, - 0.617 ) ), biais );
+	t += 0.05 * sin( p.y * 0.61 + p.x * 0.13 ) + 0.03 * sin( p.y * 1.73 + p.x * 0.7 ) + 0.14 * sin( t * 1.07 + 0.7 );          // (jamais droites ni egales : sur ses photos, le pas va de 85 a 105 po)
+	float n = floor( t / 2.44 ), u = t / 2.44 - n, f = w / 2.44, e = 0.03 + f, s = 0.018 + 0.6 * f, c = smoothstep( 0.0, e, u ) - smoothstep( 0.43, 0.43 + e, u );
+	float a = ( abs( fract( u - 0.5 * e + 0.5 ) - 0.5 ) ) / s, b = ( u - 0.43 - 0.5 * e ) / s, l = ( exp( - a * a ) + exp( - b * b ) ) * 0.018 / s;
+	float force = 0.72 + 0.22 * sin( n * 2.4 + p.y * 0.21 ) + 0.16 * sin( n * 5.1 + p.y * 0.53 + 1.0 );          // (chacune plus ou moins marquee le long de son chemin)
+	return 1.0 + force * ( ${(0.21 * BANDES).toFixed(3)} * ( c - 0.43 ) + ${(0.22 * BANDES).toFixed(3)} * ( l - 0.064 ) ) * ( 1.0 - smoothstep( 0.35, 0.9, f ) ); }
+`;
+const GLSL_BRIN = GLSL_BANDE + /* glsl */`
 attribute vec4 brin; attribute vec2 brinB; attribute vec3 cellule;
 uniform sampler2D gzCarte; uniform sampler2D gzBruit; uniform sampler2D gzTeinte;
 uniform vec4 gzBoite; uniform vec4 gzForme; uniform vec4 gzPortee; uniform vec4 gzBruitEch; uniform vec3 gzRampe; uniform vec3 gzRampeT; uniform vec4 gzTouffe; uniform vec4 gzOmbre;
@@ -122,7 +133,7 @@ vec3 brinMonde() {
 		vec4 sol = texture2D( gzCarte, vec2( pied.x - gzBoite.x, gzBoite.y - pied.y ) * gzBoite.zw ); float bord = ( sol.a - 0.5 ) * ${(2 * PORTEE).toFixed(3)};          // la distance au bord du gazon (m)
 		vec3 v = cameraPosition - P; float d = length( v ), dSol = - ( viewMatrix * vec4( P, 1.0 ) ).z - 0.05;
 		vec3 teinte = sol.rgb * sol.rgb * mix( vec3( 1.0 ), gzRampe.z * gzRampeT, clamp( ( dSol - gzRampe.x ) / ( gzRampe.y - gzRampe.x ), 0.0, 1.0 ) );          // la couleur du sol au pied du brin, avec la meme rampe que lui
-		teinte *= texture2D( gzTeinte, vec2( clamp( log2( d / 1.25 ) / 4.5, 0.0, 1.0 ) * 0.984375 + 0.0078125, 0.25 ) ).rgb;
+		teinte *= texture2D( gzTeinte, vec2( clamp( log2( d / 1.25 ) / 4.5, 0.0, 1.0 ) * 0.984375 + 0.0078125, 0.25 ) ).rgb * gzBande( pied, 0.03 );
 	#endif
 	// ce brin est-il la ? (la densite a cette distance, le bord du gazon, la limite des brins) ; il retrecit avant de disparaitre
 	float loin = smoothstep( gzPortee.z, gzPortee.w, d );
@@ -145,7 +156,7 @@ vec3 brinMonde() {
 	vBrin = mix( brinC, teinte, smoothstep( gzPortee.z, gzPortee.w, d ) );
 	return pos;
 }`;
-const GLSL_SOL = /* glsl */`
+const GLSL_SOL = GLSL_BANDE + /* glsl */`
 varying vec3 vGz; uniform sampler2D gzFin; uniform sampler2D gzBruit; uniform sampler2D gzTeinte; uniform vec3 gzFinMoy; uniform vec4 gzSol; uniform vec4 gzBruitEch; uniform vec4 gzTouffe; uniform sampler2D gzCarte; uniform vec4 gzBoite;`;
 const GLSL_SOL_CODE = /* glsl */`{          // le sol fin (gazon.js) : deux lectures de la tuile, tournees l'une par rapport a l'autre, melees par un bruit : aucune repetition ne se lit
 		vec4 gzB = texture2D( gzBruit, vGz.xz * gzBruitEch.x ) * gzBruitEch.z + texture2D( gzBruit, vGz.zx * gzBruitEch.y + 0.31 ) * gzBruitEch.w; vec2 gzQ = mat2( 0.7986, 0.6018, -0.6018, 0.7986 ) * vGz.xz; float gzD = distance( cameraPosition, vGz );
@@ -153,7 +164,11 @@ const GLSL_SOL_CODE = /* glsl */`{          // le sol fin (gazon.js) : deux lect
 		gzN *= texture2D( gzTeinte, vec2( clamp( log2( gzD / 1.25 ) / 4.5, 0.0, 1.0 ) * 0.984375 + 0.0078125, 0.75 ) ).rgb;
 		vec2 gzU = vec2( vGz.x - gzBoite.x, gzBoite.y - vGz.z ) * gzBoite.zw; vec3 gzC = texture2D( gzCarte, gzU ).rgb; float gzP = gzSol.x * ( 1.0 - smoothstep( 14.0, 22.0, dSol ) ) * step( 0.0, min( min( gzU.x, gzU.y ), min( 1.0 - gzU.x, 1.0 - gzU.y ) ) );
 		gzN *= min( gzC * gzC / ( lightMapIntensity * RECIPROCAL_PI * max( texture2D( lightMap, vLightMapUv ).rgb, vec3( 1e-4 ) ) ), vec3( 12.0 ) );          // l'orthophoto adoucie, a la place de la sienne
-		tSol.rgb = mix( tSol.rgb, gzN * tuileFondu.z, gzP ); }
+		tSol.rgb = mix( tSol.rgb, gzN * tuileFondu.z, gzP );
+		// au loin (des 9 m, plein a 24 m) : le grain du gazon, en trois grosseurs (11 et 33 cm ; 0,35 et 1 m ; 0,8 et 2,7 m), et sa nuance, plus jaune ou plus bleue par endroits ; puis les bandes de tonte
+		float gzL = ${BANDES.toFixed(1)} * smoothstep( 9.0, 24.0, dSol ) * smoothstep( -41.5, -27.5, vGz.x ); vec4 gzM = texture2D( gzBruit, vGz.xz * 0.13 + 0.37 ), gzO = texture2D( gzBruit, gzQ * 0.041 );
+		tSol.rgb *= mix( vec3( 1.0 ), ( 1.0 + 0.42 * ( gzM.r - 0.5 ) + 0.26 * ( gzO.r - 0.5 ) + 0.14 * ( gzO.a - 0.5 ) ) * mix( vec3( 0.955, 1.0, 1.02 ), vec3( 1.055, 1.0, 0.98 ), gzO.a ), gzL );
+		vec2 gzE = max( abs( dFdx( vGz.xz ) ), abs( dFdy( vGz.xz ) ) ); tSol.rgb *= gzBande( vGz.xz, max( gzE.x, step( 10.7, vGz.z ) * gzE.y * 0.6 ) ); }
 	`;
 
 // ------------------------------------------------------------------------------------------------ planter

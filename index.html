@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Visite de la maison</title>
+<meta name="description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:title" content="Visite de la maison">
+<meta property="og:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta property="og:image" content="images/apercu.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La maison, vue de devant">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Visite de la maison">
+<meta name="twitter:description" content="Marchez dans la maison, du perron au sous-sol, ou regardez onze endroits en photo à 360°. Tout se regarde dans le navigateur.">
+<meta name="twitter:image" content="images/apercu.jpg">
 <style>
   html, body { margin: 0; min-height: 100%; background: #1b1b1b; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width: 1180px; margin: 0 auto; padding: 34px 26px 44px; }
@@ -34,8 +48,14 @@
   a.document b { display: block; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
   a.document span { font-size: 14px; opacity: .78; line-height: 1.4; }
   a.document i { display: block; width: fit-content; margin-top: 11px; padding: 7px 13px; border-radius: 7px; background: #3a3a3a; border: 1px solid rgba(255,255,255,.28); font-style: normal; font-weight: 600; font-size: 14px; }
+  /* (programme) au telephone, debout ou couche : le bouton du depart juste sous le titre, a la taille d'un doigt */
+  @media (max-width: 760px), (pointer: coarse) { .rang.grande a.carte div { display: flex; flex-direction: column; align-items: flex-start; } .rang.grande a.carte i { order: 1; margin: 4px 0 16px; padding: 12px 22px; font-size: 17px; line-height: 22px; } .rang.grande a.carte span { order: 2; } a.document i { padding: 12px 16px; line-height: 20px; } }
   footer { margin: 34px 0 0; padding: 20px 0 0; border-top: 1px solid rgba(255,255,255,.16); text-align: center; font-size: 16px; letter-spacing: .02em; opacity: .9; }
 </style>
+<script>
+// une photo de cette page qui ne vient pas (un rate du reseau) est redemandee quatre fois, de plus en plus tard
+document.addEventListener('error', function (e) { var i = e.target, n; if (!i || i.tagName !== 'IMG') return; n = Number(i.getAttribute('data-essai') || 0); if (n > 3) return; i.setAttribute('data-essai', n + 1); setTimeout(function () { i.src = i.getAttribute('src').split('?')[0] + '?essai=' + (n + 1); }, [800, 2000, 4500, 9000][n]); }, true);
+</script>
 </head>
 <body>
 <main>
@@ -44,7 +64,7 @@
 
 <h2>D'un seul trait</h2>
 <div class="rang grande">
-  <a class="carte" href="dehors/?lieu=1"><img src="images/couverture.jpg" alt="La maison, vue de devant"><div><b>Toute la maison, à pied</b><span>Départ devant la porte d'entrée. Cliquez la porte : le vestibule. Cliquez la porte vitrée du fond : elle s'ouvre sur le hall et l'escalier, la cuisine, puis la salle à dîner et le salon. Sortez par la porte-patio (un clic sur elle) : la galerie, son escalier, le jardin. Du hall, l'escalier de la maison monte à l'étage et descend au sous-sol. De la cuisine, le corridor mène à l'escalier du garage : en haut, la salle de jeux ; pour le garage, le bouton « Garage ».</span><i>Commencer la visite</i></div></a>
+  <a class="carte" href="dehors/?lieu=1"><img src="images/couverture.jpg" alt="La maison, vue de devant"><div><b>Toute la maison, à pied</b><span>Départ devant la porte d'entrée. Cliquez sur la porte : le vestibule. Cliquez sur la porte vitrée du fond : elle s'ouvre sur le hall et l'escalier, la cuisine, puis la salle à dîner et le salon. Sortez par la porte-patio (un clic sur elle) : la galerie, son escalier, le jardin. Du hall, l'escalier de la maison monte à l'étage et descend au sous-sol. De la cuisine, le corridor mène à l'escalier du garage : en haut, la salle de jeux ; pour le garage, le bouton « Garage ».</span><i>Commencer la visite</i></div></a>
 </div>
 
 <h2>Aller droit à une pièce</h2>
@@ -68,7 +88,7 @@
 </div>
 
 <ul class="notes">
-  <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; pour monter ou descendre un escalier (la galerie, le perron, l'escalier de la maison, l'escalier du garage), cliquer une marche, puis la suivante. Dans la maison, les portes s'ouvrent et se ferment : un clic sur la porte suffit. Ouverte, on passe à pied ; fermée, on s'arrête devant. Une porte qui mène dehors se franchit d'un clic sur elle. Les boutons en haut à gauche mènent d'un lieu à l'autre.</li>
+  <li>Dans une visite à pied : glisser pour regarder, cliquer au sol pour avancer ; pour monter ou descendre un escalier (la galerie, le perron, l'escalier de la maison, l'escalier du garage), cliquer sur une marche, puis sur la suivante. Dans la maison, les portes s'ouvrent et se ferment : un clic sur la porte suffit. Si elle est ouverte, on passe à pied ; si elle est fermée, on s'arrête devant. Une porte qui mène dehors se franchit d'un clic sur elle. Les boutons en haut à gauche mènent d'un lieu à l'autre.</li>
   <li>« Aller droit à une pièce » ouvre une photo à 360° : glisser pour regarder tout autour de soi. Le décor y est une suggestion : les meubles, les objets et certaines matières peuvent différer du plan.</li>
   <li>Le bouton « Accueil » de chaque page ramène ici.</li>
   <li>Sur un téléphone : la visite à pied s'allège d'elle-même ; préférer tout de même le Wi-Fi.</li>
@@ -78,5 +98,9 @@
 </ul>
 <footer>Fait par Sylvain Leduc</footer>
 </main>
+<script type="module">
+// pendant qu'on lit cette page, le depart de la visite entre dans la reserve du navigateur (avance.js)
+setTimeout(() => import('./interieur/avance.js').then((m) => m.devancer('dehors', 'dehors')).catch(() => {}), 900);
+</script>
 </body>
 </html>

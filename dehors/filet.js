@@ -12,7 +12,7 @@
   function relancer(raison) {
     if (fait || window.__pret === true) return; fait = true; clearInterval(filet);
     var n = lire();
-    if (n < 2) { ecrire(n + 1); console.warn('filet : ' + raison + ' ; la page se recharge (' + (n + 1) + ')'); setTimeout(function () { location.reload(); }, 250); return; }
+    if (n < 2) { ecrire(n + 1); console.warn('filet : ' + raison + ' ; la page se recharge (' + (n + 1) + ')'); var aller = function () { location.reload(); }; if (navigator.onLine === false) window.addEventListener('online', aller, { once: true }); else setTimeout(aller, 250); return; }
     console.warn('filet : ' + raison + ' ; deux rechargements n\'ont pas suffi');
     // le mot du filet a sa propre ligne, sous celle de la page : si la page ecrit elle-meme pourquoi elle ne se charge pas, les deux se lisent
     var z = document.getElementById('etat'), c = document.getElementById('charge') || document.body, d = document.createElement('div');
@@ -25,7 +25,7 @@
   var filet = setInterval(function () {
     if (window.__pret === true) { clearInterval(filet); ecrire(0); return; }
     var b = document.querySelector('#barre > div'), l = b ? b.style.width : '';
-    if (l !== vu || document.hidden) { vu = l; depuis = Date.now(); return; }
+    if (l !== vu || document.hidden || navigator.onLine === false) { vu = l; depuis = Date.now(); return; }          // (sans reseau, recharger perdrait la page : elle attend qu'il revienne)
     if (Date.now() - depuis >= 45000) relancer('la barre n\'avance plus (' + (l || '0') + ')');
   }, 1000);
   var dire = console.error;
