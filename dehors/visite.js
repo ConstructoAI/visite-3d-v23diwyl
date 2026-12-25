@@ -207,7 +207,7 @@ float bruitGrain( vec3 x ) { vec3 i = floor( x ), w = fract( x ); w = w * w * ( 
     if (o.detail) {          // [dehors] de pres, le feuillage de la meme image, plus fin, se pose sur une haie ou un arbre (sa clarte seulement, autour de sa moyenne) et en decoupe le bord
       sh.uniforms.detailPres = { value: o.detail };
       f = f.replace('#include <common>', '#include <common>\nuniform vec2 detailPres;').replace('#include <map_fragment>', `#include <map_fragment>
-	float presD = 1.0 - smoothstep( 2.5, 7.0, gl_FragCoord.z / gl_FragCoord.w ); vec2 qD = vMapUv * vec2( detailPres.x, detailPres.x * 1.25 ), gx = dFdx( qD ), gy = dFdy( qD ); gx.y *= 0.8; gy.y *= 0.8;
+	float presD = 1.0 - smoothstep( 2.5, 7.0, gl_FragCoord.z / gl_FragCoord.w );${LEGER || Q.get('haies') === '0' ? '' : ' { vec2 tD = vec2( textureSize( map, 0 ) ); presD = max( presD, 1.0 - smoothstep( 0.45, 1.10, max( length( dFdx( vMapUv ) * tD ), length( dFdy( vMapUv ) * tD ) ) ) ); }'} vec2 qD = vMapUv * vec2( detailPres.x, detailPres.x * 1.25 ), gx = dFdx( qD ), gy = dFdy( qD ); gx.y *= 0.8; gy.y *= 0.8;
 	if ( presD > 0.0 ) { vec2 wD = vec2( fract( qD.x + 0.37 ), 0.42 + 0.40 * abs( fract( qD.y ) * 2.0 - 1.0 ) );
 		vec4 fD = textureGrad( map, wD, gx, gy ), mD = textureLod( map, wD, 5.0 ); float rD = dot( fD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) / max( dot( mD.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), 0.015 );
 		diffuseColor.rgb *= mix( 1.0, clamp( rD, 0.35, 2.0 ), detailPres.y * presD ); diffuseColor.a += ( clamp( rD, 0.4, 1.6 ) - 1.0 ) * 1.6 * diffuseColor.a * ( 1.0 - diffuseColor.a ) * presD;
@@ -338,7 +338,7 @@ async function demarrer() {
     X.pGlb = octets(X.glb);
     X.pCoul = X.pages.map((p) => !X.fichiers[p.couleur] ? null : (BC1 && M.compresser) ? imageBC1(p.couleur).catch((e) => { console.warn('compression impossible, image ordinaire : ' + e.message); return image(p.couleur, true, PART('couleur')); }) : image(p.couleur, true, PART('couleur')));
     X.pLum = X.pages.map((p) => !X.fichiers[p.lumiere] ? null : /\.exr$/.test(p.lumiere) ? octets(p.lumiere).then(exr) : image(p.lumiere, true, PART('lumiere')));          // [dehors] la lumiere en 8 bits sRGB sans perte (echelle dans le manifeste)
-    X.pTex = {}; const parFichier = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = parFichier[t.fichier] || (parFichier[t.fichier] = image(t.fichier, true, t.repete ? 1 : PART('photo')));          // (un fichier cite par plusieurs sols — la tuile d'herbe du terrain, des abords de la rue, de la pelouse large — n'est charge qu'une fois)
+    X.pTex = {}; const parFichier = {}; for (const [nom, t] of Object.entries(X.textures || {})) X.pTex[nom] = parFichier[t.fichier] || (parFichier[t.fichier] = image(t.fichier, true, t.repete ? 1 : PART('photo') * (LEGER && t.part ? t.part : 1)));          // (un fichier cite par plusieurs sols — la tuile d'herbe du terrain, des abords de la rue, de la pelouse large — n'est charge qu'une fois)
              // (les tuiles de detail du sol restent entieres : elles sont petites et portent le grain)          // [dehors] les photos (sol, haies, arbres)
   }
 

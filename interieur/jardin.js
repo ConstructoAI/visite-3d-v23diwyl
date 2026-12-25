@@ -89,7 +89,7 @@ export async function creerJardin({ U, VERSION, rendu, COMP, aniso, proche = fal
   const poser = async (X, passe) => {
     const T = X.textures || {}, prises = new Map(), tex = {}, noms = Object.keys(T).filter((n) => !passe || !passe.test(n)); let k = 0;
     const prendre = (f, o, Y) => { if (!prises.has(f)) prises.set(f, image(Y, f, o)); return prises.get(f); };          // (« chez » : l'image est dans le dossier du dehors)
-    const pGlb = chercher(X, X.glb), un = async () => { while (k < noms.length) { const n = noms[k++], t = T[n]; tex[n] = await prendre(t.fichier, { repete: !!t.repete, div: (moitie.has(n) ? 2 : 1) * (proche ? 2 : 1), nette: nettes.has(n) }, t.chez === 'dehors' ? MV : X); } };
+    const pGlb = chercher(X, X.glb), un = async () => { while (k < noms.length) { const n = noms[k++], t = T[n]; tex[n] = await prendre(t.fichier, { repete: !!t.repete, div: (moitie.has(n) ? 2 : 1) * (proche ? 2 / (t.part || 1) : 1), nette: nettes.has(n) }, t.chez === 'dehors' ? MV : X); } };
     await Promise.all([un(), un(), un()]);          // (trois images a la fois : la page reste fluide)
     const gltf = await new Promise((oui, non) => pGlb.then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', oui, non), non)), mats = new Map(), garder = [];
     gltf.scene.updateMatrixWorld(true);
