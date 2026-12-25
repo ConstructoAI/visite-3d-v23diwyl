@@ -401,6 +401,7 @@ async function demarrer() {
           else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, detail: t.detail ? new THREE.Vector2(...t.detail) : null, rang: t.rang || null } : t.detail ? { detail: new THREE.Vector2(...t.detail) } : {}, SOLEIL && X.soleil && t.soleil ? { S: X.soleil, f: t.soleil } : null);
             if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
             if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
+          if (t.recule) { m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = t.recule; }          // (un arbre derriere un rang : tout entier derriere)
           if (t.gain) m.color.setScalar(t.gain);
           if (t.couleur) m.color.setRGB(...t.couleur.map((v) => v * (t.gain || 1)));
           m.name = cle; mats.set(cle, m); nMats++;
