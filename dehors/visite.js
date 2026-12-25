@@ -91,7 +91,23 @@ vec3 developper( vec3 c, float pose ) {
   return mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
 }`;
 let STANDARD = false;
-function developpe(mat, o = {}) {
+// LE SOLEIL (soleil/sol/poser.sh, 2026-12-24) : 22 juillet, 11 h 30, a la vraie orientation. L'ombre au sol est dans les images d'ensemble du sol, le ciel dans le panorama ; ici, ce que la page doit savoir : « ?soleil=0 » (les images d'avant, « gris » des manifestes),
+// la lumiere a chaque sommet des arbustes (_SOLEIL), et celle des arbres (une boule), des haies taillees et des rangees (« soleil » de chaque image du manifeste) : ciel + soleil, sans bord dur. La meme regle dans dehors/visite.js et interieur/jardin.js.
+const SOLEIL = new URLSearchParams(location.search).get('soleil') !== '0';
+const selonSoleil = (X) => { const g = X.gris; if (SOLEIL || !g) return X; X.fichiers = { ...X.fichiers, ...g.fichiers }; if (g.dehors) Object.assign(X.dehors, g.dehors); if (g.reflet) X.reflet = g.reflet; for (const [n, t] of Object.entries(g.textures || {})) if (X.textures[n]) Object.assign(X.textures[n], t); return X; };
+const prendreSoleil = (g, S) => { const a = g.attributes.color, s = g.attributes._soleil; if (!s) return; if (SOLEIL && a && S) { const n = a.count, k = a.itemSize, c = new Float32Array(k * n), p = S.plein || 1; for (let i = 0; i < n; i++) { c[k * i] = a.getX(i) * s.getX(i) * p; c[k * i + 1] = a.getY(i) * s.getY(i) * p; c[k * i + 2] = a.getZ(i) * s.getZ(i) * p; if (k > 3) c[k * i + 3] = a.getW(i); } g.setAttribute('color', new THREE.BufferAttribute(c, k)); } g.deleteAttribute('_soleil'); };
+const ensoleiller = (sh, S, f) => {          // S : le soleil du manifeste ; f : la forme (g : 0 une boule, 1 une haie taillee, 2 une rangee ; c : son centre ; r : ses rayons, ou son bas et son haut), en pouces du plan
+  Object.assign(sh.uniforms, { solVers: { value: new THREE.Vector3(S.vers[0], S.vers[2], -S.vers[1]) }, solCiel: { value: new THREE.Vector3(...S.ciel) }, solSoleil: { value: new THREE.Vector3(...S.soleil) }, solC: { value: f.c ? new THREE.Vector4(f.c[0] * 0.0254, f.c[2] * 0.0254, -f.c[1] * 0.0254, f.g) : new THREE.Vector4(0, 0, 0, f.g) }, solR: { value: new THREE.Vector2(f.r[0] * 0.0254, f.r[1] * 0.0254) } });
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeS;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvMondeS = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeS; uniform vec3 solVers; uniform vec3 solCiel; uniform vec3 solSoleil; uniform vec4 solC; uniform vec2 solR;').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+	{ vec3 vS = normalize( cameraPosition - vMondeS ), nS; float creuxS = 1.0;
+		if ( solC.w < 0.5 ) { vec3 qS = vec3( ( vMondeS.x - solC.x ) / solR.x, ( vMondeS.y - solC.y ) / solR.y, ( vMondeS.z - solC.z ) / solR.x ); float hS = qS.y; qS -= vS * dot( qS, vS ); nS = normalize( qS + vS * sqrt( 1.0 - min( dot( qS, qS ), 1.0 ) ) + vec3( 0.0, 1e-4, 0.0 ) ); creuxS = 0.74 + 0.26 * smoothstep( -1.0, 0.1, hS ); }
+		else { float hS = ( vMondeS.y - solR.x ) / ( solR.y - solR.x );
+			if ( solC.w < 1.5 ) { nS = normalize( cross( dFdx( vMondeS ), dFdy( vMondeS ) ) + vec3( 0.0, 1e-9, 0.0 ) ); nS *= dot( nS, vS ) < 0.0 ? -1.0 : 1.0; nS = normalize( nS + vec3( 0.0, 0.9, 0.0 ) * smoothstep( 0.55, 1.0, hS ) ); creuxS = 0.62 + 0.38 * smoothstep( 0.0, 0.6, hS ); }
+			else { nS = normalize( vec3( vS.x, 0.25 * vS.y + 1.5 * ( hS - 0.42 ), vS.z ) ); creuxS = 0.70 + 0.30 * smoothstep( 0.0, 0.5, hS ); } }
+		float ySol = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), pS = clamp( 0.30 + 0.70 * dot( nS, solVers ), 0.0, 1.0 ) * ( 0.45 + 0.55 * smoothstep( 0.0, 0.16, ySol ) ), tS = clamp( - dot( vS, solVers ), 0.0, 1.0 );          // (tS : a contre-jour, les feuilles laissent passer un peu de soleil, d'un vert plus jaune)
+		diffuseColor.rgb *= creuxS * ( solCiel * ( 0.92 + 0.16 * nS.y ) + solSoleil * ( pS + 0.30 * tS * tS * ( 1.0 - pS ) * vec3( 1.0, 1.08, 0.5 ) ) ); }`); };
+function developpe(mat, o = {}, sol = null) {
   mat.onBeforeCompile = (sh) => {
     if (!STANDARD) sh.uniforms.tableDev = U.tableDev;
     sh.uniforms.poseDev = o.dehors ? U.poseDehors : U.poseDev; sh.uniforms.masque = U.masque; sh.uniforms.teinteDehors = U.teinteDehors;
@@ -202,9 +218,9 @@ float bruitGrain( vec3 x ) { vec3 i = floor( x ), w = fract( x ); w = w * w * ( 
 			float bordE = min( min( bE.x, 1.0 - bE.x ), min( zE, 1.0 - zE ) ) - min( min( aE.x, 1.0 - aE.x ), min( yE, 1.0 - yE ) ) + 0.05 * ( rB - rA );          // (loin des bords de l'image, dans les deux sens)
 			diffuseColor.rgb *= mix( 1.0, clamp( mix( rA, rB, smoothstep( -0.10, 0.10, bordE ) ), 0.4, 1.8 ), detailPres.y * presE ); } }`);
     }
-    sh.fragmentShader = f;
+    sh.fragmentShader = f; if (sol) ensoleiller(sh, sol.S, sol.f);
   };
-  mat.customProgramCacheKey = () => (o.dehors ? 'devd' : o.herbe ? 'devh' : 'dev') + (STANDARD ? 's' : 't') + (o.grain ? 'g' : '') + (o.tranche ? 'c' : '') + (o.detail ? 'h' : '');
+  mat.customProgramCacheKey = () => (sol ? 'sol' : '') + (o.dehors ? 'devd' : o.herbe ? 'devh' : 'dev') + (STANDARD ? 's' : 't') + (o.grain ? 'g' : '') + (o.tranche ? 'c' : '') + (o.detail ? 'h' : '');
   mat.dithering = true;
   return mat;
 }
@@ -294,7 +310,7 @@ async function demarrer() {
   const morceaux = [M];
   for (const a of (M.annexes || [])) { const r = await fetch(DON + a + '.json' + VERSION); if (r.ok) morceaux.push(await r.json()); }
   for (const X of morceaux) { Object.assign(TAILLES, X.fichiers); Object.assign(EMPREINTES, X.empreintes); }          // (empreintes)
-  etat.total = morceaux.reduce((t, X) => t + Object.values(X.fichiers).reduce((a, b) => a + b, 0), 0) || 1;
+  etat.total = morceaux.reduce((t, X) => t + Object.values(selonSoleil(X).fichiers).reduce((a, b) => a + b, 0), 0) || 1;
   const choix = M.developpements[Q.get('dev') || 'a'] || M.developpements.a;
   STANDARD = choix.table === 'standard';          // [dehors]
   U.poseDev.value = Math.pow(2, Q.has('pose') ? Number(Q.get('pose')) : choix.pose);
@@ -374,7 +390,7 @@ async function demarrer() {
       let d = null;          // la page d'atlas et la matiere : dans le nom du noeud (pNN_matiere, dNN_matiere, x_matiere, y_matiere), le sien ou celui d'un parent
       for (let n = o; n && !d; n = n.parent) d = /^([pd])(\d\d)_(.+)$/.exec(n.name) || /^([xy])()_(.+)$/.exec(n.name) || /^(?:loin_)?(f[ab]?|g|s)()_(.+)$/.exec(n.name);
       if (!d) { console.error('maillage sans page : ' + o.name); return; }
-      if (/^[fgs]/.test(d[1])) {          // [dehors] f_ : une photo rendue par Cycles (fa_ : a decoupe ; fb_ : fondue par son alpha) ; g_ : la pelouse (tuile x orthophoto) ; s_ : couleur aux sommets
+      if (/^[fgs]/.test(d[1])) { prendreSoleil(o.geometry, X.soleil);          // [dehors] f_ : une photo rendue par Cycles (fa_ : a decoupe ; fb_ : fondue par son alpha) ; g_ : la pelouse (tuile x orthophoto) ; s_ : couleur aux sommets
         const cle = d[1] + '|' + d[3]; let m = mats.get(cle);
         if (!m) {
           const t = (X.textures || {})[d[3]] || {};
@@ -382,7 +398,7 @@ async function demarrer() {
           else if (d[1] === 'g') { const lm = tex[t.macro]; lm.channel = 1;          // (l'orthophoto garde ses reductions : sans elles, au loin, elle scintillait et doublait le grain de la pelouse)
             const r = t.rampe || M.herbe || [10, 38, 1], tt = t.teinte || [1, 1, 1];
             m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], lightMap: lm, lightMapIntensity: Math.PI * (t.echelle || 1) }), { herbe: new THREE.Vector3(r[0], r[1], r[2]), teinte: new THREE.Vector3(tt[0], tt[1], tt[2]), fondu: new THREE.Vector3(...(t.fondu || [1e4, 2e4]), 1 / (t.gain || 1)) }); }
-          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, detail: t.detail ? new THREE.Vector2(...t.detail) : null, rang: t.rang || null } : t.detail ? { detail: new THREE.Vector2(...t.detail) } : {});
+          else { m = developpe(new THREE.MeshBasicMaterial({ map: tex[d[3]], vertexColors: !!o.geometry.attributes.color, side: d[1] === 'f' ? THREE.FrontSide : THREE.DoubleSide }), t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, detail: t.detail ? new THREE.Vector2(...t.detail) : null, rang: t.rang || null } : t.detail ? { detail: new THREE.Vector2(...t.detail) } : {}, SOLEIL && X.soleil && t.soleil ? { S: X.soleil, f: t.soleil } : null);
             if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; }
             if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
           if (t.gain) m.color.setScalar(t.gain);

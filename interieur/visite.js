@@ -84,7 +84,7 @@ async function image(nom, srgb, div) {          // div : 2 pour reduire de moiti
 // ------------------------------------------------------------------------------------------------ le developpement
 let ESPACES = [];
 let MIROIRS = null;          // (miroirs.js) les vrais reflets des glaces
-let JARDIN = null;          // (jardin.js) le vrai terrain derriere les fenetres, une fois charge
+let JARDIN = null, MAISON_VUE = null;          // (jardin.js) le vrai terrain derriere les fenetres, une fois charge
 const U = { blancLocal: { value: new THREE.Vector3(1, 1, 1) }, masque: { value: 0 }, boiteMin: { value: new THREE.Vector3(-1e3, -1e3, -1e3) }, boiteMax: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, sonde: { value: new THREE.Vector3() }, refletRef: { value: 0.5 }, yeuxPhoto: { value: [ new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3() ] }, yeuxNb: { value: 0 }, tableDev: { value: null }, poseDev: { value: 1.0 }, poseDehors: { value: 0.297 } };          // la vitre retient le dehors pour la camera (vues_int.ATTENUATION_VITRE)
 // (outils/gemini_visite/patch_halos.py) la lueur des lampes allumees, comme sur les photos
 let texLueur = null; const LUEURS = [[1, 0.96, 0.88, 0.42], [1, 0.74, 0.42, 0.72], [1, 0.62, 0.28, 0.8], [1, 0.74, 0.42, 0.72, 0]], matLueurs = [];          // (la derniere, patch_halo_abat_jour.py : sous une cloche opaque, sans tirage vers l'oeil)
@@ -490,12 +490,12 @@ async function demarrer() {
   // avec une decoupe, les pages « loin » de l'espace (hors de son rectangle : la part que l'annexe dessine a sa place) ne sont pas chargees
   const inutile = (X, p) => !BLOC && X === depart && decoupeDedans && p.classe === 'loin' && !depart.decoupe_plus && !depart.decoupe_z;          // (sauf si l'espace porte lui-meme une part hors de son rectangle)
   const serre = !seule && Q.get('compresse') !== '0' && !!rendu.getContext().getExtension('EXT_texture_compression_bptc'), oC = serre ? 1 : 4, oL = serre ? 1 : 8;          // des octets par point : la couleur, la lumiere
-  const estime = () => { let m = 7.4e6 + (pDehors ? 8.4e6 : 0) * oC / 4 + (!LEGER && avecBande ? 68e6 : 0) * oC / 4 + (bandeFine ? 8.4e6 : 0) + (serre && !LEGER && Q.get('jardin') !== '0' ? voisines.length * 6.3e6 + 90e6 : voisines.length * (6.3e6 + 8.4e6 * oC / 4 + 17e6));          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
+  const estime = () => { let m = 7.4e6 + (LEGER && Q.get('jardin') !== '0' ? 22 * 1048576 : 0) + (pDehors ? 8.4e6 : 0) * oC / 4 + (!LEGER && avecBande ? 68e6 : 0) * oC / 4 + (bandeFine ? 8.4e6 : 0) + (serre && !LEGER && Q.get('jardin') !== '0' ? voisines.length * 6.3e6 + 90e6 : voisines.length * (6.3e6 + 8.4e6 * oC / 4 + 17e6));          // 7 Mo : le reflet, la table du developpement et les petites textures (mesure contre estimation, 20 dec.)
     for (const X of tout) for (const x of Object.values(X.textures || {})) if (X.fichiers[x.fichier]) m += (LEGER && x.leger ? x.points_leger || 0 : x.points || 0) * 16 / 3;          // (les images posees : jamais compressees)
     for (const X of tout) for (const p of X.pages) { if (inutile(X, p)) continue; const dc = divC(X, p), dl = divL(X, p);
       if (X.fichiers[p.couleur]) m += p.l * p.h / (dc * dc) * oC * 4 / 3; if (X.fichiers[p.lumiere]) m += Math.floor(p.l / p.rapport) * Math.floor(p.h / p.rapport) / (dl * dl) * oL; } return m / 1048576; };
   const pleineQualite = Q.get('leger') === '0' || (Q.get('sansdemi') && !LEGER);          // (« sansdemi » : les controles de mesure, toujours en pleine qualite)
-  const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? (bandeFine ? 258 : 250) : 900);          // « ?budget=N » : une autre limite, pour l'essai
+  const B = Q.has('budget') ? Number(Q.get('budget')) : (LEGER ? (bandeFine ? 258 : 250) + (Q.get('jardin') !== '0' ? 22 : 0) : 900);          // « ?budget=N » : une autre limite, pour l'essai
   for (const c of classes) { dcDe[c] = LEGER && !pleineQualite ? 2 : 1; dlDe[c] = LEGER && !pleineQualite ? 2 : 1; }
   if (!pleineQualite) {
     for (const [table, cran] of [[dcDe, 2], [dlDe, 2], [dcDe, 4], [dlDe, 4]]) for (const c of classes) { if (estime() <= B) break; if (table[c] < cran) table[c] = cran; }
@@ -535,7 +535,7 @@ async function demarrer() {
     const t0 = await pDehors, t = await serrer(t0, { srgb: false, mips: false }); if (t === t0) { t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; } memoire += t.image.width * t.image.height * octetsPar(t); poserTout(t);
     // projete depuis son centre sur des formes a leur vraie place : un sol au niveau du terrain, un mur circulaire, un plafond de ciel ;
     // la direction se prend du centre du panorama vers le point du monde : quand on marche, la pelouse et les arbres se deplacent comme en vrai
-    const c = versPage(...M.dehors.centre), R = M.dehors.rayon || 32, H = 60, g = new THREE.CylinderGeometry(R, R, H, 96, 1, false);
+    const c = versPage(...(M.dehors.centre_image || M.dehors.centre)), R = M.dehors.rayon || 32, H = 60, g = new THREE.CylinderGeometry(R, R, H, 96, 1, false);
     g.translate(0, M.dehors.terrain * PO + H / 2 - c.y, 0);
     let bande = null;
     if (pBande) { const b0 = await pBande, tb = await serrer(b0, { srgb: false, mips: false, repeteX: true }); if (tb === b0) { tb.minFilter = THREE.LinearFilter; tb.generateMipmaps = false; tb.wrapS = THREE.RepeatWrapping; } memoire += tb.image.width * tb.image.height * octetsPar(tb); poserTout(tb); bande = { tex: tb, lat0: M.dehors.bande[0] * Math.PI / 180, lat1: M.dehors.bande[1] * Math.PI / 180 }; }
@@ -718,7 +718,7 @@ async function demarrer() {
     adapt.active = S.pose_fenetres !== undefined && S.pose_fenetres !== null; adapt.haut = c.pose; adapt.bas = adapt.active ? c.pose - (S.pose - S.pose_fenetres) : c.pose; [adapt.f0, adapt.f1] = S.part_dehors || [0.03, 0.2]; if (!adapt.active) { adapt.pose = c.pose; U.poseDev.value = Math.pow(2, c.pose); } };
   installer = (nom) => { const S = [...LISTES.keys()].find((T) => T.espace === nom), P = PIECES[nom]; M = S; ACTIFS = new Set(LISTES.get(S));
     for (const X of tout) if (X.groupe) X.groupe.visible = ACTIFS.has(X); vitrer();
-    MONTRES.clear(); couper(DEC.get(S)); if (PORTES) PORTES.changer(M, ACTIFS); FONDS.forEach((g, T) => { g.visible = T === S; }); LOINS.forEach((m, T) => { m.visible = T === S && !JARDIN; }); if (JARDIN) JARDIN.suivre(S.espace); if (P.reflet) scene.environment = P.reflet; reperes(S);
+    MONTRES.clear(); couper(DEC.get(S)); if (PORTES) PORTES.changer(M, ACTIFS); FONDS.forEach((g, T) => { g.visible = T === S; }); LOINS.forEach((m, T) => { m.visible = T === S && !JARDIN; }); if (JARDIN) JARDIN.suivre(S.espace); if (MAISON_VUE) MAISON_VUE.suivre(S.espace); if (P.reflet) scene.environment = P.reflet; reperes(S);
     bvh = P.bvh; solY = S.sol * PO; FRANCHIR = S.portes_franchissables || []; sale = true;
     const q = new URLSearchParams(location.search); q.set('espace', nom); for (const k of ['pos', 'cible', 'f', 'lieu', 'parcours', 'va']) q.delete(k); try { history.replaceState(null, '', location.pathname + '?' + q.toString()); } catch (e) { /* l adresse reste celle de l arrivee */ } };
   // un morceau tout juste monte est envoye a la carte tout de suite (un rendu de 64 x 36) : pas de saccade a la porte
@@ -745,6 +745,7 @@ async function demarrer() {
     if (APRES.length) console.log('annexes montees : ' + ((performance.now() - T0) / 1000).toFixed(1) + ' s');
     // (seul_d_abord) toutes montees : le visiteur est libre, et le bouton qu il a clique en attendant s execute ; une annexe en echec deux fois : il reste dans la piece close, et la page le dit
     if (APRES.length) { if (APRES.every((X) => X.montee)) { tenu = []; noteSuite(null); if (PORTES) PORTES.relacher(); if (apresSuite) { const f = apresSuite; apresSuite = null; f(); } } else noteSuite('Une partie de la maison n’a pas pu se charger. ', true); }
+    if (LEGER && Q.get('jardin') !== '0') import('./jardin.js' + VERSION).then((m) => m.creerJardin({ U, VERSION, rendu, COMP: null, aniso, proche: true })).then((j) => { MAISON_VUE = j; scene.add(j.groupe); j.suivre(M.espace); memoire += j.octets; sale = true; window.__maisonVue = true; console.log('maison vue : ' + Math.round(j.faces) + ' faces, ' + Math.round(j.octets / 1048576) + ' Mo'); }).catch((e) => { window.__maisonVue = false; console.log('maison vue : ' + (e && e.message)); });          // (maison_tel) au telephone : le perron, les murs voisins et les arbustes, a leur vraie place devant l image du jardin
     if (!jardinAttendu) window.__complet = true;          // (jardin) sinon : quand le terrain est pose, ou refuse
     // (jardin, outils/gemini_visite/patch_jardin.py) le vrai terrain a la place de l image peinte : une seule fois pour toutes les pieces ; l image d avant s efface par-dessus la neuve
     if (jardinAttendu) import('./jardin.js' + VERSION).then((m) => m.creerJardin({ U, VERSION, rendu, COMP, aniso })).then(async (j) => { await rendu.compileAsync(j.groupe, cam, scene); let c = null;

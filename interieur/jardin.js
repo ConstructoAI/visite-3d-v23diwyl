@@ -26,8 +26,25 @@ vec3 parLaFenetre( vec3 I, vec3 r, vec4 c, float t, vec3 vire ) {          // I 
   return clamp( z + ( ( I - y ) * t * ( 1.0 + clamp( 1.0 - y / r.y, 0.0, 1.0 ) ) + vire ) * clamp( ( 0.992 - z ) / 0.13, 0.0, 1.0 ), 0.0, 1.0 ); }
 `;
 
-export async function creerJardin({ U, VERSION, rendu, COMP, aniso }) {
-  const lire = async (nom, base = BASE) => { const r = await fetch(base + nom + '.json' + VERSION); if (!r.ok) throw new Error(nom + ' : ' + r.status); const X = await r.json(); X.base = base; return X; };
+// LE SOLEIL (soleil/sol/poser.sh, 2026-12-24) : 22 juillet, 11 h 30, a la vraie orientation. L'ombre au sol est dans les images d'ensemble du sol, le ciel dans le panorama ; ici, ce que la page doit savoir : « ?soleil=0 » (les images d'avant, « gris » des manifestes),
+// la lumiere a chaque sommet des arbustes (_SOLEIL), et celle des arbres (une boule), des haies taillees et des rangees (« soleil » de chaque image du manifeste) : ciel + soleil, sans bord dur. La meme regle dans dehors/visite.js et interieur/jardin.js.
+const SOLEIL = new URLSearchParams(location.search).get('soleil') !== '0';
+const selonSoleil = (X) => { const g = X.gris; if (SOLEIL || !g) return X; X.fichiers = { ...X.fichiers, ...g.fichiers }; if (g.dehors) Object.assign(X.dehors, g.dehors); if (g.reflet) X.reflet = g.reflet; for (const [n, t] of Object.entries(g.textures || {})) if (X.textures[n]) Object.assign(X.textures[n], t); return X; };
+const prendreSoleil = (g, S) => { const a = g.attributes.color, s = g.attributes._soleil; if (!s) return; if (SOLEIL && a && S) { const n = a.count, k = a.itemSize, c = new Float32Array(k * n), p = S.plein || 1; for (let i = 0; i < n; i++) { c[k * i] = a.getX(i) * s.getX(i) * p; c[k * i + 1] = a.getY(i) * s.getY(i) * p; c[k * i + 2] = a.getZ(i) * s.getZ(i) * p; if (k > 3) c[k * i + 3] = a.getW(i); } g.setAttribute('color', new THREE.BufferAttribute(c, k)); } g.deleteAttribute('_soleil'); };
+const ensoleiller = (sh, S, f) => {          // S : le soleil du manifeste ; f : la forme (g : 0 une boule, 1 une haie taillee, 2 une rangee ; c : son centre ; r : ses rayons, ou son bas et son haut), en pouces du plan
+  Object.assign(sh.uniforms, { solVers: { value: new THREE.Vector3(S.vers[0], S.vers[2], -S.vers[1]) }, solCiel: { value: new THREE.Vector3(...S.ciel) }, solSoleil: { value: new THREE.Vector3(...S.soleil) }, solC: { value: f.c ? new THREE.Vector4(f.c[0] * 0.0254, f.c[2] * 0.0254, -f.c[1] * 0.0254, f.g) : new THREE.Vector4(0, 0, 0, f.g) }, solR: { value: new THREE.Vector2(f.r[0] * 0.0254, f.r[1] * 0.0254) } });
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeS;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvMondeS = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMondeS; uniform vec3 solVers; uniform vec3 solCiel; uniform vec3 solSoleil; uniform vec4 solC; uniform vec2 solR;').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+	{ vec3 vS = normalize( cameraPosition - vMondeS ), nS; float creuxS = 1.0;
+		if ( solC.w < 0.5 ) { vec3 qS = vec3( ( vMondeS.x - solC.x ) / solR.x, ( vMondeS.y - solC.y ) / solR.y, ( vMondeS.z - solC.z ) / solR.x ); float hS = qS.y; qS -= vS * dot( qS, vS ); nS = normalize( qS + vS * sqrt( 1.0 - min( dot( qS, qS ), 1.0 ) ) + vec3( 0.0, 1e-4, 0.0 ) ); creuxS = 0.74 + 0.26 * smoothstep( -1.0, 0.1, hS ); }
+		else { float hS = ( vMondeS.y - solR.x ) / ( solR.y - solR.x );
+			if ( solC.w < 1.5 ) { nS = normalize( cross( dFdx( vMondeS ), dFdy( vMondeS ) ) + vec3( 0.0, 1e-9, 0.0 ) ); nS *= dot( nS, vS ) < 0.0 ? -1.0 : 1.0; nS = normalize( nS + vec3( 0.0, 0.9, 0.0 ) * smoothstep( 0.55, 1.0, hS ) ); creuxS = 0.62 + 0.38 * smoothstep( 0.0, 0.6, hS ); }
+			else { nS = normalize( vec3( vS.x, 0.25 * vS.y + 1.5 * ( hS - 0.42 ), vS.z ) ); creuxS = 0.70 + 0.30 * smoothstep( 0.0, 0.5, hS ); } }
+		float ySol = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ), pS = clamp( 0.30 + 0.70 * dot( nS, solVers ), 0.0, 1.0 ) * ( 0.45 + 0.55 * smoothstep( 0.0, 0.16, ySol ) ), tS = clamp( - dot( vS, solVers ), 0.0, 1.0 );          // (tS : a contre-jour, les feuilles laissent passer un peu de soleil, d'un vert plus jaune)
+		diffuseColor.rgb *= creuxS * ( solCiel * ( 0.92 + 0.16 * nS.y ) + solSoleil * ( pS + 0.30 * tS * tS * ( 1.0 - pS ) * vec3( 1.0, 1.08, 0.5 ) ) ); }`); };
+
+export async function creerJardin({ U, VERSION, rendu, COMP, aniso, proche = false }) {
+  const lire = async (nom, base = BASE) => { const r = await fetch(base + nom + '.json' + VERSION); if (!r.ok) throw new Error(nom + ' : ' + r.status); const X = selonSoleil(await r.json()); X.base = base; return X; };
   const [MD, MS, MV, MM] = await Promise.all([lire('dehors'), lire('dehors_sol'), lire('dehors_vegetal'), lire('maison_dehors', 'donnees/')]);
   const chercher = async (X, f) => { for (let essai = 0; ; essai++) try { const r = await fetch(X.base + f + (X.fichiers[f] ? '?t=' + X.fichiers[f] + (X.empreintes && X.empreintes[f] ? '&e=' + X.empreintes[f] : '') : ''), X.empreintes && X.empreintes[f] ? { cache: essai ? 'reload' : 'force-cache' } : {}); if (!r.ok) throw new Error(f + ' : ' + r.status); return await r.arrayBuffer(); } catch (e) { if (essai) throw e; await new Promise((f2) => setTimeout(f2, 900)); } };
   const maison = { value: MAISON.map((b) => new THREE.Vector4(b[0] * PO, -b[3] * PO, b[2] * PO, -b[1] * PO)) }; let octets = 0;
@@ -63,29 +80,31 @@ export async function creerJardin({ U, VERSION, rendu, COMP, aniso }) {
         v = v.replace('#include <common>', '#include <common>\nvarying vec3 vMondeF;').replace('#include <project_vertex>', '#include <project_vertex>\n\tvMondeF = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         f = f.replace('#include <common>', '#include <common>\nvarying vec3 vMondeF; uniform vec4 maison[ ' + MAISON.length + ' ];')
           .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n\tfor ( int i = 0; i < ' + MAISON.length + '; i ++ ) if ( vMondeF.x > maison[ i ].x && vMondeF.x < maison[ i ].z && vMondeF.z > maison[ i ].y && vMondeF.z < maison[ i ].w ) discard;'); }
-      sh.vertexShader = v; sh.fragmentShader = f; };
-    m.customProgramCacheKey = () => 'jardin' + (o.feuille ? 'f' : '') + (o.sol ? 's' : '') + (o.tranche ? 't' : ''); m.dithering = true; m.toneMapped = false; return m; };
+      if (o.sous) { v = v.replace('#include <common>', '#include <common>\nvarying float hautS;').replace('#include <project_vertex>', '#include <project_vertex>\n\thautS = ( modelMatrix * vec4( transformed, 1.0 ) ).y;'); f = f.replace('#include <common>', '#include <common>\nvarying float hautS;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n\tif ( hautS < ' + (SOUS * PO).toFixed(5) + ' ) discard;'); }
+      sh.vertexShader = v; sh.fragmentShader = f; if (o.sol2) ensoleiller(sh, o.sol2.S, o.sol2.f); };
+    m.customProgramCacheKey = () => (o.sol2 ? 'sol' : '') + 'jardin' + (o.feuille ? 'f' : '') + (o.sol ? 's' : '') + (o.tranche ? 't' : '') + (o.sous ? 'b' : ''); m.dithering = true; m.toneMapped = false; return m; };
 
   const groupe = new THREE.Group(), PROCHE = []; groupe.name = 'jardin'; let faces = 0;
+  const SOUS = -53, auFond = (o) => { const g = o.geometry, p = g.attributes.position, i = g.index, w = new THREE.Vector3(), l = []; if (!i) return; for (let k = 0; k < i.count; k += 3) if (w.fromBufferAttribute(p, i.getX(k)).applyMatrix4(o.matrixWorld).z < 0) l.push(i.getX(k), i.getX(k + 1), i.getX(k + 2)); g.setIndex(l); };          // (tel3) au telephone : ce qui descend sous le sol de l'image (« terrain », po) se coupe ; des roches, celles de la cour seulement
   const poser = async (X, passe) => {
     const T = X.textures || {}, prises = new Map(), tex = {}, noms = Object.keys(T).filter((n) => !passe || !passe.test(n)); let k = 0;
     const prendre = (f, o, Y) => { if (!prises.has(f)) prises.set(f, image(Y, f, o)); return prises.get(f); };          // (« chez » : l'image est dans le dossier du dehors)
-    const pGlb = chercher(X, X.glb), un = async () => { while (k < noms.length) { const n = noms[k++], t = T[n]; tex[n] = await prendre(t.fichier, { repete: !!t.repete, div: moitie.has(n) ? 2 : 1, nette: nettes.has(n) }, t.chez === 'dehors' ? MV : X); } };
+    const pGlb = chercher(X, X.glb), un = async () => { while (k < noms.length) { const n = noms[k++], t = T[n]; tex[n] = await prendre(t.fichier, { repete: !!t.repete, div: (moitie.has(n) ? 2 : 1) * (proche ? 2 : 1), nette: nettes.has(n) }, t.chez === 'dehors' ? MV : X); } };
     await Promise.all([un(), un(), un()]);          // (trois images a la fois : la page reste fluide)
     const gltf = await new Promise((oui, non) => pGlb.then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b, '', oui, non), non)), mats = new Map(), garder = [];
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => { if (!o.isMesh) return; let d = null; for (let n = o; n && !d; n = n.parent) d = /^(f[ab]?|g|s)_(.+)$/.exec(n.name); if (!d || (passe && passe.test(d[2]))) return;
-      const q0 = T[d[2]] ? d[2] : d[2].replace(/__.*$/, ''), cle = d[1] + '|' + q0; let m = mats.get(cle);          // (« maison__jeux » : l'image « maison », pour les fenetres de la salle de jeux)
+      if (proche && d[2] === 'roches') auFond(o); prendreSoleil(o.geometry, X.soleil); const q0 = T[d[2]] ? d[2] : d[2].replace(/__.*$/, ''), cle = d[1] + '|' + q0; let m = mats.get(cle);          // (« maison__jeux » : l'image « maison », pour les fenetres de la salle de jeux)
       if (!m) { const t = T[q0] || {};
-        if (d[1] === 's') m = vetir(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), { ton: TON.dur });
+        if (d[1] === 's') m = vetir(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), { ton: TON.dur, sous: proche });
         else if (d[1] === 'g') { const lm = tex[t.macro]; lm.channel = 1; const r = t.rampe || MD.herbe || [10, 38, 1], q = t.teinte || [1, 1, 1];
           m = vetir(new THREE.MeshBasicMaterial({ map: tex[q0], lightMap: lm, lightMapIntensity: Math.PI * (t.echelle || 1) }), { ton: /herbe/.test(q0) ? TON.gazon : TON.dur, adouci: /herbe/.test(q0) ? 0.6 : 0, sol: true, herbe: new THREE.Vector3(...r), teinte: new THREE.Vector3(...q), fondu: new THREE.Vector3(...(t.fondu || [1e4, 2e4]), 1 / (t.gain || 1)) }); }
-        else { m = vetir(new THREE.MeshBasicMaterial({ map: tex[q0], vertexColors: !!o.geometry.attributes.color, side: THREE.DoubleSide }), { ton: X === MM ? TON.maison : d[1] === 'f' ? TON.dur : tonDe(q0), feuille: d[1] === 'fa' && /^feuillage/.test(q0), ...(t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, rang: t.rang || null } : {}) });
+        else { m = vetir(new THREE.MeshBasicMaterial({ map: tex[q0], vertexColors: !!o.geometry.attributes.color, side: THREE.DoubleSide }), { ton: X === MM ? TON.maison : d[1] === 'f' ? TON.dur : tonDe(q0), sous: proche && X === MM, feuille: d[1] === 'fa' && /^feuillage/.test(q0), ...(SOLEIL && X.soleil && t.soleil ? { sol2: { S: X.soleil, f: t.soleil } } : {}), ...(t.normale ? { tranche: new THREE.Vector2(t.normale[0], -t.normale[1]), centre: t.centre ? new THREE.Vector2(t.centre[0] * PO, -t.centre[1] * PO) : null, rang: t.rang || null } : {}) });
           if (d[1] === 'fa') { m.alphaTest = 0.5; m.alphaToCoverage = true; } if (d[1] === 'fb') { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } }
         if (X === MM) { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 6; }          // (un mur que la piece porte deja : le sien passe devant)
         if (t.gain) m.color.setScalar(t.gain); if (t.couleur) m.color.setRGB(...t.couleur.map((v) => v * (t.gain || 1))); m.name = 'jardin_' + cle; mats.set(cle, m); }
       o.material = m; garder.push(o); faces += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
-    for (const o of garder) { const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = 'dehors_lointain'; m.renderOrder = 1; const pour = X.montre && /__([a-z_0-9]+?)(?:__\d+)*$/.exec(o.name || (o.parent && o.parent.name) || ''); if (pour) PROCHE.push([m, pour[1]]); groupe.add(m); }          // (« dehors_lointain » : la page sait deja ne pas y marcher ni y cliquer ; ordre 1 : apres la piece, ce que les murs cachent ne se calcule pas)
+    for (const o of garder) { const m = new THREE.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.name = 'dehors_lointain'; m.renderOrder = 1; const pour = proche && /\|roches$/.test(o.material.name) ? [0, 'roches'] : X.montre && /__([a-z_0-9]+?)(?:__\d+)*$/.exec(o.name || (o.parent && o.parent.name) || ''); if (pour) PROCHE.push([m, pour[1]]); groupe.add(m); }          // (« dehors_lointain » : la page sait deja ne pas y marcher ni y cliquer ; ordre 1 : apres la piece, ce que les murs cachent ne se calcule pas)
   };
 
   // ---- l'horizon : le panorama de la visite du dehors, sur son cylindre de 62 m
@@ -103,6 +122,6 @@ export async function creerJardin({ U, VERSION, rendu, COMP, aniso }) {
     m.position.copy(c); m.renderOrder = -1; m.name = 'dehors_lointain'; groupe.add(m); };
 
   // (les poteaux et les plafonds de cedre, les lanternes : le perron et la galerie des pieces les ont deja a leur facon)
-  await Promise.all([poser(MS), poser(MV, /^(bois_|lanterne)/), poser(MM), lointain()]);
-  return { groupe, faces, octets, suivre(espace) { const l = (MM.montre || {})[espace] || []; for (const [m, pour] of PROCHE) m.visible = l.includes(pour); } };          // (ce que CETTE piece montre de la maison par ses fenetres : le reste, elle le porte deja)
+  await Promise.all(proche ? [poser(MM), poser(MV, /^(?!feuillage|roches)/)] : [poser(MS), poser(MV, /^(bois_|lanterne)/), poser(MM), lointain()]);
+  return { groupe, faces, octets, suivre(espace) { const l = (proche && (MM.montre_tel || {})[espace]) || (MM.montre || {})[espace] || []; for (const [m, pour] of PROCHE) m.visible = l.includes(pour); } };          // (ce que CETTE piece montre de la maison par ses fenetres : le reste, elle le porte deja)
 }
